@@ -1,19 +1,19 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ThiqaPay - Pay in trust</title>
-<style>
-*{box-sizing:border-box}body{font-family:system-ui;margin:0;background:#06231a;color:#eafff3}main{max-width:1100px;margin:auto;padding:18px}
-.top{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#0a3d2b;border:1px solid #1f6b4a;border-radius:20px;padding:16px}
-.brand{font-size:34px;font-weight:900}.gold{color:#f2c14e}.small{opacity:.85}
-button{background:#f2c14e;color:#06231a;border:0;padding:13px 18px;border-radius:12px;font-weight:800;cursor:pointer;min-height:52px}
-.section{margin:22px 0 10px;font-size:22px;font-weight:900}
+<style>*{box-sizing:border-box}body{font-family:system-ui;margin:0;background:#f4f6f8;color:#102a43}main{max-width:1100px;margin:auto;padding:18px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#ffffff;border:1px solid #e3e8ee;border-radius:20px;padding:18px}
+.brand{font-size:34px;font-weight:900;color:#063f2e}.gold{color:#b8860b;font-weight:800;letter-spacing:.08em}.small{opacity:.75}
+button{background:#063f2e;color:#fff;border:0;padding:13px 18px;border-radius:12px;font-weight:800;cursor:pointer;min-height:52px}
+.section{margin:24px 0 10px;font-size:21px;font-weight:900;color:#102a43}
 .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
-.tile{background:#e9fff4;color:#073322;border-radius:18px;padding:18px 12px;min-height:118px;text-align:left;font-size:17px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
-.tile .icon{display:block;font-size:30px;margin-bottom:10px}.tile span{display:block;font-size:13px;font-weight:600;opacity:.75;margin-top:4px}
-.card{background:#0d2f22;border:1px solid #1f6b4a;border-radius:20px;padding:20px;margin:16px 0}
+.tile{background:#ffffff;color:#102a43;border:1px solid #e3e8ee;border-radius:18px;padding:18px 14px;min-height:118px;text-align:left;font-size:17px;box-shadow:0 2px 8px rgba(16,42,67,.06)}
+.tile .icon{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:12px;background:#e8f5ee;color:#063f2e;font-size:24px;margin-bottom:10px}
+.tile span{display:block;font-size:13px;font-weight:600;opacity:.7;margin-top:4px}
+.card{background:#ffffff;border:1px solid #e3e8ee;border-radius:20px;padding:20px;margin:16px 0;box-shadow:0 2px 8px rgba(16,42,67,.05)}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-input,select{width:100%;padding:14px;border-radius:12px;border:1px solid #2b6b4a;background:#06231a;color:white;margin:6px 0 14px;font-size:16px}
-#qr{font-size:72px;text-align:center;background:white;color:black;border-radius:16px;padding:18px}
-@media(max-width:800px){.tiles{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}.top{align-items:flex-start;flex-direction:column}.brand{font-size:30px}main{padding:12px}.tile{min-height:112px}}
-</style></head><body><main>
+input,select{width:100%;padding:14px;border-radius:12px;border:1px solid #cfd8e3;background:#fff;color:#102a43;margin:6px 0 14px;font-size:16px}
+#qr{font-size:72px;text-align:center;background:#f4f6f8;color:#102a43;border-radius:16px;padding:18px}
+a{color:#063f2e!important}
+@media(max-width:800px){.tiles{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}.top{align-items:flex-start;flex-direction:column}.brand{font-size:30px}main{padding:12px}.tile{min-height:112px}}</style></head><body><main>
 <header class="top"><div><div class="gold">ثقة · TRUST</div><div class="brand">ThiqaPay</div><div class="small">Merchant terminal · BNB testnet · amounts sealed</div></div><div><button onclick="connectWallet()">Connect MetaMask</button><div id="wallet" class="small">Not connected</div></div></header>
 
 <h2 class="section">Transactions</h2>
