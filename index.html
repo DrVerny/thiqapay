@@ -1,16 +1,62 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ThiqaPay - Pay in trust</title>
-<style>body{font-family:system-ui;margin:0;background:#07140f;color:#eafff3}main{max-width:1100px;margin:auto;padding:24px}*{box-sizing:border-box}button{min-height:48px}input,select{font-size:16px}h1{font-size:44px;margin:8px 0}.gold{color:#f2c14e}.card{background:#0d2419;border:1px solid #1f4d36;border-radius:18px;padding:20px;margin:16px 0}button{background:#f2c14e;color:#07140f;border:0;padding:13px 18px;border-radius:12px;font-weight:700;cursor:pointer}input,select{width:100%;padding:13px;border-radius:10px;border:1px solid #2b6b4a;background:#07140f;color:white;margin:6px 0 14px;box-sizing:border-box}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:700px){.grid{grid-template-columns:1fr}main{padding:14px}h1{font-size:36px}.card{padding:16px}button{width:100%;margin:6px 0}}@media(min-width:701px){.grid{grid-template-columns:1fr 1fr}}#qr{font-size:72px;text-align:center;background:white;color:black;border-radius:16px;padding:18px}.small{opacity:.8}</style></head>
-<body><main><div class="gold">ثقة · TRUST</div><h1>ThiqaPay</h1><p>Merchants buy, sell and receive cryptocurrency in local or international currency. Amounts stay private with Zama FHE on BNB Chain.</p>
-<section class="card"><button onclick="connectWallet()">Connect MetaMask, BNB testnet</button> <span id="wallet" class="small">Not connected</span></section>
-<div class="grid">
-<section class="card"><h2>Merchant receive</h2><label>Amount</label><input id="amt" type="number" value="5000"><label>Currency</label><select id="cur"><option>NGN - Nigerian naira</option><option>USD - US dollar</option><option>USDT - Crypto dollar</option><option>BNB</option></select><label>For</label><select id="use"><option>Transport fare</option><option>E-book store</option><option>Market goods</option><option>Shop payment</option><option>Freelance payment</option></select><label>Merchant policy</label><select id="mode"><option>Exact only, refund if not exact</option><option>Accept partial payment</option></select><button onclick="makeRequest()">Create payment QR</button><p id="out"></p><div id="qr">▦</div></section>
-<section class="card"><h2>Exchange</h2><p class="small">Demo rates for hackathon prototype. Live feed in build.</p><p>1 USDT = ₦1,550</p><p>1 BNB = $650 = ₦1,007,500</p><label>You pay</label><input id="pay" type="number" value="10000"><label>You receive</label><select id="recv"><option>USDT</option><option>BNB</option><option>NGN</option><option>USD</option></select><button onclick="swap()">Calculate exchange</button><p id="swapout"></p></section>
+<style>
+*{box-sizing:border-box}body{font-family:system-ui;margin:0;background:#06231a;color:#eafff3}main{max-width:1100px;margin:auto;padding:18px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#0a3d2b;border:1px solid #1f6b4a;border-radius:20px;padding:16px}
+.brand{font-size:34px;font-weight:900}.gold{color:#f2c14e}.small{opacity:.85}
+button{background:#f2c14e;color:#06231a;border:0;padding:13px 18px;border-radius:12px;font-weight:800;cursor:pointer;min-height:52px}
+.section{margin:22px 0 10px;font-size:22px;font-weight:900}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.tile{background:#e9fff4;color:#073322;border-radius:18px;padding:18px 12px;min-height:118px;text-align:left;font-size:17px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.tile .icon{display:block;font-size:30px;margin-bottom:10px}.tile span{display:block;font-size:13px;font-weight:600;opacity:.75;margin-top:4px}
+.card{background:#0d2f22;border:1px solid #1f6b4a;border-radius:20px;padding:20px;margin:16px 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+input,select{width:100%;padding:14px;border-radius:12px;border:1px solid #2b6b4a;background:#06231a;color:white;margin:6px 0 14px;font-size:16px}
+#qr{font-size:72px;text-align:center;background:white;color:black;border-radius:16px;padding:18px}
+@media(max-width:800px){.tiles{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}.top{align-items:flex-start;flex-direction:column}.brand{font-size:30px}main{padding:12px}.tile{min-height:112px}}
+</style></head><body><main>
+<header class="top"><div><div class="gold">ثقة · TRUST</div><div class="brand">ThiqaPay</div><div class="small">Merchant terminal · BNB testnet · amounts sealed</div></div><div><button onclick="connectWallet()">Connect MetaMask</button><div id="wallet" class="small">Not connected</div></div></header>
+
+<h2 class="section">Transactions</h2>
+<div class="tiles">
+<button class="tile" onclick="go('receive')"><span class="icon">▦</span>Receive<span>Create payment QR</span></button>
+<button class="tile" onclick="go('exchange')"><span class="icon">⇄</span>Exchange<span>NGN, USD, USDT, BNB</span></button>
+<button class="tile" onclick="go('customer')"><span class="icon">✓</span>Customer Pay<span>Pay sealed amount</span></button>
+<button class="tile" onclick="go('history-card')"><span class="icon">☰</span>History<span>Private on device</span></button>
 </div>
-<section class="card" id="customer" style="display:none"><h2>Customer pay</h2><p id="cust-detail"></p><label>Amount you pay, same currency as request</label><input id="cust-amt" type="number" min="0" step="any"><p class="small">Try less than the request to test the merchant policy. Exact only refunds underpayment, accept partial settles it, overpayment always refunds.</p><button onclick="connectWallet()">Connect wallet</button> <button id="pay-btn" onclick="payRequest()">Pay now, amount sealed</button><p id="cust-out"></p></section>
-<section class="card"><h2>Thiqa assistant</h2><p class="small">Tell Thiqa what bill to prepare. You confirm before any payment.</p><input id="aiask" placeholder="Example: Pay 5000 IKEDC electricity meter 1234567890"><button onclick="askAssistant()">Prepare bill</button><p id="aiout"></p></section>
-<section class="card"><h2>Merchant pay bills</h2><p class="small">Pay bills from merchant takings. Demo mode, no real money until licensed bill partner is connected.</p><label>Bill type</label><select id="billtype"><option>Electricity</option><option>Airtime</option><option>Data</option><option>Cable TV</option><option>School fees</option><option>Transport</option><option>Shop rent</option><option>Supplier payment</option></select><label>Provider or receiver</label><input id="billto" placeholder="Example IKEDC, MTN, school name"><label>Meter, phone or account number</label><input id="billref" placeholder="Enter number, check carefully"><label>Amount</label><input id="billamt" type="number" value="5000"><label>Currency</label><select id="billcur"><option>NGN</option><option>USDT</option><option>USD</option><option>BNB</option></select><button onclick="payBill()">Pay bill, amount sealed</button><p id="billout"></p></section>
-<section class="card"><h2>Transaction history</h2><p class="small">Your private history on this device. On chain, amounts stay sealed, only settle proof is public.</p><div id="history">No transactions yet.</div><button onclick="clearHistory()">Clear device history</button></section>
-<section class="card"><h2>Private by design</h2><p>Payment proof is verifiable on chain. Amounts and merchant takings stay encrypted. No names on chain. Testnet demo, no real money.</p><p class="small">Built by Moshood Sodiq Olasunkanmi · Zama Season 6 · BNB Chain Privacy Hackathon</p></section>
-</main><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script><script src="app.js"></script><script>
-function swap(){let v=+pay.value;let r=recv.value;let res=r=='USDT'?(v/1550).toFixed(2)+' USDT':r=='BNB'?(v/1007500).toFixed(5)+' BNB':r=='USD'?'$'+(v/1550).toFixed(2):'₦'+v.toLocaleString();swapout.textContent='You receive about '+res+' before fees. Rate shown clear before you confirm.';}
+
+<h2 class="section">Services</h2>
+<div class="tiles">
+<button class="tile" onclick="presetBill('Electricity')"><span class="icon">⚡</span>Pay Bills<span>Electricity and more</span></button>
+<button class="tile" onclick="presetBill('Airtime')"><span class="icon">▣</span>Airtime<span>Top up phone</span></button>
+<button class="tile" onclick="presetBill('Data')"><span class="icon">≋</span>Data<span>Buy data bundle</span></button>
+<button class="tile" onclick="go('assistant')"><span class="icon">✦</span>Thiqa Assistant<span>Type bill, confirm</span></button>
+</div>
+
+<h2 class="section">Operations</h2>
+<div class="tiles">
+<button class="tile" onclick="go('contract')"><span class="icon">⛓</span>Contract<span>Live BNB testnet</span></button>
+<button class="tile" onclick="connectWallet()"><span class="icon">◎</span>Network<span>Chain 97</span></button>
+<button class="tile" onclick="go('history-card')"><span class="icon">▤</span>Takings<span>Merchant only decrypt</span></button>
+<button class="tile" onclick="go('contract')"><span class="icon">⚙</span>Diagnostics<span>Proof and privacy</span></button>
+</div>
+
+<div class="grid">
+<section class="card" id="receive"><h2>Merchant receive</h2><label>Amount</label><input id="amt" type="number" value="5000"><label>Currency</label><select id="cur"><option>NGN - Nigerian naira</option><option>USD - US dollar</option><option>USDT - Crypto dollar</option><option>BNB</option></select><label>For</label><select id="use"><option>Transport fare</option><option>E-book store</option><option>Market goods</option><option>Shop payment</option><option>Freelance payment</option></select><label>Merchant policy</label><select id="mode"><option>Exact only, refund if not exact</option><option>Accept partial payment</option></select><button onclick="makeRequest()">Create payment QR</button><p id="out"></p><div id="qr">▦</div></section>
+<section class="card" id="exchange"><h2>Exchange</h2><p class="small">Demo rates for hackathon prototype. Live feed in build.</p><p>1 USDT = ₦1,550</p><p>1 BNB = $650 = ₦1,007,500</p><label>You pay, NGN</label><input id="pay" type="number" value="10000"><label>You receive</label><select id="recv"><option>USDT</option><option>BNB</option><option>NGN</option><option>USD</option></select><button onclick="swap()">Calculate exchange</button><p id="swapout"></p></section>
+</div>
+
+<section class="card" id="customer" style="display:none"><h2>Customer pay</h2><p id="cust-detail"></p><label>Amount you pay, same currency as request</label><input id="cust-amt" type="number" min="0" step="any"><p class="small">Try less than the request to test merchant policy. Exact only refunds underpayment, accept partial settles it, overpayment always refunds.</p><button onclick="connectWallet()">Connect wallet</button> <button id="pay-btn" onclick="payRequest()">Pay now, amount sealed</button><p id="cust-out"></p></section>
+
+<section class="card" id="assistant"><h2>Thiqa assistant</h2><p class="small">Tell Thiqa what bill to prepare. You confirm before any payment.</p><input id="aiask" placeholder="Example: Pay 5000 IKEDC electricity meter 1234567890"><button onclick="askAssistant()">Prepare bill</button><p id="aiout"></p></section>
+
+<section class="card" id="bills"><h2>Merchant pay bills</h2><p class="small">Pay bills from merchant takings. Demo mode, no real money until licensed bill partner is connected.</p><label>Bill type</label><select id="billtype"><option>Electricity</option><option>Airtime</option><option>Data</option><option>Cable TV</option><option>School fees</option><option>Transport</option><option>Shop rent</option><option>Supplier payment</option></select><label>Provider or receiver</label><input id="billto" placeholder="Example IKEDC, MTN, school name"><label>Meter, phone or account number</label><input id="billref" placeholder="Enter number, check carefully"><label>Amount</label><input id="billamt" type="number" value="5000"><label>Currency</label><select id="billcur"><option>NGN</option><option>USDT</option><option>USD</option><option>BNB</option></select><button onclick="payBill()">Pay bill, amount sealed</button><p id="billout"></p></section>
+
+<section class="card" id="history-card"><h2>Transaction history</h2><p class="small">Private history on this device. On chain, amounts stay sealed, only settle proof is public.</p><div id="history">No transactions yet.</div><br><button onclick="clearHistory()">Clear device history</button></section>
+
+<section class="card" id="contract"><h2>Live contract</h2><p>ThiqaPay on BNB Smart Chain testnet</p><p><a style="color:#f2c14e" href="https://testnet.bscscan.com/address/0xde701da6fb8cfbca1bd9ac42f49c72050f8a6f32">0xde701da6fb8cfbca1bd9ac42f49c72050f8a6f32</a></p><p>Payment proof is verifiable on chain. Amounts and merchant takings stay encrypted. No names on chain. Testnet, no real money.</p><p class="small">Built by Moshood Sodiq Olasunkanmi · Zama Season 6 · BNB Chain Privacy Hackathon</p></section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script><script src="app.js"></script><script>
+function go(id){const el=document.getElementById(id);if(el){if(id==='customer')el.style.display='block';el.scrollIntoView({behavior:'smooth',block:'start'});}}
+function presetBill(type){document.getElementById('billtype').value=type;go('bills');}
+function swap(){let v=+document.getElementById('pay').value;let r=document.getElementById('recv').value;let res=r=='USDT'?(v/1550).toFixed(2)+' USDT':r=='BNB'?(v/1007500).toFixed(5)+' BNB':r=='USD'?'$'+(v/1550).toFixed(2):'₦'+v.toLocaleString();document.getElementById('swapout').textContent='You receive about '+res+' before fees. Rate shown clear before you confirm.';}
 </script></body></html>
