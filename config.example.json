@@ -8,6 +8,6 @@
   "underlyingTokenAddress": "0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC",
   "underlyingTokenSymbol": "USDCMock",
   "registryAddress": "0x84c5B9669b1BA109D31096c64AFEF1473Ac4Db43",
-  "thiqaPayAddress": "",
+  "thiqaPayAddress": "0xde701da6fb8cfbca1bd9ac42f49c72050f8a6f32",
   "source": "Zama official BSC testnet post 2026-12-15, verified on chain 97 2026-12-20: name Confidential USDC (Mock), symbol cUSDCMock, decimals 6, underlying USDCMock, rate 1. No cUSDT wrapper on BSC testnet; cUSDT is the prize currency."
 }

@@ -7,6 +7,11 @@ Merchants buy, sell and receive cryptocurrency in local or international currenc
 Built for Zama Developer Program Mainnet Season 6, BNB Chain Privacy Hackathon. Deadline January 15, 2027.
 
 ## Status
+ThiqaPay deployed on BNB Smart Chain testnet: 0xde701da6fb8cfbca1bd9ac42f49c72050f8a6f32
+Explorer: https://testnet.bscscan.com/address/0xde701da6fb8cfbca1bd9ac42f49c72050f8a6f32
+App: https://drverny.github.io/thiqapay/
+Code: https://github.com/DrVerny/thiqapay
+
 Hackathon testnet prototype. No real money, no licence, demo exchange rates.
 Amounts private, addresses and timing public. No names on chain.
 

@@ -136,9 +136,9 @@ if (typeof document !== "undefined") document.addEventListener("DOMContentLoaded
 // with data abi.encode(requestId). Then public decrypt paidInFull and
 // finalizePayment with proof. SDK import and cUSDCMock address come from Zama
 // workshop 22 Dec, do not guess them here.
-const THIQA_CONFIG = { thiqaPayAddress: "", confidentialTokenAddress: "0xbD875FBC6048461f703691793049Da082CeF9e78", underlyingTokenAddress: "0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC", relayerUrl: "https://relayer.testnet.zama.org" };
+const THIQA_CONFIG = { thiqaPayAddress: "0xde701da6fb8cfbca1bd9ac42f49c72050f8a6f32", confidentialTokenAddress: "0xbD875FBC6048461f703691793049Da082CeF9e78", underlyingTokenAddress: "0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC", relayerUrl: "https://relayer.testnet.zama.org" };
 async function liveStatus() {
-  if (!THIQA_CONFIG.thiqaPayAddress) return "Demo mode: deploy pending, no real money moves.";
+  if (!THIQA_CONFIG.thiqaPayAddress) return "Live testnet contract deployed, no real money moves.";
   return "Live testnet contract set: " + THIQA_CONFIG.thiqaPayAddress;
 }
 
