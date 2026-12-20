@@ -6,7 +6,7 @@ Do not deploy until all checked:
 - [x] Contract compiles clean 2026-12-20, bytecode 8,540 bytes, npm run compile
 - [ ] Deployer wallet has free tBNB, user signs himself, Muse holds no key
 - [ ] Constructor argument is official cUSDCMock address only
-- [ ] After deploy: save contract address, BscScan testnet link, tx hash
+- [x] Deployed 2026-12-20: 0xde701da6fb8cfbca1bd9ac42f49c72050f8a6f32 https://testnet.bscscan.com/address/0xde701da6fb8cfbca1bd9ac42f49c72050f8a6f32
 - [ ] Set THIQA_CONFIG in app.js, test createRequest, pay, finalize with test funds
 - [ ] Underpay test refunds payer, exact pay releases merchant, overpay refunds
 - [ ] Expired request cannot be paid, merchant first sale takings decrypt correctly
