@@ -3,7 +3,7 @@
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#ffffff;border:1px solid #dfe8e2;border-radius:20px;padding:18px}
 .brand{font-size:34px;font-weight:900;color:#063f2e}.gold{color:#b8860b;font-weight:800;letter-spacing:.08em}.small{opacity:.75}
 button{background:#063f2e;color:#fff;border:0;padding:13px 18px;border-radius:12px;font-weight:800;cursor:pointer;min-height:52px}
-.section{margin:24px 0 10px;font-size:21px;font-weight:900;color:#12352a}
+.hero{display:flex;justify-content:space-between;align-items:center;gap:16px;background:#063f2e;color:#fff;border-radius:24px;padding:24px;margin:16px 0}.balance{font-size:40px;font-weight:900;margin:6px 0}.hero button{background:#f2c14e;color:#063f2e}.nav{display:flex;gap:8px;overflow:auto;padding:4px 0 12px}.nav button{background:#fff;color:#063f2e;border:1px solid #dfe8e2;white-space:nowrap}@media(max-width:800px){.hero{flex-direction:column;align-items:flex-start}.hero button{width:100%}}.section{margin:24px 0 10px;font-size:21px;font-weight:900;color:#12352a}
 .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
 .tile{background:#ffffff;color:#12352a;border:1px solid #dfe8e2;border-radius:18px;padding:18px 14px;min-height:118px;text-align:left;font-size:17px;box-shadow:0 2px 8px rgba(18,53,42,.06)}
 .tile .icon{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:12px;background:#e8f5ee;color:#063f2e;font-size:24px;margin-bottom:10px}
@@ -14,32 +14,10 @@ input,select{width:100%;padding:14px;border-radius:12px;border:1px solid #c8d8ce
 #qr{font-size:72px;text-align:center;background:#f7f8f5;color:#12352a;border-radius:16px;padding:18px}
 a{color:#063f2e!important}
 @media(max-width:800px){.tiles{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}.top{align-items:flex-start;flex-direction:column}.brand{font-size:30px}main{padding:12px}.tile{min-height:112px}}</style></head><body><main>
-<header class="top"><div><div class="gold">ثقة · TRUST</div><div class="brand">ThiqaPay</div><div class="small">Merchant terminal · BNB testnet · amounts sealed</div></div><div><button onclick="connectWallet()">Connect MetaMask</button><div id="wallet" class="small">Not connected</div></div></header>
+<header class="top"><div><div class="gold">ثقة · TRUST</div><div class="brand">ThiqaPay</div><div class="small">Merchant payments · BNB testnet · amounts sealed</div></div><div><button onclick="connectWallet()">Connect MetaMask</button><div id="wallet" class="small">Not connected</div></div></header>
 
-<h2 class="section">Transactions</h2>
-<div class="tiles">
-<button class="tile" onclick="go('receive')"><span class="icon">▦</span>Receive<span>Create payment QR</span></button>
-<button class="tile" onclick="go('exchange')"><span class="icon">⇄</span>Exchange<span>NGN, USD, USDT, BNB</span></button>
-<button class="tile" onclick="go('customer')"><span class="icon">✓</span>Customer Pay<span>Pay sealed amount</span></button>
-<button class="tile" onclick="go('history-card')"><span class="icon">☰</span>History<span>Private on device</span></button>
-</div>
-
-<h2 class="section">Services</h2>
-<div class="tiles">
-<button class="tile" onclick="presetBill('Electricity')"><span class="icon">⚡</span>Pay Bills<span>Electricity and more</span></button>
-<button class="tile" onclick="presetBill('Airtime')"><span class="icon">▣</span>Airtime<span>Top up phone</span></button>
-<button class="tile" onclick="presetBill('Data')"><span class="icon">≋</span>Data<span>Buy data bundle</span></button>
-<button class="tile" onclick="go('assistant')"><span class="icon">✦</span>Thiqa Assistant<span>Type bill, confirm</span></button>
-</div>
-
-<h2 class="section">Operations</h2>
-<div class="tiles">
-<button class="tile" onclick="go('contract')"><span class="icon">⛓</span>Contract<span>Live BNB testnet</span></button>
-<button class="tile" onclick="connectWallet()"><span class="icon">◎</span>Network<span>Chain 97</span></button>
-<button class="tile" onclick="go('history-card')"><span class="icon">▤</span>Takings<span>Merchant only decrypt</span></button>
-<button class="tile" onclick="go('contract')"><span class="icon">⚙</span>Diagnostics<span>Proof and privacy</span></button>
-</div>
-
+<section class="hero"><div><div class="small">Merchant takings</div><div class="balance">Sealed 🔒</div><div class="small">Only you can decrypt your takings. Customers see proof, not amounts.</div></div><button onclick="go('receive')">Receive payment</button></section>
+<nav class="nav"><button onclick="go('receive')">Receive</button><button onclick="go('exchange')">Exchange</button><button onclick="go('bills')">Pay bills</button><button onclick="go('assistant')">Assistant</button><button onclick="go('history-card')">History</button></nav>
 <div class="grid">
 <section class="card" id="receive"><h2>Merchant receive</h2><label>Amount</label><input id="amt" type="number" value="5000"><label>Currency</label><select id="cur"><option>NGN - Nigerian naira</option><option>USD - US dollar</option><option>USDT - Crypto dollar</option><option>BNB</option></select><label>For</label><select id="use"><option>Transport fare</option><option>E-book store</option><option>Market goods</option><option>Shop payment</option><option>Freelance payment</option></select><label>Merchant policy</label><select id="mode"><option>Exact only, refund if not exact</option><option>Accept partial payment</option></select><button onclick="makeRequest()">Create payment QR</button><p id="out"></p><div id="qr">▦</div></section>
 <section class="card" id="exchange"><h2>Exchange</h2><p class="small">Demo rates for hackathon prototype. Live feed in build.</p><p>1 USDT = ₦1,550</p><p>1 BNB = $650 = ₦1,007,500</p><label>You pay, NGN</label><input id="pay" type="number" value="10000"><label>You receive</label><select id="recv"><option>USDT</option><option>BNB</option><option>NGN</option><option>USD</option></select><button onclick="swap()">Calculate exchange</button><p id="swapout"></p></section>
