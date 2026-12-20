@@ -1,0 +1,91 @@
+# ThiqaPay
+
+ثقة, trust.
+
+Merchants buy, sell and receive cryptocurrency in local or international currency, for transport, e-book stores, markets and shops. Amounts and merchant takings stay encrypted with Zama FHE.
+
+Built for Zama Developer Program Mainnet Season 6, BNB Chain Privacy Hackathon. Deadline January 15, 2027.
+
+## Status
+Hackathon testnet prototype. No real money, no licence, demo exchange rates.
+Amounts private, addresses and timing public. No names on chain.
+
+Settlement token is Zama official cUSDCMock on BNB Smart Chain testnet,
+0xbD875FBC6048461f703691793049Da082CeF9e78, ERC-7984, 6 decimals, underlying
+USDCMock 0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC, rate 1, verified on
+chain 97 on 2026-12-20 from Zama official BSC testnet post. There is no cUSDT
+wrapper on BSC testnet. cUSDT is the hackathon prize currency, not the test
+settlement token. NGN and USD on a request are quoted display currencies.
+On-chain conversion is not built yet, so do not claim it.
+
+## How a payment settles
+1. Merchant creates a request with a sealed amount and an expiry, 1 minute to 7 days. Demo QR expires in 15 minutes. Expired requests cannot be paid.
+2. Customer pays with confidentialTransferAndCall on the ERC-7984 token,
+   sending to ThiqaPay with data = abi.encode(requestId). Funds sit in escrow.
+   No operator approval over the customer's wallet is ever needed.
+3. ThiqaPay checks under FHE whether the amount actually received equals the
+   sealed request. Only that yes or no is publicly decryptable.
+4. Anyone finalizes with the decryption proof. Paid in full releases escrow
+   to the merchant and credits encrypted takings with what actually moved.
+   Merchant chooses policy before customer pays: ExactOnly refunds underpay,
+   AcceptPartial releases a positive underpayment to merchant. Overpayment
+   always refunds payer. Policy is public, amount stays sealed. Unique
+   merchant-choice settlement, no silent partial payment.
+
+## Builder
+Moshood Sodiq Olasunkanmi, Lagos, Nigeria. THE LAST SIGNAL submitted Zama Season 5, December 13, 2026.
+
+## Run prototype
+Open index.html in a browser. The page is a demo front end. Wallet connect
+switches to BNB testnet chain 97. Sealed request creation, payment and
+finalize calls from the page are the next build step.
+
+## Contract
+contracts/ThiqaPay.sol - sealed payment requests, ERC-7984 escrow settlement,
+paid-in-full proof, encrypted merchant takings. Constructor takes the
+ERC-7984 token address. Compiled clean 2026-12-20 against real
+@fhevm/solidity 0.14.9 with ZamaBscConfig, bytecode 8,540 bytes, run
+npm run compile. Deploy from deploy.html with MetaMask on BNB testnet, builder
+signs himself, no private key in code.
+
+## Transaction history
+Device-private history with one record per request. Creating a request opens
+the record, paying updates that same record with requested amount, paid
+amount, any remaining amount, policy and settlement status, so no stale open
+entry is left beside a separate payment entry. A settled request cannot be
+recorded twice on the same device. Amounts stay only on the user device. On
+chain after deploy, PaymentRequested, PaymentEscrowed, PaymentCompleted and
+PaymentRefunded events give public proof with sealed amounts. Merchant
+decrypts own takings privately.
+
+Demo settlement test: on the customer screen, change Amount you pay. Exact
+amount settles to merchant. A lower amount settles only under AcceptPartial
+and refunds under ExactOnly. A higher amount always refunds. Demo mode moves
+no real money.
+
+## Merchant pay bills
+Merchant can pay electricity, airtime, data, cable TV, school fees, transport, shop rent and supplier bills from takings. Demo mode only until a licensed bill payment partner is connected, merchant balance is checked under FHE, and receipt is confirmed by provider. History stores only last 4 digits of meter or account number.
+
+## Thiqa assistant
+Merchant types bill request in plain words, assistant prepares bill form, merchant confirms before payment. Demo parser runs on device. Live Fortytwo API runs server side with key hidden, for language understanding, receipt reading, support and history summary. Fortytwo does not pay bills, VTpass partner does.
+
+## Bills server, sandbox ready
+server/bills-server.mjs runs with plain Node, no packages. Without keys it is
+mock mode and moves no money. Endpoints: GET /health, POST
+/api/assistant/parse, POST /api/bills/verify, POST /api/bills/pay. Payment
+refuses without merchant confirm true. VTpass sandbox base is
+https://sandbox.vtpass.com/api, verify is /merchant-verify, pay is /pay with
+request_id, serviceID, billersCode, variation_code and naira amount. Keys go
+in server environment only, see server/.env.example, never in app.js or
+GitHub. Only AEDC, EEDC and PHED service IDs are mapped from public VTpass
+docs so far, other providers pass serviceID from VTpass docs or dashboard.
+Bill partner settles in naira, so the demo bill form now accepts NGN only.
+Fortytwo base URL and key also come from server environment, local parser is
+the fallback. Next step is his own VTpass sandbox account, email, phone and
+password entered by him, then sandbox keys into server environment.
+
+## Tests
+Run `node --test tests/thiqapay.test.mjs`. Six tests cover exact, partial,
+exact-only refund, overpay refund, demo rate conversion, assistant meter
+parsing, and bills payment refusal without merchant confirm. Contract compiled clean 2026-12-20 against real @fhevm/solidity 0.14.9 after
+adding request expiry and encrypted zero takings for a merchant first sale.
