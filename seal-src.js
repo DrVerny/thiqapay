@@ -62,7 +62,7 @@ window.createSealed = async () => {
   try {
     await ensure();
     const micro = amountMicro();
-    log("Encrypting amount with Zama FHE, amount will not go on chain in plain text...");
+    log("Encrypting amount with Zama FHE. MetaMask will pop up after encryption, please wait and tap once only...");
     const enc = await sdk.encrypt({ values: [{ value: micro, type: "euint64" }], contractAddress: THIQA, userAddress: account });
     const thiqa = new ethers.Contract(THIQA, thiqaAbi, signer);
     const before = await thiqa.nextRequestId();
@@ -79,6 +79,12 @@ window.createSealed = async () => {
 window.getTestTokens = async () => {
   try {
     await ensure();
+    const rid = document.getElementById("request").value.trim();
+    if (rid !== "") {
+      const thiqa = new ethers.Contract(THIQA, thiqaAbi, signer);
+      const req = await thiqa.getRequest(BigInt(rid));
+      if (req[0].toLowerCase() === account.toLowerCase()) throw new Error("Switch MetaMask to customer account first, connect again, then mint and wrap. Merchant account cannot pay self.");
+    }
     const micro = amountMicro() * 2n;
     const usdc = new ethers.Contract(UTOKEN, erc20Abi, signer);
     await waitTx(await usdc.mint(account, micro), "Mint USDCMock");
@@ -95,7 +101,7 @@ window.paySealed = async () => {
     requestId = document.getElementById("request").value.trim();
     if (requestId === "") throw new Error("Enter request ID");
     const micro = amountMicro();
-    log("Encrypting customer payment amount...");
+    log("Encrypting customer payment amount. MetaMask will pop up after encryption, please wait...");
     const enc = await sdk.encrypt({ values: [{ value: micro, type: "euint64" }], contractAddress: CTOKEN, userAddress: account });
     const data = ethers.AbiCoder.defaultAbiCoder().encode(["uint256"], [BigInt(requestId)]);
     const ctoken = new ethers.Contract(CTOKEN, tokenAbi, signer);
