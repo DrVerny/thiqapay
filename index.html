@@ -1,18 +1,18 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ThiqaPay - Pay in trust</title>
-<style>*{box-sizing:border-box}body{font-family:system-ui;margin:0;background:#f7f8f5;color:#12352a}main{max-width:1100px;margin:auto;padding:18px}
-.top{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#ffffff;border:1px solid #dfe8e2;border-radius:20px;padding:18px}
-.brand{font-size:34px;font-weight:900;color:#063f2e}.gold{color:#b8860b;font-weight:800;letter-spacing:.08em}.small{opacity:.75}
-button{background:#063f2e;color:#fff;border:0;padding:13px 18px;border-radius:12px;font-weight:800;cursor:pointer;min-height:52px}
-.hero{display:flex;justify-content:space-between;align-items:center;gap:16px;background:#063f2e;color:#fff;border-radius:24px;padding:24px;margin:16px 0}.balance{font-size:40px;font-weight:900;margin:6px 0}.hero button{background:#f2c14e;color:#063f2e}.nav{display:flex;gap:8px;overflow:auto;padding:4px 0 12px}.nav button{background:#fff;color:#063f2e;border:1px solid #dfe8e2;white-space:nowrap}@media(max-width:800px){.hero{flex-direction:column;align-items:flex-start}.hero button{width:100%}}.section{margin:24px 0 10px;font-size:21px;font-weight:900;color:#12352a}
+<style>*{box-sizing:border-box}body{font-family:system-ui;margin:0;background:#fffbea;color:#123a5a}main{max-width:1100px;margin:auto;padding:18px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#ffffff;border:1px solid #dceeff;border-radius:20px;padding:18px}
+.brand{font-size:34px;font-weight:900;color:#0b4f9c}.gold{color:#7ac70c;font-weight:800;letter-spacing:.08em}.small{opacity:.75}
+button{background:#0b4f9c;color:#fff;border:0;padding:13px 18px;border-radius:12px;font-weight:800;cursor:pointer;min-height:52px}
+.hero{display:flex;justify-content:space-between;align-items:center;gap:16px;background:#0b4f9c;color:#fff;border-radius:24px;padding:24px;margin:16px 0}.balance{font-size:40px;font-weight:900;margin:6px 0}.hero button{background:#ffd93d;color:#0b4f9c}.nav{display:flex;gap:8px;overflow:auto;padding:4px 0 12px}.nav button{background:#fff;color:#0b4f9c;border:1px solid #dceeff;white-space:nowrap}@media(max-width:800px){.hero{flex-direction:column;align-items:flex-start}.hero button{width:100%}}.section{margin:24px 0 10px;font-size:21px;font-weight:900;color:#123a5a}
 .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
-.tile{background:#ffffff;color:#12352a;border:1px solid #dfe8e2;border-radius:18px;padding:18px 14px;min-height:118px;text-align:left;font-size:17px;box-shadow:0 2px 8px rgba(18,53,42,.06)}
-.tile .icon{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:12px;background:#e8f5ee;color:#063f2e;font-size:24px;margin-bottom:10px}
+.tile{background:#ffffff;color:#123a5a;border:1px solid #dceeff;border-radius:18px;padding:18px 14px;min-height:118px;text-align:left;font-size:17px;box-shadow:0 2px 8px rgba(18,53,42,.06)}
+.tile .icon{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:12px;background:#eaf7d6;color:#0b4f9c;font-size:24px;margin-bottom:10px}
 .tile span{display:block;font-size:13px;font-weight:600;opacity:.7;margin-top:4px}
-.card{background:#ffffff;border:1px solid #dfe8e2;border-radius:20px;padding:20px;margin:16px 0;box-shadow:0 2px 8px rgba(18,53,42,.05)}
+.card{background:#ffffff;border:1px solid #dceeff;border-radius:20px;padding:20px;margin:16px 0;box-shadow:0 2px 8px rgba(18,53,42,.05)}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-input,select{width:100%;padding:14px;border-radius:12px;border:1px solid #c8d8ce;background:#fff;color:#12352a;margin:6px 0 14px;font-size:16px}
-#qr{font-size:72px;text-align:center;background:#f7f8f5;color:#12352a;border-radius:16px;padding:18px}
-a{color:#063f2e!important}
+input,select{width:100%;padding:14px;border-radius:12px;border:1px solid #b9d9ff;background:#fff;color:#123a5a;margin:6px 0 14px;font-size:16px}
+#qr{font-size:72px;text-align:center;background:#fffbea;color:#123a5a;border-radius:16px;padding:18px}
+a{color:#0b4f9c!important}
 @media(max-width:800px){.tiles{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}.top{align-items:flex-start;flex-direction:column}.brand{font-size:30px}main{padding:12px}.tile{min-height:112px}}</style></head><body><main>
 <header class="top"><div><div class="gold">ثقة · TRUST</div><div class="brand">ThiqaPay</div><div class="small">Merchant payments · BNB testnet · amounts sealed</div></div><div><button onclick="connectWallet()">Connect MetaMask</button><div id="wallet" class="small">Not connected</div></div></header>
 
@@ -32,7 +32,7 @@ a{color:#063f2e!important}
 
 <section class="card" id="history-card"><h2>Transaction history</h2><p class="small">Private history on this device. On chain, amounts stay sealed, only settle proof is public.</p><div id="history">No transactions yet.</div><br><button onclick="clearHistory()">Clear device history</button></section>
 
-<section class="card" id="contract"><h2>Live contract</h2><p>ThiqaPay on BNB Smart Chain testnet</p><p><a style="color:#f2c14e" href="https://testnet.bscscan.com/address/0xde701da6fb8cfbca1bd9ac42f49c72050f8a6f32">0xde701da6fb8cfbca1bd9ac42f49c72050f8a6f32</a></p><p>Payment proof is verifiable on chain. Amounts and merchant takings stay encrypted. No names on chain. Testnet, no real money.</p><p class="small">Built by Moshood Sodiq Olasunkanmi · Zama Season 6 · BNB Chain Privacy Hackathon</p></section>
+<section class="card" id="contract"><h2>Live contract</h2><p>ThiqaPay on BNB Smart Chain testnet</p><p><a style="color:#ffd93d" href="https://testnet.bscscan.com/address/0xde701da6fb8cfbca1bd9ac42f49c72050f8a6f32">0xde701da6fb8cfbca1bd9ac42f49c72050f8a6f32</a></p><p>Payment proof is verifiable on chain. Amounts and merchant takings stay encrypted. No names on chain. Testnet, no real money.</p><p class="small">Built by Moshood Sodiq Olasunkanmi · Zama Season 6 · BNB Chain Privacy Hackathon</p></section>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script><script src="app.js"></script><script>
 window.addEventListener('load',function(){var link=location.origin+location.pathname.replace(/index\.html$/,'')+'seal.html';document.getElementById('seal-link').innerHTML='<a href="'+link+'">'+link+'</a>';if(window.QRCode)new QRCode(document.getElementById('seal-qr'),{text:link,width:220,height:220});});
