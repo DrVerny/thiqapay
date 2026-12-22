@@ -9,6 +9,10 @@ const UTOKEN = "0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC";
 const out = document.getElementById("out");
 let provider, signer, account, sdk, requestId = localStorage.getItem("thiqapay-seal-request") || "";
 
+function makeReference(){const chars="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";const bytes=new Uint8Array(6);crypto.getRandomValues(bytes);return "THQ-"+Array.from(bytes,b=>chars[b%chars.length]).join("");}
+let reference=localStorage.getItem("thiqapay-seal-reference")||makeReference();
+function showReference(){localStorage.setItem("thiqapay-seal-reference",reference);document.getElementById("reference").value=reference;}
+window.newReference=()=>{reference=makeReference();showReference();log("New reference code <b>"+reference+"</b>");};
 function log(msg) { out.innerHTML += "<p>" + msg + "</p>"; }
 function txLink(hash) { return '<a href="https://testnet.bscscan.com/tx/' + hash + '">' + hash.slice(0, 10) + "...</a>"; }
 async function waitTx(tx, label) { log(label + " sent " + txLink(tx.hash) + " waiting..."); const r = await tx.wait(); log(label + " confirmed, block " + r.blockNumber); return r; }
@@ -63,12 +67,12 @@ window.createSealed = async () => {
     const thiqa = new ethers.Contract(THIQA, thiqaAbi, signer);
     const before = await thiqa.nextRequestId();
     const mode = Number(document.getElementById("mode").value);
-    const tx = await thiqa.createRequest(enc.encryptedValues[0], enc.inputProof, "USDT", "shop", mode, 3600);
+    const tx = await thiqa.createRequest(enc.encryptedValues[0], enc.inputProof, "USDT", reference, mode, 3600);
     await waitTx(tx, "Sealed request");
     requestId = before.toString();
     localStorage.setItem("thiqapay-seal-request", requestId);
     document.getElementById("request").value = requestId;
-    log("<b>Sealed request created. Request ID " + requestId + "</b>. Now switch MetaMask to a second account, customer, connect again, then pay.");
+    log("<b>Sealed request created. Reference " + reference + ", on-chain Request ID " + requestId + "</b>. Now switch MetaMask to a second account, customer, connect again, then pay.");
   } catch (e) { log("Error: " + (e.shortMessage || e.message)); }
 };
 
@@ -119,4 +123,4 @@ window.finalizeSealed = async () => {
   } catch (e) { log("Error: " + (e.shortMessage || e.message)); }
 };
 
-if (requestId) document.getElementById("request").value = requestId;
+showReference(); if (requestId) document.getElementById("request").value = requestId;
