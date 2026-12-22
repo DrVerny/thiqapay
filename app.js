@@ -228,11 +228,13 @@ function askAssistant() {
   else if (lower.includes("rent")) type = "Shop rent";
   else if (lower.includes("transport")) type = "Transport";
   else if (lower.includes("supplier")) type = "Supplier payment";
-  const providers = ["IKEDC","EKEDC","AEDC","EEDC","PHED","MTN","Airtel","Glo","9mobile","DStv","GOtv","Startimes"];
-  const provider = providers.find(function (p) { return lower.includes(p.toLowerCase()); }) || "";
+  const providers = ["IKEDC","EKEDP","AEDC","EEDC","PHED","MTN","Airtel","Glo","9mobile","DStv","GOtv","Startimes"];
+  let provider = providers.find(function (p) { return lower.includes(p.toLowerCase()); }) || "";
+  if (!provider && lower.includes("ekedc")) provider = "EKEDP";
   if (parsedAmount) document.getElementById("billamt").value = parsedAmount;
   document.getElementById("billtype").value = type;
-  if(provider){const sel=document.getElementById("billto"); const match=[...sel.options].find(o=>o.value.toLowerCase().includes(provider.toLowerCase())); if(match) sel.value=match.value; else {sel.value="Other"; document.getElementById("billto-other").value=provider; document.getElementById("billto-other").style.display="block";}}
+  if (typeof updateProviders === "function") updateProviders();
+  if(provider){const sel=document.getElementById("billto"); const match=[...sel.options].find(o=>o.value.toLowerCase().includes(provider.toLowerCase())); if(match) {sel.value=match.value; document.getElementById("billto-other").style.display="none";} else {sel.value="Other"; document.getElementById("billto-other").value=provider; document.getElementById("billto-other").style.display="block";}}
   if (refNumber) document.getElementById("billref").value = refNumber;
   out.innerHTML = "Prepared <b>" + esc(type) + "</b>" + (provider ? " to <b>" + esc(provider) + "</b>" : "") +
     (parsedAmount ? ", amount <b>" + parsedAmount.toLocaleString() + " NGN</b>" : "") +
