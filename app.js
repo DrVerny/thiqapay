@@ -191,7 +191,7 @@ if (typeof document !== "undefined") document.addEventListener("DOMContentLoaded
 // Never store full meter or account number in history, only last 4 digits.
 function payBill() {
   const type = document.getElementById("billtype").value;
-  const to = document.getElementById("billto").value.trim();
+  let to = document.getElementById("billto").value.trim(); if(to==="Other") to=document.getElementById("billto-other").value.trim();
   const ref = document.getElementById("billref").value.trim();
   const amount = parseFloat(document.getElementById("billamt").value);
   const currency = document.getElementById("billcur").value;
@@ -232,7 +232,7 @@ function askAssistant() {
   const provider = providers.find(function (p) { return lower.includes(p.toLowerCase()); }) || "";
   if (parsedAmount) document.getElementById("billamt").value = parsedAmount;
   document.getElementById("billtype").value = type;
-  if (provider) document.getElementById("billto").value = provider;
+  if(provider){const sel=document.getElementById("billto"); const match=[...sel.options].find(o=>o.value.toLowerCase().includes(provider.toLowerCase())); if(match) sel.value=match.value; else {sel.value="Other"; document.getElementById("billto-other").value=provider; document.getElementById("billto-other").style.display="block";}}
   if (refNumber) document.getElementById("billref").value = refNumber;
   out.innerHTML = "Prepared <b>" + esc(type) + "</b>" + (provider ? " to <b>" + esc(provider) + "</b>" : "") +
     (parsedAmount ? ", amount <b>" + parsedAmount.toLocaleString() + " NGN</b>" : "") +
