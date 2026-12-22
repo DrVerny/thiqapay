@@ -129,4 +129,8 @@ window.finalizeSealed = async () => {
   } catch (e) { log("Error: " + (e.shortMessage || e.message)); }
 };
 
+const qs=new URLSearchParams(location.search);
+if(qs.get("reference")){reference=qs.get("reference");localStorage.setItem("thiqapay-seal-reference",reference);}
+if(qs.get("request")){requestId=qs.get("request");localStorage.setItem("thiqapay-seal-request",requestId);}
+if(qs.get("amount"))document.getElementById("amount").value=qs.get("amount");
 showReference(); if (requestId) document.getElementById("request").value = requestId;
