@@ -129,8 +129,8 @@ html[data-theme="dark"] .quick button:nth-child(3) .ic{background:#22303d}
 .themechoice{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
 .themechoice button[aria-pressed="true"]{background:var(--yellow);color:var(--blue)}
 
-.vaultbadge{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:5px 12px 5px 6px;font-size:13px;font-weight:800;position:relative;z-index:1}
-.vaulticon{width:28px;height:28px;flex:0 0 auto}
+.vaultbadge{display:inline-flex;align-items:center;gap:10px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:7px 16px 7px 8px;font-size:15px;font-weight:800;position:relative;z-index:1}
+.vaulticon{width:46px;height:46px;flex:0 0 auto}
 .balance-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;position:relative;z-index:1}
 .warnbox{background:#fffbea;border:1px solid #f3e3a1;border-radius:14px;padding:13px 14px;margin:14px 0;font-size:14.5px}
 html[data-theme="dark"] .warnbox{background:#2a2410;border-color:#5c4d16}
@@ -183,7 +183,7 @@ html[data-pin-locked="1"] #pin-lock{display:flex}
 
 .balance,#balance-value,#receive-preview,#history,.receipt,.rates,#swapout,#billout,#cust-out,#aiout{font-variant-numeric:tabular-nums}
 </style></head>
-<body data-build="merchant-smooth-schools-exchange-vault-logo-verification-pin-2fa-inter-2026-12-23">
+<body data-build="merchant-smooth-schools-exchange-vault-logo-verification-pin-2fa-inter-zero-vault-2026-12-23">
 <main id="home">
 <header class="topbar">
   <div class="brandwrap"><span class="avatarwrap"><button class="avatar" id="merchant-avatar" onclick="go('settings')" aria-label="Merchant logo, tap to change in Settings" title="Tap to change your logo">T</button><span class="verifybadge" id="verify-badge" title="Not verified yet" aria-label="Verification badge">✓</span></span>
@@ -194,15 +194,15 @@ html[data-pin-locked="1"] #pin-lock{display:flex}
 <div class="viewport" id="viewport"><div class="track" id="track">
 <section class="panel" id="panel-home" data-panel="home" aria-label="Home">
 <section class="hero" aria-label="Merchant balance">
-  <div class="labelrow"><span class="label">My balance · sealed takings</span><span class="vaultbadge"><svg class="vaulticon" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="#FFD93D" stroke-width="3"/><circle cx="20" cy="20" r="10" fill="none" stroke="#fff" stroke-width="2.5"/><circle cx="20" cy="20" r="3" fill="#7AC70C"/><path d="M20 10v7M20 23v7M10 20h7M23 20h7" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg>Sealed vault</span>
+  <div class="labelrow"><span class="label">My balance · sealed takings</span>
     <button class="eye" id="eye-btn" onclick="toggleBalance()" aria-label="Show or hide balance" title="Show or hide balance">👁</button></div>
-  <div class="balance-row"><div class="balance" id="balance-value">Balance in vault</div></div>
+  <div class="balance-row"><div class="balance" id="balance-value">0.00</div><span class="vaultbadge"><svg class="vaulticon" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="#FFD93D" stroke-width="3"/><circle cx="20" cy="20" r="10" fill="none" stroke="#fff" stroke-width="2.5"/><circle cx="20" cy="20" r="3" fill="#7AC70C"/><path d="M20 10v7M20 23v7M10 20h7M23 20h7" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg>Sealed vault</span></div>
   <div class="balance-note">Your takings stay encrypted on chain. Only you, the merchant, can decrypt your balance. Customers see Paid or Refunded proof, never your amount.</div>
   <div class="hero-actions">
     <button class="btn-yellow" onclick="go('receive')">Receive payment</button>
     <button class="btn-ghost" onclick="decryptBalance()">Decrypt my balance</button>
   </div>
-  <p id="balance-status">Connect your merchant wallet, then decrypt to see your balance. No number is shown until you decrypt it yourself.</p>
+  <p id="balance-status">0.00 is a placeholder before decrypt, not your real balance. Connect your merchant wallet, then decrypt to see your real sealed balance.</p>
 </section>
 
 <nav class="quick" aria-label="Quick actions">
@@ -613,8 +613,8 @@ function setTheme(theme){
 function toggleTheme(){setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');}
 setTheme(document.documentElement.dataset.theme==='dark'?'dark':'light');
 var balanceHidden=false;
-function toggleBalance(){balanceHidden=!balanceHidden;var v=document.getElementById('balance-value');v.textContent=balanceHidden?'••••••':'Balance in vault';document.getElementById('eye-btn').textContent=balanceHidden?'🙈':'👁';document.getElementById('balance-status').textContent=balanceHidden?'Balance hidden. Tap the eye to show the vault balance again.':'Your balance stays in the sealed vault until you decrypt it with your merchant wallet.';}
-function decryptBalance(){var s=document.getElementById('balance-status');if(!window.ethereum){s.textContent='Open this page in the MetaMask app browser, or connect MetaMask on PC, then decrypt your balance there. No number can be shown without your wallet.';return;}s.textContent='Connect your merchant wallet first. Decryption happens with your own wallet signature, only you see the number.';connectWallet();}
+function toggleBalance(){balanceHidden=!balanceHidden;var v=document.getElementById('balance-value');v.textContent=balanceHidden?'••••••':'0.00';document.getElementById('eye-btn').textContent=balanceHidden?'🙈':'👁';document.getElementById('balance-status').textContent=balanceHidden?'Balance hidden. Tap the eye to show it again.':'0.00 is a placeholder before decrypt, not your real balance. Decrypt with your merchant wallet to see your real sealed balance.';}
+function decryptBalance(){var s=document.getElementById('balance-status');if(!window.ethereum){s.textContent='Open this page in the MetaMask app browser, or connect MetaMask on PC, then decrypt your balance there. 0.00 stays a placeholder until you decrypt with your wallet.';return;}s.textContent='Connect your merchant wallet first. 0.00 is a placeholder before decrypt. Decryption happens with your own wallet signature, only you see your real number.';connectWallet();}
 function updateReceivePreview(){var amount=parseFloat(document.getElementById('amt').value);var cur=document.getElementById('cur').value.split(' ')[0];var use=document.getElementById('use').value;var mode=document.getElementById('mode').value;var out=document.getElementById('out');if(!amount||amount<=0){out.innerHTML='Enter an amount. Your policy: <b>'+mode+'</b>.';return;}var usdt=(typeof toUsdt==='function')?toUsdt(amount,cur):amount;out.innerHTML='Customer pays <b>'+amount.toLocaleString()+' '+cur+'</b> for <b>'+use+'</b>, about <b>'+usdt.toFixed(2)+' cUSDCMock</b> at the demo rate.<br>Policy: <b>'+mode+'</b>. Overpayment always refunds. Amount seals on chain, proof stays public.';}
 function goSealed(){var amount=parseFloat(document.getElementById('amt').value);if(!amount||amount<=0){alert('Enter an amount first.');document.getElementById('amt').focus();return;}try{localStorage.setItem('thiqapay-receive-draft',JSON.stringify({currency:document.getElementById('cur').value,use:document.getElementById('use').value,mode:document.getElementById('mode').value}));}catch(e){}location.href='seal.html';}
 const schoolProviders={
