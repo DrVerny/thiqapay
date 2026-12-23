@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ThiqaPay - Pay in trust</title>
 <meta name="description" content="ThiqaPay merchant payments on BNB testnet. Amounts sealed with Zama FHE, proof public.">
-<script>try{document.documentElement.dataset.theme=localStorage.getItem('thiqapay-theme')==='dark'?'dark':'light';}catch(e){document.documentElement.dataset.theme='light';}</script>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('thiqapay-theme')==='dark'?'dark':'light';if(localStorage.getItem('thiqapay-pin'))document.documentElement.dataset.pinLocked='1';}catch(e){document.documentElement.dataset.theme='light';}</script>
 <style>
 :root{--blue:#0B4F9C;--yellow:#FFD93D;--lemon:#7AC70C;--ink:#123A5A;--muted:#5b7a94;--line:#e3eef7;--bg:#f4f8fc;--card:#fff;--radius:18px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -128,11 +128,57 @@ html[data-theme="dark"] .quick button:nth-child(3) .ic{background:#22303d}
 .themechoice{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
 .themechoice button[aria-pressed="true"]{background:var(--yellow);color:var(--blue)}
 
+.vaultbadge{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:5px 12px 5px 6px;font-size:13px;font-weight:800;position:relative;z-index:1}
+.vaulticon{width:28px;height:28px;flex:0 0 auto}
+.balance-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;position:relative;z-index:1}
+.warnbox{background:#fffbea;border:1px solid #f3e3a1;border-radius:14px;padding:13px 14px;margin:14px 0;font-size:14.5px}
+html[data-theme="dark"] .warnbox{background:#2a2410;border-color:#5c4d16}
+.checkrow{display:flex;gap:10px;align-items:flex-start;margin:14px 0;font-size:14.5px;font-weight:600;color:var(--ink)}
+.checkrow input{width:26px;height:26px;min-height:26px;flex:0 0 auto;margin:0;accent-color:var(--lemon)}
+#exsend-out:empty{display:none}
+
+.avatar{overflow:hidden;padding:0}
+.avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.logopreview{width:84px;height:84px;border-radius:50%;background:var(--blue);color:var(--yellow);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:34px;overflow:hidden;flex:0 0 auto}
+.logopreview img{width:100%;height:100%;object-fit:cover;display:block}
+.logorow{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.logobtns{display:grid;gap:10px;flex:1;min-width:180px}
+
+.avatarwrap{position:relative;flex:0 0 auto}
+.verifybadge{position:absolute;right:-4px;bottom:-4px;width:20px;height:20px;border-radius:50%;background:#b9c9d6;color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;border:2px solid var(--bg);z-index:2}
+.verifybadge.on{background:var(--lemon)}
+.logowrap{position:relative;flex:0 0 auto}
+.logowrap .verifybadge{width:26px;height:26px;font-size:15px;right:-2px;bottom:-2px;border-color:var(--card)}
+.verifystatus{display:flex;align-items:center;gap:10px;background:#f4f8fc;border-radius:14px;padding:13px 14px;margin:12px 0}
+html[data-theme="dark"] .verifystatus{background:#12181f}
+.verifystatus .vicon{width:40px;height:40px;border-radius:50%;background:#dbe7f2;color:var(--blue);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;flex:0 0 auto}
+.verifystatus.on .vicon{background:#eaf7d6;color:#3f6d05}
+.tier{display:flex;gap:12px;padding:13px 0;border-bottom:1px solid var(--line)}
+.tier:last-child{border-bottom:0}
+.tier .tic{width:42px;height:42px;border-radius:13px;background:#eef6ff;display:flex;align-items:center;justify-content:center;font-size:20px;flex:0 0 auto}
+html[data-theme="dark"] .tier .tic{background:#22303d}
+.tier b{display:block}
+.tier .tag{margin-left:auto;flex:0 0 auto;font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px;background:#eef6ff;color:var(--blue);height:fit-content}
+.tier .tag.on{background:#eaf7d6;color:#3f6d05}
+.tier .tag.later{background:#f0f0f0;color:#777}
+html[data-theme="dark"] .tier .tag.later{background:#22303d;color:var(--muted)}
+#pin-lock{display:none;position:fixed;inset:0;z-index:100;background:linear-gradient(160deg,#0B4F9C,#0d63c2);color:#fff;align-items:center;justify-content:center;padding:22px}
+html[data-pin-locked="1"] #pin-lock{display:flex}
+.pinbox{width:100%;max-width:360px;text-align:center}
+.pinlogo{width:76px;height:76px;border-radius:50%;background:var(--yellow);color:var(--blue);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:32px;margin:0 auto 14px;overflow:hidden}
+.pinlogo img{width:100%;height:100%;object-fit:cover;display:block}
+.pinbox h2{margin:0 0 6px;font-size:24px}
+.pinbox p{opacity:.92;font-size:14.5px}
+#pin-entry{text-align:center;font-size:28px;letter-spacing:.5em;font-weight:900;background:#fff;color:var(--blue);border:0}
+#pin-error{min-height:22px;color:#ffe08a;font-weight:700;font-size:14px}
+.pinbox .btn-yellow{margin-top:10px}
+.pinforgot{background:none;color:#fff;text-decoration:underline;min-height:48px;margin-top:8px}
+
 </style></head>
-<body data-build="merchant-smooth-horizontal-2026-12-23">
+<body data-build="merchant-smooth-schools-exchange-vault-logo-verification-pin-2026-12-23">
 <main id="home">
 <header class="topbar">
-  <div class="brandwrap"><div class="avatar" aria-hidden="true">ث</div>
+  <div class="brandwrap"><span class="avatarwrap"><button class="avatar" id="merchant-avatar" onclick="go('settings')" aria-label="Merchant logo, tap to change in Settings" title="Tap to change your logo">T</button><span class="verifybadge" id="verify-badge" title="Not verified yet" aria-label="Verification badge">✓</span></span>
     <div><div class="hello">Welcome, merchant</div><div class="brand">ThiqaPay</div><div class="trust">ثقة · TRUST · BNB TESTNET</div></div>
   </div>
   <div><div class="topactions"><button class="iconbtn" id="theme-btn" onclick="toggleTheme()" aria-label="Switch to dark mode" title="Dark or light mode">🌙</button><button class="iconbtn" onclick="go('settings')" aria-label="Open settings" title="Settings">⚙</button><button class="connectbtn" onclick="connectWallet()">Connect wallet</button></div><div id="wallet">Not connected</div></div>
@@ -140,9 +186,9 @@ html[data-theme="dark"] .quick button:nth-child(3) .ic{background:#22303d}
 <div class="viewport" id="viewport"><div class="track" id="track">
 <section class="panel" id="panel-home" data-panel="home" aria-label="Home">
 <section class="hero" aria-label="Merchant balance">
-  <div class="labelrow"><span class="label">My balance · sealed takings</span>
+  <div class="labelrow"><span class="label">My balance · sealed takings</span><span class="vaultbadge"><svg class="vaulticon" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="#FFD93D" stroke-width="3"/><circle cx="20" cy="20" r="10" fill="none" stroke="#fff" stroke-width="2.5"/><circle cx="20" cy="20" r="3" fill="#7AC70C"/><path d="M20 10v7M20 23v7M10 20h7M23 20h7" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg>Sealed vault</span>
     <button class="eye" id="eye-btn" onclick="toggleBalance()" aria-label="Show or hide balance" title="Show or hide balance">👁</button></div>
-  <div class="balance" id="balance-value">Sealed 🔒</div>
+  <div class="balance-row"><div class="balance" id="balance-value">Balance in vault</div></div>
   <div class="balance-note">Your takings stay encrypted on chain. Only you, the merchant, can decrypt your balance. Customers see Paid or Refunded proof, never your amount.</div>
   <div class="hero-actions">
     <button class="btn-yellow" onclick="go('receive')">Receive payment</button>
@@ -223,6 +269,27 @@ html[data-theme="dark"] .quick button:nth-child(3) .ic{background:#22303d}
   <button class="btn-block" style="margin-top:14px" onclick="swap()">Calculate exchange</button>
   <p id="swapout" class="receipt"></p>
 </section>
+<section class="card" id="send-exchange">
+  <h2>Send to exchange</h2>
+  <p class="small">Send from your takings to your exchange deposit address. Demo on BNB testnet, no real money moves until live sending is connected.</p>
+  <label for="exsend-exchange">Exchange</label>
+  <select id="exsend-exchange" onchange="toggleExchangeOther()"><option>Binance</option><option>Bybit</option><option>BitMart</option><option>OKX</option><option>KuCoin</option><option>MEXC</option><option>Gate.io</option><option>Bitget</option><option>HTX</option><option>Coinbase</option><option>Kraken</option><option>Other</option></select>
+  <input id="exsend-other" placeholder="Type exchange name" style="display:none" aria-label="Type exchange name">
+  <div class="row2">
+    <div><label for="exsend-asset">Asset</label><select id="exsend-asset"><option>USDT</option><option>BNB</option><option>USDC</option><option>BTC</option><option>ETH</option></select></div>
+    <div><label for="exsend-amount">Amount</label><input id="exsend-amount" type="number" value="10" min="0" step="any"></div>
+  </div>
+  <label for="exsend-network">Network</label>
+  <select id="exsend-network"><option>BNB Chain testnet</option><option>BNB Chain (BEP20)</option><option>Ethereum (ERC20)</option><option>Tron (TRC20)</option><option>Polygon</option><option>Arbitrum</option><option>Solana</option><option>Bitcoin</option></select>
+  <label for="exsend-address">Deposit address from the exchange</label>
+  <input id="exsend-address" placeholder="Paste deposit address, check every character" autocomplete="off">
+  <label for="exsend-memo">Memo or tag, if the exchange gives one</label>
+  <input id="exsend-memo" placeholder="Leave blank if none" autocomplete="off">
+  <div class="warnbox"><b>Check before you send:</b> network must match the exchange deposit network, address must be copied from your own exchange account, and memo or tag must be included if given. Wrong network or address can lose funds on live chains.</div>
+  <label class="checkrow"><input type="checkbox" id="exsend-confirm"><span>I checked the network, address and memo or tag.</span></label>
+  <button class="btn-yellow" onclick="sendToExchange()">Send to exchange, demo</button>
+  <p id="exsend-out" class="receipt"></p>
+</section>
 </section>
 <section class="panel" id="panel-bills" data-panel="bills" aria-label="Pay bills">
 <div class="panelhead"><button class="backbtn" onclick="go('home')" aria-label="Back to home">‹</button><div><h2>Pay bills</h2><p class="small">Pick provider, check number, confirm.</p></div></div>
@@ -231,6 +298,12 @@ html[data-theme="dark"] .quick button:nth-child(3) .ic{background:#22303d}
   <p class="small">Pay bills from merchant takings. Demo mode, no real money until a licensed bill partner is connected.</p>
   <label for="billtype">Bill type</label>
   <select id="billtype" onchange="updateProviders()"><option>Electricity</option><option>Airtime</option><option>Data</option><option>Cable TV</option><option>School fees</option><option>Transport</option><option>Shop rent</option><option>Supplier payment</option></select>
+  <div id="school-kind-wrap" style="display:none">
+    <label for="school-kind">School type</label>
+    <select id="school-kind" onchange="updateProviders()"><option>University</option><option>Polytechnic</option><option>College</option><option>Secondary school</option><option>Primary school</option></select>
+    <label for="bill-search">Search school</label>
+    <input id="bill-search" placeholder="Type to search, example ABU or Lagos" oninput="filterProviders()" autocomplete="off">
+  </div>
   <label for="billto">Provider or receiver</label><select id="billto"></select>
   <input id="billto-other" placeholder="Type provider name" style="display:none" aria-label="Type provider name">
   <label for="billref">Meter, phone or account number</label><input id="billref" placeholder="Enter number, check carefully" inputmode="numeric">
@@ -263,7 +336,64 @@ html[data-theme="dark"] .quick button:nth-child(3) .ic{background:#22303d}
 </section>
 
 <section class="panel" id="panel-settings" data-panel="settings" aria-label="Settings">
-<div class="panelhead"><button class="backbtn" onclick="go('home')" aria-label="Back to home">‹</button><div><h2>Settings</h2><p class="small">Appearance and app info.</p></div></div>
+<div class="panelhead"><button class="backbtn" onclick="go('home')" aria-label="Back to home">‹</button><div><h2>Settings</h2><p class="small">Profile, verification, PIN and appearance.</p></div></div>
+<section class="card" id="logo-card">
+  <h2>Merchant logo</h2>
+  <p class="small">Put your own shop logo or profile picture. It shows at the top and is saved on this device only, each merchant keeps their own.</p>
+  <div class="logorow">
+    <div class="logowrap"><div class="logopreview" id="logo-preview">T</div><span class="verifybadge" id="logo-verify-badge" title="Not verified yet" aria-label="Verification badge">✓</span></div>
+    <div class="logobtns">
+      <button class="btn-yellow" onclick="document.getElementById('logo-file').click()">Upload logo or picture</button>
+      <button class="btn-soft" onclick="removeLogo()">Remove, back to T</button>
+    </div>
+  </div>
+  <input id="logo-file" type="file" accept="image/*" style="display:none" onchange="uploadLogo(this)" aria-label="Upload merchant logo">
+  <p class="small" id="logo-status">Default ThiqaPay T logo.</p>
+</section>
+
+<section class="card" id="verification-card">
+  <h2>Verification</h2>
+  <div class="verifystatus" id="verify-status-box">
+    <span class="vicon" id="verify-icon">?</span>
+    <div><b id="verify-status">Not verified yet</b><div class="small" id="verify-detail">Connect your merchant wallet to verify this device at Basic tier.</div></div>
+  </div>
+  <button class="btn-soft btn-block" onclick="connectWallet()">Connect wallet to verify</button>
+  <h3 style="margin-top:18px">Business profile, this device only</h3>
+  <p class="small">Saved in this browser only. Nothing is sent anywhere in this demo.</p>
+  <label for="profile-name">Business name</label>
+  <input id="profile-name" placeholder="Example: Sodiq Stores" autocomplete="organization">
+  <label for="profile-phone">Phone</label>
+  <input id="profile-phone" type="tel" placeholder="Example: 0803 000 0000" autocomplete="tel">
+  <label for="profile-email">Email</label>
+  <input id="profile-email" type="email" placeholder="Example: shop@example.com" autocomplete="email">
+  <div class="themechoice">
+    <button class="btn-yellow" style="width:auto" onclick="saveProfile()">Save profile</button>
+    <button class="btn-soft" onclick="clearProfile()">Clear profile</button>
+  </div>
+  <p class="small" id="profile-status">No business profile saved on this device yet.</p>
+  <h3 style="margin-top:18px">Verification tiers</h3>
+  <div class="tier"><span class="tic">👛</span><div><b>Basic, wallet verified</b><span class="small">Connect your merchant wallet. Receive sealed payments and show Paid or Refunded proof.</span></div><span class="tag" id="tier-basic-tag">Connect wallet</span></div>
+  <div class="tier"><span class="tic">🏪</span><div><b>Verified merchant</b><span class="small">Business checks through a licensed partner later, for higher limits and live bill payments.</span></div><span class="tag later">Later</span></div>
+  <div class="warnbox"><b>Demo honesty:</b> ThiqaPay does not collect BVN or NIN here. Never type BVN, NIN, seed phrase or private key into this app. Real identity checks will only happen later through a licensed partner.</div>
+</section>
+<section class="card" id="pin-card">
+  <h2>App PIN</h2>
+  <p class="small" id="pin-status">No PIN set. Set a 4-digit PIN and ThiqaPay will ask for it each time the app opens on this device.</p>
+  <div id="pin-current-row" style="display:none">
+    <label for="pin-current">Current PIN</label>
+    <input id="pin-current" type="password" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="••••">
+  </div>
+  <label for="pin-new" id="pin-new-label">New 4-digit PIN</label>
+  <input id="pin-new" type="password" inputmode="numeric" autocomplete="new-password" maxlength="4" placeholder="••••">
+  <label for="pin-confirm">Confirm PIN</label>
+  <input id="pin-confirm" type="password" inputmode="numeric" autocomplete="new-password" maxlength="4" placeholder="••••">
+  <div class="themechoice">
+    <button class="btn-yellow" style="width:auto" id="pin-save-btn" onclick="savePin()">Set PIN</button>
+    <button class="btn-soft" id="pin-remove-btn" onclick="removePin()" style="display:none">Remove PIN</button>
+  </div>
+  <p class="small">PIN is stored hashed on this device only, never as plain numbers. It locks this app screen, it does not lock your wallet or your funds.</p>
+  <div class="warnbox"><b>Forgot PIN?</b> On the lock screen, demo reset clears the local profile, logo and PIN on this device only. It cannot touch wallet funds, because funds stay in your own wallet.</div>
+</section>
 <section class="card" id="settings-card">
   <h2>Appearance</h2>
   <div class="setrow">
@@ -291,6 +421,18 @@ html[data-theme="dark"] .quick button:nth-child(3) .ic{background:#22303d}
   <button id="nav-assistant" onclick="go('assistant')"><span class="nic">✦</span>Assistant</button>
   <button id="nav-history" onclick="go('history-card')"><span class="nic">☰</span>History</button>
 </nav>
+
+<div id="pin-lock" role="dialog" aria-modal="true" aria-label="Enter PIN to unlock ThiqaPay">
+  <div class="pinbox">
+    <div class="pinlogo" id="pin-logo">T</div>
+    <h2>ThiqaPay locked</h2>
+    <p>Enter your 4-digit app PIN to continue.</p>
+    <input id="pin-entry" type="password" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="••••" aria-label="4-digit PIN" onkeydown="if(event.key==='Enter')unlockPin()">
+    <div id="pin-error" role="alert"></div>
+    <button class="btn-yellow" onclick="unlockPin()">Unlock</button>
+    <br><button class="pinforgot" onclick="forgotPin()">Forgot PIN?</button>
+  </div>
+</div>
 </main>
 
 
@@ -386,6 +528,24 @@ if(typeof askAssistant==='function'){
     var hadText=document.getElementById('aiask').value.trim().length>0;
     originalAskAssistant();
     if(hadText){
+      try{
+        var txt=document.getElementById('aiask').value.toLowerCase();
+        if(document.getElementById('billtype').value==='School fees'){
+          var kind='University';
+          if(txt.includes('polytechnic')||txt.includes('poly'))kind='Polytechnic';
+          else if(txt.includes('college'))kind='College';
+          else if(txt.includes('secondary'))kind='Secondary school';
+          else if(txt.includes('primary'))kind='Primary school';
+          document.getElementById('school-kind').value=kind;
+          updateProviders();
+          var aliases={'abu':'Ahmadu Bello','unilag':'University of Lagos','ui ':'University of Ibadan','oau':'Obafemi Awolowo','unn':'University of Nigeria','uniben':'University of Benin','unilorin':'University of Ilorin','buk':'Bayero','lasu':'Lagos State University','yabatech':'Yaba College','kadpoly':'Kaduna Polytechnic','mapoly':'Moshood Abiola'};
+          var sel=document.getElementById('billto');
+          var found=null;
+          Object.keys(aliases).forEach(function(k){if(!found&&txt.includes(k)){found=[...sel.options].find(function(o){return o.value.includes(aliases[k]);});}});
+          if(!found)found=[...sel.options].find(function(o){return o.value!=='Other'&&txt.includes(o.value.split('(')[0].trim().toLowerCase().slice(0,12));});
+          if(found){sel.value=found.value;document.getElementById('billto-other').style.display='none';}
+        }
+      }catch(e){}
       document.getElementById('billout').innerHTML=document.getElementById('aiout').innerHTML;
       go('bills');
     }
@@ -410,15 +570,264 @@ function setTheme(theme){
 function toggleTheme(){setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');}
 setTheme(document.documentElement.dataset.theme==='dark'?'dark':'light');
 var balanceHidden=false;
-function toggleBalance(){balanceHidden=!balanceHidden;var v=document.getElementById('balance-value');v.textContent=balanceHidden?'••••••':'Sealed 🔒';document.getElementById('eye-btn').textContent=balanceHidden?'🙈':'👁';document.getElementById('balance-status').textContent=balanceHidden?'Balance hidden. Tap the eye to show the sealed balance again.':'Your balance stays sealed until you decrypt it with your merchant wallet.';}
+function toggleBalance(){balanceHidden=!balanceHidden;var v=document.getElementById('balance-value');v.textContent=balanceHidden?'••••••':'Balance in vault';document.getElementById('eye-btn').textContent=balanceHidden?'🙈':'👁';document.getElementById('balance-status').textContent=balanceHidden?'Balance hidden. Tap the eye to show the vault balance again.':'Your balance stays in the sealed vault until you decrypt it with your merchant wallet.';}
 function decryptBalance(){var s=document.getElementById('balance-status');if(!window.ethereum){s.textContent='Open this page in the MetaMask app browser, or connect MetaMask on PC, then decrypt your balance there. No number can be shown without your wallet.';return;}s.textContent='Connect your merchant wallet first. Decryption happens with your own wallet signature, only you see the number.';connectWallet();}
 function updateReceivePreview(){var amount=parseFloat(document.getElementById('amt').value);var cur=document.getElementById('cur').value.split(' ')[0];var use=document.getElementById('use').value;var mode=document.getElementById('mode').value;var out=document.getElementById('out');if(!amount||amount<=0){out.innerHTML='Enter an amount. Your policy: <b>'+mode+'</b>.';return;}var usdt=(typeof toUsdt==='function')?toUsdt(amount,cur):amount;out.innerHTML='Customer pays <b>'+amount.toLocaleString()+' '+cur+'</b> for <b>'+use+'</b>, about <b>'+usdt.toFixed(2)+' cUSDCMock</b> at the demo rate.<br>Policy: <b>'+mode+'</b>. Overpayment always refunds. Amount seals on chain, proof stays public.';}
 function goSealed(){var amount=parseFloat(document.getElementById('amt').value);if(!amount||amount<=0){alert('Enter an amount first.');document.getElementById('amt').focus();return;}try{localStorage.setItem('thiqapay-receive-draft',JSON.stringify({currency:document.getElementById('cur').value,use:document.getElementById('use').value,mode:document.getElementById('mode').value}));}catch(e){}location.href='seal.html';}
-const providers={Electricity:['IKEDC - Ikeja Electric','EKEDP - Eko Electric','AEDC - Abuja Electric','IBEDC - Ibadan Electric','PHED - Port Harcourt Electric','EEDC - Enugu Electric','KEDCO - Kano Electric','JED - Jos Electric','BEDC - Benin Electric','YEDC - Yola Electric','KAEDCO - Kaduna Electric','Other'],Airtime:['MTN','Airtel','Glo','9mobile','Other'],Data:['MTN Data','Airtel Data','Glo Data','9mobile Data','Spectranet','Smile','Other'],'Cable TV':['DSTV','GOtv','Startimes','Showmax','Other'],'School fees':['University','Polytechnic','College','Secondary school','Primary school','Other'],Transport:['Bus','Train','Ride','Fuel','Other'],'Shop rent':['Landlord','Estate agent','Other'],'Supplier payment':['Supplier','Wholesaler','Manufacturer','Other']};
-function updateProviders(){const type=document.getElementById('billtype').value;const sel=document.getElementById('billto');sel.innerHTML=(providers[type]||['Other']).map(x=>'<option>'+x+'</option>').join('');toggleOther();}
+const schoolProviders={
+University:['Ahmadu Bello University, Zaria (ABU)','University of Lagos (UNILAG)','University of Ibadan (UI)','Obafemi Awolowo University (OAU)','University of Nigeria, Nsukka (UNN)','University of Benin (UNIBEN)','University of Ilorin (UNILORIN)','Bayero University Kano (BUK)','Federal University of Technology, Minna (FUTMINNA)','Federal University of Technology, Akure (FUTA)','Ladoke Akintola University of Technology (LAUTECH)','University of Jos (UNIJOS)','University of Maiduguri (UNIMAID)','Usmanu Danfodiyo University, Sokoto (UDUS)','Abubakar Tafawa Balewa University (ATBU)','Federal University of Technology, Owerri (FUTO)','University of Port Harcourt (UNIPORT)','University of Calabar (UNICAL)','Lagos State University (LASU)','Covenant University','Babcock University','American University of Nigeria (AUN)','Nile University of Nigeria','Kaduna State University (KASU)','Federal University, Dutse','Federal University, Lokoja','Federal University, Oye-Ekiti (FUOYE)','Federal University, Lafia','Federal University, Kashere','Federal University, Birnin Kebbi','Federal University, Gusau','Federal University, Wukari','University of Abuja (UNIABUJA)','Nnamdi Azikiwe University (UNIZIK)','Michael Okpara University of Agriculture (MOUAU)','Federal University of Agriculture, Abeokuta (FUNAAB)','Joseph Sarwuan Tarka University, Makurdi','Modibbo Adama University, Yola','University of Uyo (UNIUYO)','Delta State University (DELSU)','Ekiti State University (EKSU)','Osun State University (UNIOSUN)','Olabisi Onabanjo University (OOU)','Adekunle Ajasin University (AAUA)','Ignatius Ajuru University of Education','Rivers State University (RSU)','Enugu State University of Science and Technology (ESUT)','Imo State University (IMSU)','Anambra State University (COOU)','Benue State University (BSU)','Kogi State University (KSU)','Nasarawa State University (NSUK)','Plateau State University','Taraba State University','Adamawa State University','Gombe State University','Bauchi State University','Yobe State University','Borno State University','Kebbi State University','Sokoto State University','Zamfara State University','Jigawa State University','Kano State University of Science and Technology','Northwest University Kano','Ibrahim Badamasi Babangida University (IBBU)','Kwara State University (KWASU)','Oyo State Technical University','Ondo State University of Science and Technology','Edo State University','Ambrose Alli University (AAU)','Niger Delta University (NDU)','Bayelsa Medical University','Cross River University of Technology (CRUTECH)','Akwa Ibom State University (AKSU)','Ebonyi State University (EBSU)','Abia State University (ABSU)','Alex Ekwueme Federal University, Ndufu-Alike','Federal University, Otuoke','Federal University, Ndifu-Alike','National Open University of Nigeria (NOUN)','Pan-Atlantic University','Lead City University','Bowen University','Redeemers University','Afe Babalola University (ABUAD)','Landmark University','Fountain University','Al-Hikmah University','Crescent University','Bells University of Technology','Caleb University','Chrisland University','Dominion University','Miva Open University','Other'],
+Polytechnic:['Kaduna Polytechnic (KADPOLY)','Yaba College of Technology (YABATECH)','Federal Polytechnic, Nekede','Federal Polytechnic, Ilaro','Federal Polytechnic, Bauchi','Federal Polytechnic, Bida','Federal Polytechnic, Damaturu','Federal Polytechnic, Ede','Federal Polytechnic, Idah','Federal Polytechnic, Mubi','Federal Polytechnic, Nasarawa','Federal Polytechnic, Offa','Federal Polytechnic, Oko','Federal Polytechnic, Ado-Ekiti','Federal Polytechnic, Bali','Federal Polytechnic, Daura','Federal Polytechnic, Kaltungo','Federal Polytechnic, Monguno','Federal Polytechnic, Ukana','Federal Polytechnic, Wannune','Federal Polytechnic, Ile-Oluji','Federal Polytechnic, Orogun','Auchi Polytechnic','The Polytechnic, Ibadan','Lagos State Polytechnic (LASPOTECH)','Rufus Giwa Polytechnic, Owo','Osun State Polytechnic, Iree','Kwara State Polytechnic','Kano State Polytechnic','Plateau State Polytechnic','Benue State Polytechnic','Delta State Polytechnic, Ogwashi-Uku','Delta State Polytechnic, Otefe-Oghara','Delta State Polytechnic, Ozoro','Edo State Polytechnic, Usen','Imo State Polytechnic','Abia State Polytechnic','Akanu Ibiam Federal Polytechnic, Unwana','Hussaini Adamu Federal Polytechnic, Kazaure','Waziri Umaru Federal Polytechnic, Birnin Kebbi','Federal College of Education (Technical), Akoka','Niger State Polytechnic, Zungeru','Kogi State Polytechnic','Nasarawa State Polytechnic, Lafia','Taraba State Polytechnic','Adamawa State Polytechnic','Gombe State Polytechnic','Bauchi State Polytechnic','Jigawa State Polytechnic','Katsina State Polytechnic','Zamfara State Polytechnic','Sokoto State Polytechnic','Kebbi State Polytechnic','Yobe State Polytechnic','Borno State Polytechnic','Cross River State Polytechnic','Akwa Ibom State Polytechnic','Rivers State Polytechnic, Bori','Bayelsa State Polytechnic','Ebonyi State Polytechnic','Anambra State Polytechnic','Enugu State Polytechnic','Ogun State Polytechnic, Ipokia','Oyo State Polytechnic','Ekiti State Polytechnic','Ondo State Polytechnic','Osun State College of Technology','Moshood Abiola Polytechnic (MAPOLY)','Gateway Polytechnic, Saapade','Abraham Adesanya Polytechnic','D.S. Adegbenro ICT Polytechnic','Covenant Polytechnic','Crown Polytechnic','Temple Gate Polytechnic','Wolex Polytechnic','Other'],
+College:['Federal College of Education, Zaria','Federal College of Education, Kano','Federal College of Education, Abeokuta','Federal College of Education, Akoka','Federal College of Education, Asaba','Federal College of Education, Bichi','Federal College of Education, Eha-Amufu','Federal College of Education, Gombe','Federal College of Education, Iwo','Federal College of Education, Katsina','Federal College of Education, Kontagora','Federal College of Education, Obudu','Federal College of Education, Okene','Federal College of Education, Omoku','Federal College of Education, Ondo','Federal College of Education, Pankshin','Federal College of Education, Potiskum','Federal College of Education, Yola','Adeyemi College of Education, Ondo','Alvan Ikoku Federal College of Education, Owerri','Shehu Shagari College of Education, Sokoto','Isa Kaita College of Education, Dutsin-Ma','Saadatu Rimi College of Education, Kano','Kano State College of Education and Preliminary Studies','Kaduna State College of Education, Gidan Waya','College of Education, Akwanga','College of Education, Azare','College of Education, Billiri','College of Education, Biu','College of Education, Gindiri','College of Education, Hong','College of Education, Ikere-Ekiti','College of Education, Ilesa','College of Education, Ila-Orangun','College of Education, Katsina-Ala','College of Education, Langtang','College of Education, Maru','College of Education, Minna','College of Education, Oju','College of Education, Oro','College of Education, Warri','College of Education, Waka-Biu','College of Education, Zing','Lagos State College of Health Technology','Kaduna State College of Health Sciences and Technology, Makarfi','Kano State College of Health Sciences and Technology','College of Health Technology, Calabar','College of Health Technology, Ijero-Ekiti','College of Health Technology, Offa','College of Health Technology, Zawan','School of Health Technology, Minna','School of Nursing, Lagos','School of Nursing, Kaduna','School of Nursing, Kano','School of Nursing, Ibadan','School of Nursing, Enugu','School of Nursing, Sokoto','College of Nursing and Midwifery, Kaduna','College of Nursing and Midwifery, Katsina','College of Nursing and Midwifery, Birnin Kebbi','College of Agriculture, Zaria','College of Agriculture, Lafia','College of Agriculture, Jalingo','College of Agriculture, Bauchi','College of Agriculture, Mokwa','College of Agriculture, Akure','Federal College of Agriculture, Akure','Federal College of Agriculture, Ibadan','Federal College of Agriculture, Ishiagu','Federal College of Animal Health and Production Technology, Vom','Federal College of Fisheries and Marine Technology, Lagos','Federal College of Forestry, Ibadan','Federal College of Forestry, Jos','Federal College of Horticulture, Dadinkowa','Federal College of Land Resources Technology, Kuru','Federal College of Land Resources Technology, Owerri','Federal College of Veterinary and Medical Laboratory Technology, Vom','Federal College of Education (Technical), Asaba','Federal College of Education (Technical), Bichi','Federal College of Education (Technical), Gombe','Federal College of Education (Technical), Gusau','Federal College of Education (Technical), Omoku','Federal College of Education (Technical), Potiskum','Federal College of Education (Technical), Umunze','Nigerian College of Aviation Technology, Zaria','Petroleum Training Institute, Effurun','National Institute of Construction Technology, Uromi','Other'],
+'Secondary school':['Secondary school','Other'],
+'Primary school':['Primary school','Other']};
+const providers={Electricity:['IKEDC - Ikeja Electric','EKEDP - Eko Electric','AEDC - Abuja Electric','IBEDC - Ibadan Electric','PHED - Port Harcourt Electric','EEDC - Enugu Electric','KEDCO - Kano Electric','JED - Jos Electric','BEDC - Benin Electric','YEDC - Yola Electric','KAEDCO - Kaduna Electric','Other'],Airtime:['MTN','Airtel','Glo','9mobile','Other'],Data:['MTN Data','Airtel Data','Glo Data','9mobile Data','Spectranet','Smile','Other'],'Cable TV':['DSTV','GOtv','Startimes','Showmax','Other'],'School fees':schoolProviders.University,Transport:['Bus','Train','Ride','Fuel','Other'],'Shop rent':['Landlord','Estate agent','Other'],'Supplier payment':['Supplier','Wholesaler','Manufacturer','Other']};
+function currentProviderList(){
+  const type=document.getElementById('billtype').value;
+  if(type==='School fees'){
+    const kindEl=document.getElementById('school-kind');
+    const kind=kindEl?kindEl.value:'University';
+    return schoolProviders[kind]||schoolProviders.University;
+  }
+  return providers[type]||['Other'];
+}
+function updateProviders(){
+  const type=document.getElementById('billtype').value;
+  const wrap=document.getElementById('school-kind-wrap');
+  if(wrap)wrap.style.display=(type==='School fees')?'block':'none';
+  const search=document.getElementById('bill-search');
+  if(search&&type!=='School fees')search.value='';
+  renderProviders(currentProviderList());
+}
+function renderProviders(list){
+  const sel=document.getElementById('billto');
+  const prev=sel.value;
+  sel.innerHTML=list.map(x=>'<option>'+x+'</option>').join('');
+  if(list.indexOf(prev)>=0)sel.value=prev;
+  toggleOther();
+}
+function filterProviders(){
+  const q=(document.getElementById('bill-search').value||'').trim().toLowerCase();
+  const list=currentProviderList();
+  if(!q){renderProviders(list);return;}
+  const hits=list.filter(x=>x.toLowerCase().includes(q));
+  renderProviders(hits.length?hits.concat(hits.indexOf('Other')>=0?[]:['Other']):['Other']);
+  if(hits.length)document.getElementById('billto').value=hits[0];
+  toggleOther();
+}
 function toggleOther(){document.getElementById('billto-other').style.display=document.getElementById('billto').value=='Other'?'block':'none';}
 document.addEventListener('change',e=>{if(e.target.id=='billto')toggleOther();});
 function presetBill(type){document.getElementById('billtype').value=type;updateProviders();go('bills');}
+
+function toggleExchangeOther(){document.getElementById('exsend-other').style.display=document.getElementById('exsend-exchange').value=='Other'?'block':'none';}
+function sendToExchange(){
+  var exchange=document.getElementById('exsend-exchange').value;
+  if(exchange==='Other')exchange=document.getElementById('exsend-other').value.trim();
+  var asset=document.getElementById('exsend-asset').value;
+  var amount=parseFloat(document.getElementById('exsend-amount').value);
+  var network=document.getElementById('exsend-network').value;
+  var address=document.getElementById('exsend-address').value.trim();
+  var memo=document.getElementById('exsend-memo').value.trim();
+  var out=document.getElementById('exsend-out');
+  if(!exchange){alert('Choose or type the exchange name.');return;}
+  if(!amount||amount<=0){alert('Enter amount first.');return;}
+  if(address.length<10){alert('Paste the full deposit address from the exchange.');return;}
+  if(!document.getElementById('exsend-confirm').checked){alert('Check network, address and memo or tag, then tick the confirm box.');return;}
+  var ending=address.slice(-4);
+  out.innerHTML='Demo send recorded: <b>'+amount.toLocaleString()+' '+asset+'</b> to <b>'+exchange+'</b> on <b>'+network+'</b>, address ending '+ending+(memo?', memo included':'')+'. No real money moved. Live sending needs wallet signing and balance check.';
+  if(typeof saveHistory==='function'){
+    saveHistory({type:'Send to exchange',amount:amount,currency:asset,use:'to '+exchange+' on '+network+' ending '+ending,mode:'Demo testnet',id:'ex-'+Date.now().toString(36),status:'Demo recorded, no real send'});
+  }
+}
+
+function applyLogo(dataUrl){
+  var top=document.getElementById('merchant-avatar');
+  var prev=document.getElementById('logo-preview');
+  var status=document.getElementById('logo-status');
+  if(dataUrl){
+    top.innerHTML='<img src="'+dataUrl+'" alt="Merchant logo">';
+    prev.innerHTML='<img src="'+dataUrl+'" alt="Merchant logo preview">';
+    if(status)status.textContent='Your logo is saved on this device. Tap the top logo any time to change it.';
+  }else{
+    top.textContent='T';prev.textContent='T';
+    if(status)status.textContent='Default ThiqaPay T logo.';
+  }
+}
+function loadLogo(){try{applyLogo(localStorage.getItem('thiqapay-merchant-logo')||'');}catch(e){applyLogo('');}if(typeof syncPinLogo==='function')syncPinLogo();}
+function removeLogo(){try{localStorage.removeItem('thiqapay-merchant-logo');}catch(e){}applyLogo('');}
+function uploadLogo(input){
+  var file=input.files&&input.files[0];
+  if(!file)return;
+  if(file.type.indexOf('image/')!==0){alert('Choose an image file for your logo.');input.value='';return;}
+  var reader=new FileReader();
+  reader.onload=function(){
+    var img=new Image();
+    img.onload=function(){
+      var size=256,canvas=document.createElement('canvas');canvas.width=size;canvas.height=size;
+      var ctx=canvas.getContext('2d');
+      var side=Math.min(img.width,img.height);
+      ctx.drawImage(img,(img.width-side)/2,(img.height-side)/2,side,side,0,0,size,size);
+      var dataUrl=canvas.toDataURL('image/png');
+      try{localStorage.setItem('thiqapay-merchant-logo',dataUrl);}catch(e){alert('Image too large to save on this device. Try a smaller picture.');return;}
+      applyLogo(dataUrl);
+      input.value='';
+    };
+    img.onerror=function(){alert('That image could not be read. Try another picture.');input.value='';};
+    img.src=reader.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+var walletVerified=false;
+function refreshVerification(){
+  var w=document.getElementById('wallet');
+  var txt=w?w.textContent:'';
+  walletVerified=/^Connected:/.test(txt)||/switch was declined/.test(txt);
+  var box=document.getElementById('verify-status-box');
+  var profile=loadProfileData();
+  var hasProfile=!!(profile.name||profile.phone||profile.email);
+  if(box)box.className='verifystatus'+(walletVerified?' on':'');
+  document.getElementById('verify-icon').textContent=walletVerified?'✓':'?';
+  document.getElementById('verify-status').textContent=walletVerified?'Wallet verified, Basic tier':'Not verified yet';
+  document.getElementById('verify-detail').textContent=walletVerified
+    ?(txt.replace(/^Connected:\s*/,'Wallet ')+(hasProfile?'. Business profile saved on this device.':'. Add business name, phone and email below to complete your profile.'))
+    :'Connect your merchant wallet to verify this device at Basic tier.';
+  var tag=document.getElementById('tier-basic-tag');
+  tag.textContent=walletVerified?'Active':'Connect wallet';
+  tag.className='tag'+(walletVerified?' on':'');
+  ['verify-badge','logo-verify-badge'].forEach(function(id){
+    var b=document.getElementById(id);
+    if(b){b.className='verifybadge'+(walletVerified?' on':'');b.title=walletVerified?'Wallet verified, Basic tier':'Not verified yet';}
+  });
+}
+function loadProfileData(){
+  try{return JSON.parse(localStorage.getItem('thiqapay-profile')||'{}')||{};}catch(e){return {};}
+}
+function loadProfile(){
+  var p=loadProfileData();
+  document.getElementById('profile-name').value=p.name||'';
+  document.getElementById('profile-phone').value=p.phone||'';
+  document.getElementById('profile-email').value=p.email||'';
+  document.getElementById('profile-status').textContent=(p.name||p.phone||p.email)
+    ?'Business profile saved on this device only.'
+    :'No business profile saved on this device yet.';
+  refreshVerification();
+}
+function saveProfile(){
+  var p={
+    name:document.getElementById('profile-name').value.trim(),
+    phone:document.getElementById('profile-phone').value.trim(),
+    email:document.getElementById('profile-email').value.trim()
+  };
+  if(p.email&&p.email.indexOf('@')<1){alert('Check the email address, or leave it empty.');return;}
+  try{localStorage.setItem('thiqapay-profile',JSON.stringify(p));}catch(e){alert('Could not save profile on this device.');return;}
+  document.getElementById('profile-status').textContent='Saved on this device only. Nothing was sent anywhere.';
+  refreshVerification();
+}
+function clearProfile(){
+  try{localStorage.removeItem('thiqapay-profile');}catch(e){}
+  document.getElementById('profile-name').value='';
+  document.getElementById('profile-phone').value='';
+  document.getElementById('profile-email').value='';
+  document.getElementById('profile-status').textContent='Business profile cleared from this device.';
+  refreshVerification();
+}
+function pinRecord(){
+  try{return JSON.parse(localStorage.getItem('thiqapay-pin')||'null');}catch(e){return null;}
+}
+function pinSalt(){
+  var a=new Uint8Array(16);
+  (window.crypto||{}).getRandomValues?a=crypto.getRandomValues(a):a.forEach(function(_,i){a[i]=Math.floor(Math.random()*256);});
+  return Array.prototype.map.call(a,function(b){return ('0'+b.toString(16)).slice(-2);}).join('');
+}
+async function hashPin(pin,salt){
+  var text=salt+':'+pin;
+  if(window.crypto&&crypto.subtle&&window.TextEncoder){
+    var buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text));
+    return Array.prototype.map.call(new Uint8Array(buf),function(b){return ('0'+b.toString(16)).slice(-2);}).join('');
+  }
+  var h1=0x811c9dc5,h2=0x01000193;
+  for(var r=0;r<5000;r++){for(var i=0;i<text.length;i++){h1=Math.imul(h1^text.charCodeAt(i),0x01000193)>>>0;h2=Math.imul(h2+text.charCodeAt(i)+r,0x85ebca6b)>>>0;}}
+  return 'fb'+h1.toString(16)+h2.toString(16);
+}
+async function pinMatches(pin){
+  var rec=pinRecord();
+  if(!rec||!rec.salt||!rec.hash)return false;
+  return (await hashPin(pin,rec.salt))===rec.hash;
+}
+function validPin(pin){return /^[0-9]{4}$/.test(pin);}
+function refreshPinUi(){
+  var set=!!pinRecord();
+  document.getElementById('pin-status').textContent=set
+    ?'PIN is on. ThiqaPay asks for it each time the app opens on this device. Enter current PIN to change or remove it.'
+    :'No PIN set. Set a 4-digit PIN and ThiqaPay will ask for it each time the app opens on this device.';
+  document.getElementById('pin-current-row').style.display=set?'block':'none';
+  document.getElementById('pin-remove-btn').style.display=set?'block':'none';
+  document.getElementById('pin-save-btn').textContent=set?'Change PIN':'Set PIN';
+  document.getElementById('pin-new-label').textContent=set?'New 4-digit PIN':'Set 4-digit PIN';
+}
+async function savePin(){
+  var isSet=!!pinRecord();
+  var current=document.getElementById('pin-current').value.trim();
+  var next=document.getElementById('pin-new').value.trim();
+  var confirmPin=document.getElementById('pin-confirm').value.trim();
+  if(isSet&&!(await pinMatches(current))){alert('Current PIN is wrong.');return;}
+  if(!validPin(next)){alert('PIN must be exactly 4 digits.');return;}
+  if(next!==confirmPin){alert('New PIN and confirm PIN do not match.');return;}
+  var salt=pinSalt();
+  var hash=await hashPin(next,salt);
+  try{localStorage.setItem('thiqapay-pin',JSON.stringify({salt:salt,hash:hash}));}
+  catch(e){alert('Could not save PIN on this device.');return;}
+  document.getElementById('pin-current').value='';
+  document.getElementById('pin-new').value='';
+  document.getElementById('pin-confirm').value='';
+  refreshPinUi();
+  alert(isSet?'PIN changed. Use the new PIN next time the app opens.':'PIN set. ThiqaPay will ask for it next time the app opens.');
+}
+async function removePin(){
+  var current=document.getElementById('pin-current').value.trim();
+  if(!(await pinMatches(current))){alert('Enter your current PIN to remove it.');return;}
+  try{localStorage.removeItem('thiqapay-pin');}catch(e){}
+  document.getElementById('pin-current').value='';
+  refreshPinUi();
+  alert('PIN removed. The app will open without a PIN on this device.');
+}
+async function unlockPin(){
+  var entry=document.getElementById('pin-entry');
+  var pin=entry.value.trim();
+  if(!validPin(pin)){document.getElementById('pin-error').textContent='Enter your 4-digit PIN.';return;}
+  if(await pinMatches(pin)){
+    entry.value='';
+    document.getElementById('pin-error').textContent='';
+    delete document.documentElement.dataset.pinLocked;
+  }else{
+    entry.value='';
+    document.getElementById('pin-error').textContent='Wrong PIN. Try again.';
+  }
+}
+function forgotPin(){
+  var ok=confirm('Demo reset: this clears the PIN, business profile and logo saved on this device only. It does not touch your wallet or funds. Continue?');
+  if(!ok)return;
+  try{
+    localStorage.removeItem('thiqapay-pin');
+    localStorage.removeItem('thiqapay-profile');
+    localStorage.removeItem('thiqapay-merchant-logo');
+  }catch(e){}
+  delete document.documentElement.dataset.pinLocked;
+  document.getElementById('pin-entry').value='';
+  document.getElementById('pin-error').textContent='';
+  applyLogo('');
+  loadProfile();
+  refreshPinUi();
+}
+function syncPinLogo(){
+  var logo=null;
+  try{logo=localStorage.getItem('thiqapay-merchant-logo');}catch(e){}
+  var box=document.getElementById('pin-logo');
+  if(box)box.innerHTML=logo?'<img src="'+logo+'" alt="Merchant logo">':'T';
+}
+loadLogo();syncPinLogo();loadProfile();refreshPinUi();refreshVerification();
+new MutationObserver(refreshVerification).observe(document.getElementById('wallet'),{childList:true,characterData:true,subtree:true});
+if(window.ethereum&&window.ethereum.request){window.ethereum.request({method:'eth_accounts'}).then(function(a){if(a&&a[0]&&document.getElementById('wallet').textContent==='Not connected'){document.getElementById('wallet').textContent='Connected: '+a[0].slice(0,6)+'...'+a[0].slice(-4)+' on BNB testnet';}}).catch(function(){});}
 function swap(){let v=+document.getElementById('pay').value;let r=document.getElementById('recv').value;let res=r=='USDT'?(v/1550).toFixed(2)+' USDT':r=='BNB'?(v/1007500).toFixed(5)+' BNB':r=='USD'?'$'+(v/1550).toFixed(2):'₦'+v.toLocaleString();document.getElementById('swapout').textContent='You receive about '+res+' before fees. Rate shown clear before you confirm.';}
 window.addEventListener('load',function(){updateProviders();updateReceivePreview();var startHash=(location.hash||'').replace('#','');if(new URLSearchParams(location.search).get('pay')){go('customer');}else if(panelNames.indexOf(startHash)>=0){showPanel(panelNames.indexOf(startHash));}else{showPanel(0);}var link=sealUrl();document.getElementById('seal-link').innerHTML='<a href="'+link+'">'+link+'</a>';if(window.QRCode){new QRCode(document.getElementById('seal-qr'),{text:link,width:200,height:200});new QRCode(document.getElementById('qr'),{text:link,width:200,height:200});}});
 </script></body></html>
