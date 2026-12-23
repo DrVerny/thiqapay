@@ -206,13 +206,12 @@ function payBill() {
 }
 
 
-// Thiqa assistant. Demo parser on device. Live Fortytwo API must run on
-// server with API key hidden, never in frontend. Assistant only prepares
-// bill, merchant confirms in pay bills form before payment.
-function askAssistant() {
-  const text = document.getElementById("aiask").value.trim();
-  const out = document.getElementById("aiout");
-  if (!text) { out.textContent = "Tell me bill type, amount and number."; return; }
+// Thiqa assistant. Laser Blue runs on the ThiqaPay server only, with the
+// Fortytwo key in server environment, never in this frontend. If no
+// assistant server is set, or it is offline, the on-device demo parser
+// prepares the form and says so. Assistant only prepares the bill,
+// merchant confirms in pay bills form before any payment.
+function parseAssistantLocal(text) {
   const numbers = text.match(/\d{6,}/g) || [];
   const refNumber = numbers.length ? numbers[numbers.length - 1] : "";
   // Remove meter or phone number first, so it is never read as the amount.
@@ -224,22 +223,100 @@ function askAssistant() {
   if (lower.includes("airtime")) type = "Airtime";
   else if (lower.includes("data")) type = "Data";
   else if (lower.includes("dstv") || lower.includes("gotv") || lower.includes("cable")) type = "Cable TV";
-  else if (lower.includes("school")) type = "School fees";
+  else if (lower.includes("school") || lower.includes("university") || lower.includes("polytechnic") || lower.includes("college")) type = "School fees";
   else if (lower.includes("rent")) type = "Shop rent";
   else if (lower.includes("transport")) type = "Transport";
   else if (lower.includes("supplier")) type = "Supplier payment";
-  const providers = ["IKEDC","EKEDP","AEDC","EEDC","PHED","MTN","Airtel","Glo","9mobile","DStv","GOtv","Startimes"];
+  const providers = ["IKEDC","EKEDP","AEDC","IBEDC","PHED","EEDC","KEDCO","JED","BEDC","YEDC","KAEDCO","MTN","Airtel","Glo","9mobile","DSTV","GOtv","Startimes","Showmax"];
   let provider = providers.find(function (p) { return lower.includes(p.toLowerCase()); }) || "";
   if (!provider && lower.includes("ekedc")) provider = "EKEDP";
-  if (parsedAmount) document.getElementById("billamt").value = parsedAmount;
+  let schoolKind = "";
+  if (type === "School fees") {
+    schoolKind = "University";
+    if (lower.includes("polytechnic") || lower.includes("poly")) schoolKind = "Polytechnic";
+    else if (lower.includes("college")) schoolKind = "College";
+    else if (lower.includes("secondary")) schoolKind = "Secondary school";
+    else if (lower.includes("primary")) schoolKind = "Primary school";
+    provider = "";
+  }
+  return { billType: type, type: type, provider: provider, amountNGN: parsedAmount, amount: parsedAmount, number: refNumber, ref: refNumber, schoolKind: schoolKind, schoolName: "", needsConfirm: true };
+}
+function assistantServerUrl() {
+  try {
+    const saved = (localStorage.getItem("thiqapay-assistant-server") || "").trim().replace(/\/$/, "");
+    if (saved) return saved;
+  } catch (e) {}
+  return (typeof window !== "undefined" && window.THIQAPAY_ASSISTANT_URL) || "";
+}
+function applyAssistantBill(bill, sourceLabel) {
+  const out = document.getElementById("aiout");
+  const type = bill.billType || bill.type || "Electricity";
+  const amount = bill.amountNGN != null ? bill.amountNGN : bill.amount;
+  const refNumber = bill.number || bill.ref || "";
   document.getElementById("billtype").value = type;
+  if (type === "School fees" && bill.schoolKind) {
+    const kindEl = document.getElementById("school-kind");
+    if (kindEl) kindEl.value = bill.schoolKind;
+  }
   if (typeof updateProviders === "function") updateProviders();
-  if(provider){const sel=document.getElementById("billto"); const match=[...sel.options].find(o=>o.value.toLowerCase().includes(provider.toLowerCase())); if(match) {sel.value=match.value; document.getElementById("billto-other").style.display="none";} else {sel.value="Other"; document.getElementById("billto-other").value=provider; document.getElementById("billto-other").style.display="block";}}
+  const sel = document.getElementById("billto");
+  const other = document.getElementById("billto-other");
+  const wanted = (type === "School fees" ? (bill.schoolName || bill.provider || "") : (bill.provider || "")).trim();
+  if (wanted && sel) {
+    const options = [...sel.options];
+    let match = options.find(o => o.value.toLowerCase() === wanted.toLowerCase());
+    if (!match) match = options.find(o => o.value !== "Other" && o.value.toLowerCase().includes(wanted.toLowerCase()));
+    if (!match && type === "School fees") {
+      const aliases = {"abu":"Ahmadu Bello","unilag":"University of Lagos","oau":"Obafemi Awolowo","unn":"University of Nigeria","uniben":"University of Benin","unilorin":"University of Ilorin","buk":"Bayero","lasu":"Lagos State University","yabatech":"Yaba College","kadpoly":"Kaduna Polytechnic","mapoly":"Moshood Abiola"};
+      const key = Object.keys(aliases).find(k => wanted.toLowerCase().includes(k));
+      if (key) match = options.find(o => o.value.includes(aliases[key]));
+    }
+    if (match) { sel.value = match.value; if (other) other.style.display = "none"; }
+    else { sel.value = "Other"; if (other) { other.value = wanted; other.style.display = "block"; } }
+  }
+  if (amount) document.getElementById("billamt").value = amount;
+  const curEl = document.getElementById("billcur");
+  if (curEl) curEl.value = "NGN";
   if (refNumber) document.getElementById("billref").value = refNumber;
-  out.innerHTML = "Prepared <b>" + esc(type) + "</b>" + (provider ? " to <b>" + esc(provider) + "</b>" : "") +
-    (parsedAmount ? ", amount <b>" + parsedAmount.toLocaleString() + " NGN</b>" : "") +
-    ". Check number carefully below, then tap Pay bill. I will not pay without your confirm.";
-  document.getElementById("billtype").scrollIntoView({ behavior: "smooth", block: "center" });
+  out.innerHTML = sourceLabel + " Prepared <b>" + esc(type) + "</b>" + (wanted ? " to <b>" + esc(wanted) + "</b>" : "") +
+    (amount ? ", amount <b>" + Number(amount).toLocaleString() + " NGN</b>" : "") +
+    ". Check number carefully, then tap Pay bill. I will not pay without your confirm.";
+}
+async function askAssistant() {
+  const text = document.getElementById("aiask").value.trim();
+  const out = document.getElementById("aiout");
+  if (!text) { out.textContent = "Tell me bill type, amount and number."; return; }
+  const server = assistantServerUrl();
+  if (server) {
+    out.textContent = "Asking Laser Blue server to prepare your bill.";
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(function () { controller.abort(); }, 9000);
+      let res;
+      try {
+        res = await fetch(server + "/api/assistant/parse", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: controller.signal,
+          body: JSON.stringify({ text: text })
+        });
+      } finally { clearTimeout(timer); }
+      if (!res.ok) throw new Error("server " + res.status);
+      const data = await res.json();
+      if (data && data.bill) {
+        const label = data.source === "laser-blue-server"
+          ? "Laser Blue server prepared this."
+          : "On-device demo parser prepared this. Laser Blue server key is not set yet.";
+        applyAssistantBill(data.bill, label);
+        return;
+      }
+      throw new Error("bad server reply");
+    } catch (e) {
+      applyAssistantBill(parseAssistantLocal(text), "On-device demo parser prepared this. Assistant server is offline or unreachable.");
+      return;
+    }
+  }
+  applyAssistantBill(parseAssistantLocal(text), "On-device demo parser prepared this. Laser Blue server is not connected yet.");
 }
 
-if (typeof module !== "undefined") module.exports = { settlementOutcome, toUsdt };
+if (typeof module !== "undefined") module.exports = { settlementOutcome, toUsdt, parseAssistantLocal };
