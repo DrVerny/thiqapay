@@ -183,7 +183,7 @@ html[data-pin-locked="1"] #pin-lock{display:flex}
 
 .balance,#balance-value,#receive-preview,#history,.receipt,.rates,#swapout,#billout,#cust-out,#aiout{font-variant-numeric:tabular-nums}
 </style></head>
-<body data-build="merchant-smooth-schools-exchange-vault-logo-verification-pin-2fa-inter-zero-vault-scrollfix-2026-12-23">
+<body data-build="merchant-smooth-schools-exchange-vault-logo-verification-pin-2fa-inter-zero-vault-scrollfix-laser-assistant-2026-12-23">
 <main id="home">
 <header class="topbar">
   <div class="brandwrap"><span class="avatarwrap"><button class="avatar" id="merchant-avatar" onclick="go('settings')" aria-label="Merchant logo, tap to change in Settings" title="Tap to change your logo">T</button><span class="verifybadge" id="verify-badge" title="Not verified yet" aria-label="Verification badge">✓</span></span>
@@ -327,11 +327,14 @@ html[data-pin-locked="1"] #pin-lock{display:flex}
 <div class="panelhead"><button class="backbtn" onclick="go('home')" aria-label="Back to home">‹</button><div><h2>Assistant</h2><p class="small">Plain words in, bill form prepared for you.</p></div></div>
 <section class="card" id="assistant">
   <h2>Thiqa assistant</h2>
-  <p class="small">Tell Thiqa what bill to prepare. It fills the form below, you check and confirm before any payment.</p>
+  <p class="small">Tell Thiqa what bill to prepare. It fills the form, you check and confirm before any payment. Laser Blue runs on the ThiqaPay server only. Until that server is connected, the on-device demo parser prepares the form and says so.</p>
   <label for="aiask">What bill?</label>
   <input id="aiask" placeholder="Example: Pay 5000 IKEDC electricity meter 1234567890">
   <button class="btn-block" onclick="askAssistant()">Prepare bill</button>
   <p id="aiout" class="receipt"></p>
+  <label for="assistant-server">Assistant server URL, optional</label>
+  <input id="assistant-server" placeholder="https://your-thiqapay-server.example" autocomplete="off" oninput="saveAssistantServer()">
+  <p id="assistant-server-status" class="small">No assistant server set. Demo parser on this device. Never paste any API key here.</p>
 </section>
 </section>
 <section class="panel" id="panel-history" data-panel="history" aria-label="History">
@@ -589,13 +592,13 @@ function goTop(){showPanel(0);var panel=document.getElementById('panel-home');if
 // Assistant prepares the bill, then slide sideways to the bills panel for merchant confirm.
 if(typeof askAssistant==='function'){
   var originalAskAssistant=askAssistant;
-  askAssistant=function(){
+  askAssistant=async function(){
     var hadText=document.getElementById('aiask').value.trim().length>0;
-    originalAskAssistant();
+    await originalAskAssistant();
     if(hadText){
       try{
         var txt=document.getElementById('aiask').value.toLowerCase();
-        if(document.getElementById('billtype').value==='School fees'){
+        if(document.getElementById('billtype').value==='School fees'&&document.getElementById('billto').value==='Other'&&!document.getElementById('billto-other').value){
           var kind='University';
           if(txt.includes('polytechnic')||txt.includes('poly'))kind='Polytechnic';
           else if(txt.includes('college'))kind='College';
@@ -616,6 +619,24 @@ if(typeof askAssistant==='function'){
     }
   };
 }
+
+function saveAssistantServer(){
+  var input=document.getElementById('assistant-server');
+  var status=document.getElementById('assistant-server-status');
+  var value=input.value.trim().replace(/\/$/,'');
+  try{
+    if(value)localStorage.setItem('thiqapay-assistant-server',value);
+    else localStorage.removeItem('thiqapay-assistant-server');
+  }catch(e){}
+  if(status)status.textContent=value?('Assistant server set on this device: '+value+'. Laser Blue key stays on that server, never here.'):'No assistant server set. Demo parser on this device. Never paste any API key here.';
+}
+function loadAssistantServer(){
+  var input=document.getElementById('assistant-server');
+  if(!input)return;
+  try{input.value=localStorage.getItem('thiqapay-assistant-server')||'';}catch(e){input.value='';}
+  saveAssistantServer();
+}
+loadAssistantServer();
 function setTheme(theme){
   theme=(theme==='dark')?'dark':'light';
   document.documentElement.dataset.theme=theme;
