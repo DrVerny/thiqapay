@@ -2,12 +2,22 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ThiqaPay - Pay in trust</title>
 <meta name="description" content="ThiqaPay merchant payments on BNB testnet. Amounts sealed with Zama FHE, proof public.">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('thiqapay-theme')==='dark'?'dark':'light';}catch(e){document.documentElement.dataset.theme='light';}</script>
 <style>
 :root{--blue:#0B4F9C;--yellow:#FFD93D;--lemon:#7AC70C;--ink:#123A5A;--muted:#5b7a94;--line:#e3eef7;--bg:#f4f8fc;--card:#fff;--radius:18px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html{scroll-behavior:smooth}
-body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;margin:0;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.45}
-main{max-width:520px;margin:0 auto;padding:0 14px 104px}
+html,body{height:100%}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;margin:0;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.45;overflow:hidden}
+main{max-width:520px;margin:0 auto;padding:0;height:100dvh;display:flex;flex-direction:column}
+.viewport{flex:1 1 auto;overflow:clip;position:relative;touch-action:pan-y}
+.track{display:flex;height:100%;transition:transform .45s cubic-bezier(.32,.72,.24,1);will-change:transform}
+.track.dragging{transition:none}
+.panel{flex:0 0 100%;width:100%;height:100%;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:12px 14px 22px;position:relative;scrollbar-width:none}
+.panel::-webkit-scrollbar{display:none}
+.panelhead{display:flex;align-items:center;gap:10px;margin:2px 0 12px}
+.panelhead h2{font-size:20px;margin:0;color:var(--blue)}
+.panelhead p{margin:0}
+.backbtn{min-height:48px;min-width:48px;padding:8px;border-radius:50%;background:#fff;color:var(--blue);font-size:24px;line-height:1;box-shadow:0 2px 8px rgba(18,58,90,.08);flex:0 0 auto}
 @media(min-width:900px){main{max-width:640px}}
 a{color:var(--blue)}
 button{font:inherit;cursor:pointer;border:0;border-radius:14px;font-weight:700;min-height:52px;padding:13px 18px;background:var(--blue);color:#fff;transition:transform .12s ease,opacity .12s ease,background .12s ease}
@@ -18,7 +28,7 @@ button:disabled{opacity:.55;cursor:not-allowed}
 .btn-soft{background:#eef6ff;color:var(--blue)}
 .btn-block{width:100%}
 .small{color:var(--muted);font-size:13.5px}
-.topbar{position:sticky;top:0;z-index:20;background:rgba(244,248,252,.94);backdrop-filter:blur(10px);margin:0 -14px;padding:12px 14px 10px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.topbar{flex:0 0 auto;z-index:20;background:rgba(244,248,252,.94);backdrop-filter:blur(10px);margin:0;padding:12px 14px 8px;display:flex;align-items:center;justify-content:space-between;gap:10px}
 .brandwrap{display:flex;align-items:center;gap:10px;min-width:0}
 .avatar{width:44px;height:44px;border-radius:50%;background:var(--blue);color:var(--yellow);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:19px;flex:0 0 auto}
 .hello{font-size:13px;color:var(--muted);line-height:1.2}
@@ -76,22 +86,59 @@ input:focus,select:focus{border-color:var(--blue);outline:none;box-shadow:0 0 0 
 .rate{background:#f4f8fc;border-radius:14px;padding:12px}
 .rate b{display:block;font-size:16px;color:var(--blue)}
 .contractlink{word-break:break-all;font-size:14px}
-.bottomnav{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#fff;border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(4,1fr);max-width:640px;margin:0 auto;box-shadow:0 -4px 18px rgba(18,58,90,.07)}
-.bottomnav button{background:none;color:var(--muted);min-height:56px;padding:5px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12.5px;font-weight:700;border-radius:14px}
+.bottomnav{flex:0 0 auto;z-index:30;background:#fff;border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(6,1fr);box-shadow:0 -4px 18px rgba(18,58,90,.07)}
+.bottomnav button{background:none;color:var(--muted);min-height:56px;padding:5px 1px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:700;border-radius:14px}
 .bottomnav button .nic{font-size:21px;line-height:1}
 .bottomnav button.active{color:var(--blue)}
-.bottomnav button.active .nic{background:var(--yellow);border-radius:999px;padding:3px 14px}
+.bottomnav button.active .nic{background:var(--yellow);border-radius:999px;padding:3px 10px}
 .footer{text-align:center;padding:8px 10px 4px}
+html[data-theme="dark"]{--bg:#101418;--card:#1b222b;--ink:#eef4fa;--muted:#a9bccb;--line:#2c3844}
+html[data-theme="dark"] body{background:var(--bg)}
+html[data-theme="dark"] .topbar{background:rgba(16,20,24,.94)}
+html[data-theme="dark"] .brand{color:#7db8f0}
+html[data-theme="dark"] .backbtn,html[data-theme="dark"] .iconbtn{background:#1b222b;color:var(--yellow);box-shadow:0 2px 8px rgba(0,0,0,.35)}
+html[data-theme="dark"] .bottomnav{background:#161d25}
+html[data-theme="dark"] .bottomnav button.active{color:#7db8f0}
+html[data-theme="dark"] .bottomnav button.active .nic{color:var(--blue)}
+html[data-theme="dark"] input,html[data-theme="dark"] select{background:#12181f;color:var(--ink);border-color:var(--line)}
+html[data-theme="dark"] .btn-soft{background:#22303d;color:#9fd0ff}
+html[data-theme="dark"] .confirm{background:#2a2410;border-color:#5c4d16}
+html[data-theme="dark"] .confirm b{color:var(--yellow)}
+html[data-theme="dark"] .receipt{background:#1c2a14;border-color:#3c5a24}
+html[data-theme="dark"] .rate{background:#12181f}
+html[data-theme="dark"] .rate b{color:#7db8f0}
+html[data-theme="dark"] .svc .ic{background:#22303d}
+html[data-theme="dark"] .proof .paid{background:#243a12;color:#b9e986}
+html[data-theme="dark"] a{color:#7db8f0}
+html[data-theme="dark"] .quick .ic{background:#2a2410;color:var(--yellow)}
+html[data-theme="dark"] .quick button:nth-child(2) .ic{background:#243a12}
+html[data-theme="dark"] .quick button:nth-child(3) .ic{background:#22303d}
+.topactions{display:flex;align-items:center;gap:8px;justify-content:flex-end}
+.iconbtn{min-height:48px;min-width:48px;padding:8px;border-radius:50%;background:#fff;color:var(--blue);font-size:20px;line-height:1;box-shadow:0 2px 8px rgba(18,58,90,.08);flex:0 0 auto}
+.setrow{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}
+.setrow:last-child{border-bottom:0}
+.setrow b{display:block;font-size:16px}
+.switch{position:relative;width:62px;height:36px;flex:0 0 auto}
+.switch input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.switch .trackpill{position:absolute;inset:0;border-radius:999px;background:#cfdde8;transition:background .2s ease;pointer-events:none}
+.switch .trackpill:after{content:"";position:absolute;top:4px;left:4px;width:28px;height:28px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.25);transition:transform .2s ease}
+.switch input:checked + .trackpill{background:var(--lemon)}
+.switch input:checked + .trackpill:after{transform:translateX(26px)}
+.switch input:focus-visible + .trackpill{outline:3px solid var(--lemon);outline-offset:2px}
+.themechoice{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.themechoice button[aria-pressed="true"]{background:var(--yellow);color:var(--blue)}
+
 </style></head>
-<body data-build="merchant-smooth-2026-12-23">
+<body data-build="merchant-smooth-horizontal-2026-12-23">
 <main id="home">
 <header class="topbar">
   <div class="brandwrap"><div class="avatar" aria-hidden="true">ث</div>
     <div><div class="hello">Welcome, merchant</div><div class="brand">ThiqaPay</div><div class="trust">ثقة · TRUST · BNB TESTNET</div></div>
   </div>
-  <div><button class="connectbtn" onclick="connectWallet()">Connect wallet</button><div id="wallet">Not connected</div></div>
+  <div><div class="topactions"><button class="iconbtn" id="theme-btn" onclick="toggleTheme()" aria-label="Switch to dark mode" title="Dark or light mode">🌙</button><button class="iconbtn" onclick="go('settings')" aria-label="Open settings" title="Settings">⚙</button><button class="connectbtn" onclick="connectWallet()">Connect wallet</button></div><div id="wallet">Not connected</div></div>
 </header>
-
+<div class="viewport" id="viewport"><div class="track" id="track">
+<section class="panel" id="panel-home" data-panel="home" aria-label="Home">
 <section class="hero" aria-label="Merchant balance">
   <div class="labelrow"><span class="label">My balance · sealed takings</span>
     <button class="eye" id="eye-btn" onclick="toggleBalance()" aria-label="Show or hide balance" title="Show or hide balance">👁</button></div>
@@ -110,7 +157,6 @@ input:focus,select:focus{border-color:var(--blue);outline:none;box-shadow:0 0 0 
   <button onclick="go('bills')"><span class="ic">🧾</span>Pay bills</button>
   <button onclick="go('assistant')"><span class="ic">✦</span>Assistant</button>
 </nav>
-
 <section class="card proof" id="live-sealed">
   <h2>Live sealed payment</h2>
   <span class="paid">Paid · amount sealed</span>
@@ -121,7 +167,24 @@ input:focus,select:focus{border-color:var(--blue);outline:none;box-shadow:0 0 0 
   <div id="seal-qr"></div>
   <p class="small qrnote">Scan to open the sealed flow. The QR carries no amount.</p>
 </section>
-
+<section class="card services" aria-label="Services">
+  <h2 style="padding-top:12px">Services</h2>
+  <button class="svc" onclick="presetBill('Electricity')"><span class="ic">💡</span><span>Electricity<small>IKEDC, EKEDP, AEDC and more</small></span><span class="chev">›</span></button>
+  <button class="svc" onclick="presetBill('Airtime')"><span class="ic">📱</span><span>Airtime<small>MTN, Airtel, Glo, 9mobile</small></span><span class="chev">›</span></button>
+  <button class="svc" onclick="presetBill('Data')"><span class="ic">🌐</span><span>Data<small>All networks</small></span><span class="chev">›</span></button>
+  <button class="svc" onclick="presetBill('Cable TV')"><span class="ic">📺</span><span>Cable TV<small>DSTV, GOtv, Startimes, Showmax</small></span><span class="chev">›</span></button>
+  <button class="svc" onclick="go('exchange')"><span class="ic">⇄</span><span>Exchange<small>NGN, USDT, BNB, USD demo rates</small></span><span class="chev">›</span></button>
+</section>
+<section class="card" id="contract">
+  <h2>Live contract</h2>
+  <p style="margin:4px 0">ThiqaPay on BNB Smart Chain testnet</p>
+  <p class="contractlink"><a href="https://testnet.bscscan.com/address/0xde701da6fb8cfbca1bd9ac42f49c72050f8a6f32">0xde701da6fb8cfbca1bd9ac42f49c72050f8a6f32</a></p>
+  <p class="small">Payment proof is verifiable on chain. Amounts and merchant takings stay encrypted. No names on chain. Testnet, no real money.</p>
+</section>
+<p class="small footer">Built by Moshood Sodiq Olasunkanmi · Zama Season 6 · BNB Chain Privacy Hackathon</p>
+</section>
+<section class="panel" id="panel-receive" data-panel="receive" aria-label="Receive">
+<div class="panelhead"><button class="backbtn" onclick="go('home')" aria-label="Back to home">‹</button><div><h2>Receive</h2><p class="small">Slide back or tap Home to return.</p></div></div>
 <section class="card" id="receive">
   <h2>Receive payment</h2>
   <p class="small">Set the amount and your policy, check the summary, then create the sealed request. The amount is encrypted in the sealed flow, it never sits inside the QR link.</p>
@@ -138,31 +201,31 @@ input:focus,select:focus{border-color:var(--blue);outline:none;box-shadow:0 0 0 
   <div id="qr"></div>
   <p class="small qrnote">Customer QR for the sealed flow. No amount inside it.</p>
 </section>
-
-<div class="sectionhead"><h2>Recent activity</h2><button class="btn-soft" style="min-height:48px;padding:8px 14px" onclick="clearHistory()">Clear</button></div>
-<section class="card" id="history-card" style="padding-top:6px;padding-bottom:6px">
-  <div id="history">No transactions yet.</div>
-  <p class="small">Private history on this device. On chain, amounts stay sealed, only the settle proof is public. Every record carries its reference.</p>
+<section class="card" id="customer" style="display:none">
+  <h2>Customer pay</h2>
+  <p id="cust-detail"></p>
+  <label for="cust-amt">Amount you pay, same currency as request</label>
+  <input id="cust-amt" type="number" min="0" step="any">
+  <p class="small">Merchant policy is shown above before you pay. Exact only refunds underpayment, accept partial settles it, overpayment always refunds.</p>
+  <button class="btn-soft btn-block" onclick="connectWallet()">Connect wallet</button>
+  <button id="pay-btn" class="btn-yellow" style="margin-top:10px" onclick="payRequest()">Pay now, amount sealed</button>
+  <p id="cust-out" class="receipt"></p>
 </section>
-
-<section class="card services" aria-label="Services">
-  <h2 style="padding-top:12px">Services</h2>
-  <button class="svc" onclick="presetBill('Electricity')"><span class="ic">💡</span><span>Electricity<small>IKEDC, EKEDP, AEDC and more</small></span><span class="chev">›</span></button>
-  <button class="svc" onclick="presetBill('Airtime')"><span class="ic">📱</span><span>Airtime<small>MTN, Airtel, Glo, 9mobile</small></span><span class="chev">›</span></button>
-  <button class="svc" onclick="presetBill('Data')"><span class="ic">🌐</span><span>Data<small>All networks</small></span><span class="chev">›</span></button>
-  <button class="svc" onclick="presetBill('Cable TV')"><span class="ic">📺</span><span>Cable TV<small>DSTV, GOtv, Startimes, Showmax</small></span><span class="chev">›</span></button>
-  <button class="svc" onclick="go('exchange')"><span class="ic">⇄</span><span>Exchange<small>NGN, USDT, BNB, USD demo rates</small></span><span class="chev">›</span></button>
 </section>
-
-<section class="card" id="assistant">
-  <h2>Thiqa assistant</h2>
-  <p class="small">Tell Thiqa what bill to prepare. It fills the form below, you check and confirm before any payment.</p>
-  <label for="aiask">What bill?</label>
-  <input id="aiask" placeholder="Example: Pay 5000 IKEDC electricity meter 1234567890">
-  <button class="btn-block" onclick="askAssistant()">Prepare bill</button>
-  <p id="aiout" class="receipt"></p>
+<section class="panel" id="panel-exchange" data-panel="exchange" aria-label="Exchange">
+<div class="panelhead"><button class="backbtn" onclick="go('home')" aria-label="Back to home">‹</button><div><h2>Exchange</h2><p class="small">Demo rates, shown clear before you confirm.</p></div></div>
+<section class="card" id="exchange">
+  <h2>Exchange</h2>
+  <p class="small">Demo rates for the hackathon prototype, shown clear before you confirm. Live feed in build.</p>
+  <div class="rates"><div class="rate"><span class="small">1 USDT</span><b>₦1,550</b></div><div class="rate"><span class="small">1 BNB</span><b>$650 · ₦1,007,500</b></div></div>
+  <label for="pay">You pay, NGN</label><input id="pay" type="number" value="10000" min="0" step="any">
+  <label for="recv">You receive</label><select id="recv"><option>USDT</option><option>BNB</option><option>NGN</option><option>USD</option></select>
+  <button class="btn-block" style="margin-top:14px" onclick="swap()">Calculate exchange</button>
+  <p id="swapout" class="receipt"></p>
 </section>
-
+</section>
+<section class="panel" id="panel-bills" data-panel="bills" aria-label="Pay bills">
+<div class="panelhead"><button class="backbtn" onclick="go('home')" aria-label="Back to home">‹</button><div><h2>Pay bills</h2><p class="small">Pick provider, check number, confirm.</p></div></div>
 <section class="card" id="bills">
   <h2>Pay bills</h2>
   <p class="small">Pay bills from merchant takings. Demo mode, no real money until a licensed bill partner is connected.</p>
@@ -178,51 +241,174 @@ input:focus,select:focus{border-color:var(--blue);outline:none;box-shadow:0 0 0 
   <button class="btn-yellow" style="margin-top:14px" onclick="payBill()">Pay bill, amount sealed</button>
   <p id="billout" class="receipt"></p>
 </section>
-
-<section class="card" id="exchange">
-  <h2>Exchange</h2>
-  <p class="small">Demo rates for the hackathon prototype, shown clear before you confirm. Live feed in build.</p>
-  <div class="rates"><div class="rate"><span class="small">1 USDT</span><b>₦1,550</b></div><div class="rate"><span class="small">1 BNB</span><b>$650 · ₦1,007,500</b></div></div>
-  <label for="pay">You pay, NGN</label><input id="pay" type="number" value="10000" min="0" step="any">
-  <label for="recv">You receive</label><select id="recv"><option>USDT</option><option>BNB</option><option>NGN</option><option>USD</option></select>
-  <button class="btn-block" style="margin-top:14px" onclick="swap()">Calculate exchange</button>
-  <p id="swapout" class="receipt"></p>
+</section>
+<section class="panel" id="panel-assistant" data-panel="assistant" aria-label="Assistant">
+<div class="panelhead"><button class="backbtn" onclick="go('home')" aria-label="Back to home">‹</button><div><h2>Assistant</h2><p class="small">Plain words in, bill form prepared for you.</p></div></div>
+<section class="card" id="assistant">
+  <h2>Thiqa assistant</h2>
+  <p class="small">Tell Thiqa what bill to prepare. It fills the form below, you check and confirm before any payment.</p>
+  <label for="aiask">What bill?</label>
+  <input id="aiask" placeholder="Example: Pay 5000 IKEDC electricity meter 1234567890">
+  <button class="btn-block" onclick="askAssistant()">Prepare bill</button>
+  <p id="aiout" class="receipt"></p>
+</section>
+</section>
+<section class="panel" id="panel-history" data-panel="history" aria-label="History">
+<div class="panelhead"><button class="backbtn" onclick="go('home')" aria-label="Back to home">‹</button><div><h2>History</h2><p class="small">Private on this device, proof public on chain.</p></div></div>
+<div class="sectionhead"><h2>Recent activity</h2><button class="btn-soft" style="min-height:48px;padding:8px 14px" onclick="clearHistory()">Clear</button></div>
+<section class="card" id="history-card" style="padding-top:6px;padding-bottom:6px">
+  <div id="history">No transactions yet.</div>
+  <p class="small">Private history on this device. On chain, amounts stay sealed, only the settle proof is public. Every record carries its reference.</p>
+</section>
 </section>
 
-<section class="card" id="customer" style="display:none">
-  <h2>Customer pay</h2>
-  <p id="cust-detail"></p>
-  <label for="cust-amt">Amount you pay, same currency as request</label>
-  <input id="cust-amt" type="number" min="0" step="any">
-  <p class="small">Merchant policy is shown above before you pay. Exact only refunds underpayment, accept partial settles it, overpayment always refunds.</p>
-  <button class="btn-soft btn-block" onclick="connectWallet()">Connect wallet</button>
-  <button id="pay-btn" class="btn-yellow" style="margin-top:10px" onclick="payRequest()">Pay now, amount sealed</button>
-  <p id="cust-out" class="receipt"></p>
+<section class="panel" id="panel-settings" data-panel="settings" aria-label="Settings">
+<div class="panelhead"><button class="backbtn" onclick="go('home')" aria-label="Back to home">‹</button><div><h2>Settings</h2><p class="small">Appearance and app info.</p></div></div>
+<section class="card" id="settings-card">
+  <h2>Appearance</h2>
+  <div class="setrow">
+    <div><b>Dark mode</b><span class="small" id="theme-status">Light mode is on.</span></div>
+    <label class="switch" aria-label="Dark mode switch"><input type="checkbox" id="theme-switch" onchange="setTheme(this.checked?'dark':'light')"><span class="trackpill"></span></label>
+  </div>
+  <div class="themechoice">
+    <button class="btn-soft" id="theme-light-btn" aria-pressed="true" onclick="setTheme('light')">☀ Light mode</button>
+    <button class="btn-soft" id="theme-dark-btn" aria-pressed="false" onclick="setTheme('dark')">🌙 Dark mode</button>
+  </div>
+  <p class="small">Your choice is remembered on this device. The moon button at the top switches any time.</p>
 </section>
-
-<section class="card" id="contract">
-  <h2>Live contract</h2>
-  <p style="margin:4px 0">ThiqaPay on BNB Smart Chain testnet</p>
-  <p class="contractlink"><a href="https://testnet.bscscan.com/address/0xde701da6fb8cfbca1bd9ac42f49c72050f8a6f32">0xde701da6fb8cfbca1bd9ac42f49c72050f8a6f32</a></p>
-  <p class="small">Payment proof is verifiable on chain. Amounts and merchant takings stay encrypted. No names on chain. Testnet, no real money.</p>
+<section class="card">
+  <h2>About ThiqaPay</h2>
+  <p class="small">Merchant payments on BNB Smart Chain testnet. Amounts sealed with Zama FHE, Paid or Refunded proof public. Testnet, no real money.</p>
+  <p class="small">Swipe left or right to move between screens. Tap Receive, Bills or History below to slide straight there.</p>
 </section>
-<p class="small footer">Built by Moshood Sodiq Olasunkanmi · Zama Season 6 · BNB Chain Privacy Hackathon</p>
-</main>
-
+</section>
+</div></div>
 <nav class="bottomnav" aria-label="Main">
-  <button id="nav-home" class="active" onclick="goTop()"><span class="nic">⌂</span>Home</button>
+  <button id="nav-home" class="active" onclick="go('home')"><span class="nic">⌂</span>Home</button>
   <button id="nav-receive" onclick="go('receive')"><span class="nic">▦</span>Receive</button>
+  <button id="nav-exchange" onclick="go('exchange')"><span class="nic">⇄</span>Exchange</button>
   <button id="nav-bills" onclick="go('bills')"><span class="nic">🧾</span>Bills</button>
+  <button id="nav-assistant" onclick="go('assistant')"><span class="nic">✦</span>Assistant</button>
   <button id="nav-history" onclick="go('history-card')"><span class="nic">☰</span>History</button>
 </nav>
+</main>
+
+
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="app.js"></script>
 <script>
 function sealUrl(){return location.origin+location.pathname.replace(/index\.html$/,'')+'seal.html';}
-function setNav(id){['nav-home','nav-receive','nav-bills','nav-history'].forEach(function(n){var el=document.getElementById(n);if(el)el.classList.toggle('active',n===id);});}
-function go(id){var el=document.getElementById(id);if(!el)return;if(id==='customer')el.style.display='block';setNav(id==='receive'?'nav-receive':id==='bills'?'nav-bills':id==='history-card'?'nav-history':'nav-home');el.scrollIntoView({behavior:'smooth',block:'start'});}
-function goTop(){setNav('nav-home');window.scrollTo({top:0,behavior:'smooth'});}
+var panelNames=['home','receive','exchange','bills','assistant','history','settings'];
+var currentPanel=0;
+function panelIndexFor(id){
+  if(id==='receive'||id==='customer')return 1;
+  if(id==='exchange')return 2;
+  if(id==='bills')return 3;
+  if(id==='assistant')return 4;
+  if(id==='history'||id==='history-card')return 5;
+  if(id==='settings')return 6;
+  return 0;
+}
+function showPanel(index){
+  currentPanel=Math.max(0,Math.min(panelNames.length-1,index));
+  var track=document.getElementById('track');
+  track.classList.remove('dragging');
+  track.style.transform='translateX(-'+(currentPanel*100)+'%)';
+  panelNames.forEach(function(name,i){
+    var nav=document.getElementById('nav-'+name);
+    if(nav)nav.classList.toggle('active',i===currentPanel);
+    var panel=document.getElementById('panel-'+name);
+    if(panel){panel.setAttribute('aria-hidden',i===currentPanel?'false':'true');if('inert' in panel)panel.inert=(i!==currentPanel);}
+  });
+  try{history.replaceState(null,'',location.pathname+location.search+'#'+panelNames[currentPanel]);}catch(e){}
+}
+function go(id){
+  if(id==='customer'){
+    var box=document.getElementById('customer');
+    if(box)box.style.display='block';
+    showPanel(1);
+    var panel=document.getElementById('panel-receive');
+    if(panel&&box)setTimeout(function(){panel.scrollTo({top:box.offsetTop-8,behavior:'smooth'});},480);
+    return;
+  }
+  showPanel(panelIndexFor(id));
+}
+function goTop(){showPanel(0);var panel=document.getElementById('panel-home');if(panel)panel.scrollTo({top:0,behavior:'smooth'});}
+// Swipe left or right to move between panels. Vertical moves still scroll inside the panel.
+(function(){
+  var viewport=document.getElementById('viewport');
+  var track=document.getElementById('track');
+  var startX=0,startY=0,dx=0,dragging=false,locked=false,suppressClick=false;
+  viewport.addEventListener('pointerdown',function(e){
+    if(e.target.closest('input,select,textarea'))return;
+    startX=e.clientX;startY=e.clientY;dx=0;dragging=true;locked=false;
+  });
+  viewport.addEventListener('pointermove',function(e){
+    if(!dragging)return;
+    var moveX=e.clientX-startX,moveY=e.clientY-startY;
+    if(!locked){
+      if(Math.abs(moveX)<12||Math.abs(moveX)<Math.abs(moveY)*1.2)return;
+      locked=true;track.classList.add('dragging');
+    }
+    dx=moveX;
+    var atEdge=(currentPanel===0&&dx>0)||(currentPanel===panelNames.length-1&&dx<0);
+    var shown=atEdge?dx*0.35:dx;
+    track.style.transform='translateX(calc(-'+(currentPanel*100)+'% + '+shown+'px))';
+  });
+  function endSwipe(){
+    if(!dragging)return;
+    dragging=false;
+    if(!locked)return;
+    locked=false;
+    suppressClick=Math.abs(dx)>12;
+    var threshold=Math.min(90,viewport.clientWidth*0.18);
+    if(dx<=-threshold)showPanel(currentPanel+1);
+    else if(dx>=threshold)showPanel(currentPanel-1);
+    else showPanel(currentPanel);
+    dx=0;
+  }
+  viewport.addEventListener('pointerup',endSwipe);
+  viewport.addEventListener('pointercancel',endSwipe);
+  viewport.addEventListener('click',function(e){
+    if(suppressClick){suppressClick=false;e.preventDefault();e.stopPropagation();}
+  },true);
+  document.addEventListener('keydown',function(e){
+    if(e.target.closest('input,select,textarea'))return;
+    if(e.key==='ArrowRight')showPanel(currentPanel+1);
+    if(e.key==='ArrowLeft')showPanel(currentPanel-1);
+  });
+})();
+// Assistant prepares the bill, then slide sideways to the bills panel for merchant confirm.
+if(typeof askAssistant==='function'){
+  var originalAskAssistant=askAssistant;
+  askAssistant=function(){
+    var hadText=document.getElementById('aiask').value.trim().length>0;
+    originalAskAssistant();
+    if(hadText){
+      document.getElementById('billout').innerHTML=document.getElementById('aiout').innerHTML;
+      go('bills');
+    }
+  };
+}
+function setTheme(theme){
+  theme=(theme==='dark')?'dark':'light';
+  document.documentElement.dataset.theme=theme;
+  try{localStorage.setItem('thiqapay-theme',theme);}catch(e){}
+  var dark=theme==='dark';
+  var btn=document.getElementById('theme-btn');
+  if(btn){btn.textContent=dark?'☀':'🌙';btn.setAttribute('aria-label',dark?'Switch to light mode':'Switch to dark mode');}
+  var sw=document.getElementById('theme-switch');
+  if(sw)sw.checked=dark;
+  var status=document.getElementById('theme-status');
+  if(status)status.textContent=dark?'Dark mode is on.':'Light mode is on.';
+  var lightBtn=document.getElementById('theme-light-btn');
+  var darkBtn=document.getElementById('theme-dark-btn');
+  if(lightBtn)lightBtn.setAttribute('aria-pressed',dark?'false':'true');
+  if(darkBtn)darkBtn.setAttribute('aria-pressed',dark?'true':'false');
+}
+function toggleTheme(){setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');}
+setTheme(document.documentElement.dataset.theme==='dark'?'dark':'light');
 var balanceHidden=false;
 function toggleBalance(){balanceHidden=!balanceHidden;var v=document.getElementById('balance-value');v.textContent=balanceHidden?'••••••':'Sealed 🔒';document.getElementById('eye-btn').textContent=balanceHidden?'🙈':'👁';document.getElementById('balance-status').textContent=balanceHidden?'Balance hidden. Tap the eye to show the sealed balance again.':'Your balance stays sealed until you decrypt it with your merchant wallet.';}
 function decryptBalance(){var s=document.getElementById('balance-status');if(!window.ethereum){s.textContent='Open this page in the MetaMask app browser, or connect MetaMask on PC, then decrypt your balance there. No number can be shown without your wallet.';return;}s.textContent='Connect your merchant wallet first. Decryption happens with your own wallet signature, only you see the number.';connectWallet();}
@@ -234,5 +420,5 @@ function toggleOther(){document.getElementById('billto-other').style.display=doc
 document.addEventListener('change',e=>{if(e.target.id=='billto')toggleOther();});
 function presetBill(type){document.getElementById('billtype').value=type;updateProviders();go('bills');}
 function swap(){let v=+document.getElementById('pay').value;let r=document.getElementById('recv').value;let res=r=='USDT'?(v/1550).toFixed(2)+' USDT':r=='BNB'?(v/1007500).toFixed(5)+' BNB':r=='USD'?'$'+(v/1550).toFixed(2):'₦'+v.toLocaleString();document.getElementById('swapout').textContent='You receive about '+res+' before fees. Rate shown clear before you confirm.';}
-window.addEventListener('load',function(){updateProviders();updateReceivePreview();var link=sealUrl();document.getElementById('seal-link').innerHTML='<a href="'+link+'">'+link+'</a>';if(window.QRCode){new QRCode(document.getElementById('seal-qr'),{text:link,width:200,height:200});new QRCode(document.getElementById('qr'),{text:link,width:200,height:200});}});
+window.addEventListener('load',function(){updateProviders();updateReceivePreview();var startHash=(location.hash||'').replace('#','');if(new URLSearchParams(location.search).get('pay')){go('customer');}else if(panelNames.indexOf(startHash)>=0){showPanel(panelNames.indexOf(startHash));}else{showPanel(0);}var link=sealUrl();document.getElementById('seal-link').innerHTML='<a href="'+link+'">'+link+'</a>';if(window.QRCode){new QRCode(document.getElementById('seal-qr'),{text:link,width:200,height:200});new QRCode(document.getElementById('qr'),{text:link,width:200,height:200});}});
 </script></body></html>
