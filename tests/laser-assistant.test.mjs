@@ -1,0 +1,156 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { assistantParse, createServer, LASER_MODEL } from "../server/bills-server.mjs";
+
+function laserReply(content) {
+  return {
+    ok: true,
+    status: 200,
+    json: async () => ({ choices: [{ message: { content } }] })
+  };
+}
+
+test("Laser Blue success: strict JSON bill, key only in server header", async () => {
+  let seenUrl = "";
+  let seenOptions = null;
+  const fetchImpl = async (url, options) => {
+    seenUrl = url;
+    seenOptions = options;
+    return laserReply(JSON.stringify({
+      billType: "Electricity",
+      provider: "IKEDC",
+      amountNGN: 5000,
+      number: "1234567890",
+      schoolKind: "",
+      schoolName: ""
+    }));
+  };
+  const result = await assistantParse("Pay 5k IKEDC electricity meter 1234567890", {
+    env: { FORTYTWO_API_KEY: "test-server-key" },
+    fetchImpl
+  });
+  assert.equal(seenUrl, "https://api.fortytwo.network/v1/chat/completions");
+  assert.equal(seenOptions.headers.Authorization, "Bearer test-server-key");
+  const sent = JSON.parse(seenOptions.body);
+  assert.equal(sent.model, LASER_MODEL);
+  assert.equal(sent.model, "fortytwo/laser-blue");
+  assert.equal(result.source, "laser-blue-server");
+  assert.equal(result.bill.billType, "Electricity");
+  assert.equal(result.bill.provider, "IKEDC");
+  assert.equal(result.bill.amountNGN, 5000);
+  assert.equal(result.bill.number, "1234567890");
+  assert.equal(result.bill.needsConfirm, true);
+  assert.equal(result.needsConfirm, true);
+});
+
+test("Laser Blue school fees: school fields validated", async () => {
+  const fetchImpl = async () => laserReply(JSON.stringify({
+    billType: "School fees",
+    provider: "",
+    amountNGN: 75000,
+    number: "2026001234",
+    schoolKind: "University",
+    schoolName: "Ahmadu Bello University, Zaria (ABU)"
+  }));
+  const result = await assistantParse("Pay 75k ABU school fees 2026001234", {
+    env: { FORTYTWO_API_KEY: "test-server-key" },
+    fetchImpl
+  });
+  assert.equal(result.source, "laser-blue-server");
+  assert.equal(result.bill.schoolKind, "University");
+  assert.match(result.bill.schoolName, /Ahmadu Bello/);
+  assert.equal(result.bill.amountNGN, 75000);
+});
+
+test("Laser Blue invalid JSON falls back to demo parser", async () => {
+  const fetchImpl = async () => laserReply("Sure, I will pay that bill now.");
+  const result = await assistantParse("Pay 5k AEDC electricity meter 1234567890", {
+    env: { FORTYTWO_API_KEY: "test-server-key" },
+    fetchImpl
+  });
+  assert.equal(result.source, "local-demo-parser");
+  assert.equal(result.reason, "laser-invalid-json");
+  assert.equal(result.bill.provider, "AEDC");
+  assert.equal(result.bill.amountNGN, 5000);
+  assert.equal(result.bill.needsConfirm, true);
+});
+
+test("Laser Blue unknown provider falls back, never invents a provider", async () => {
+  const fetchImpl = async () => laserReply(JSON.stringify({
+    billType: "Electricity",
+    provider: "Fake Electric Company",
+    amountNGN: 5000,
+    number: "1234567890",
+    schoolKind: "",
+    schoolName: ""
+  }));
+  const result = await assistantParse("Pay 5k electricity meter 1234567890", {
+    env: { FORTYTWO_API_KEY: "test-server-key" },
+    fetchImpl
+  });
+  assert.equal(result.source, "local-demo-parser");
+  assert.notEqual(result.bill.provider, "Fake Electric Company");
+});
+
+test("no server key: demo parser, no fetch call", async () => {
+  let called = false;
+  const fetchImpl = async () => { called = true; return laserReply("{}"); };
+  const result = await assistantParse("Pay 2000 MTN airtime 08031234567", {
+    env: {},
+    fetchImpl
+  });
+  assert.equal(called, false);
+  assert.equal(result.source, "local-demo-parser");
+  assert.equal(result.laserConfigured, false);
+  assert.equal(result.bill.billType, "Airtime");
+  assert.equal(result.bill.amountNGN, 2000);
+});
+
+test("assistant endpoint over HTTP, merchant confirm still required to pay", async () => {
+  const fetchImpl = async () => laserReply(JSON.stringify({
+    billType: "Electricity",
+    provider: "AEDC",
+    amountNGN: 5000,
+    number: "1234567890",
+    schoolKind: "",
+    schoolName: ""
+  }));
+  const server = createServer({ env: { FORTYTWO_API_KEY: "test-server-key" }, fetchImpl });
+  await new Promise((resolve) => server.listen(0, resolve));
+  try {
+    const port = server.address().port;
+    const parseRes = await fetch("http://127.0.0.1:" + port + "/api/assistant/parse", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: "Pay 5k AEDC electricity meter 1234567890" })
+    });
+    assert.equal(parseRes.status, 200);
+    const parsed = await parseRes.json();
+    assert.equal(parsed.source, "laser-blue-server");
+    assert.equal(parsed.needsConfirm, true);
+    const payRes = await fetch("http://127.0.0.1:" + port + "/api/bills/pay", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ provider: "AEDC", ref: "1234567890", amount: 5000 })
+    });
+    assert.equal(payRes.status, 400);
+    const payBody = await payRes.json();
+    assert.match(payBody.error, /confirm/i);
+  } finally {
+    server.close();
+  }
+});
+
+test("no Fortytwo key name or key pattern in frontend files", async () => {
+  const index = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  const app = await readFile(new URL("../app.js", import.meta.url), "utf8");
+  for (const text of [index, app]) {
+    assert.equal(text.includes("FORTYTWO_API_KEY"), false);
+    assert.equal(/sk-ft-/.test(text), false);
+    assert.equal(text.includes("api.fortytwo.network"), false);
+  }
+  assert.match(index, /demo parser/i);
+  assert.match(app, /Laser Blue server prepared this/);
+  assert.match(app, /On-device demo parser prepared this/);
+});
