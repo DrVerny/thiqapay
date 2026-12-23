@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ThiqaPay - Pay in trust</title>
 <meta name="description" content="ThiqaPay merchant payments on BNB testnet. Amounts sealed with Zama FHE, proof public.">
-<script>try{document.documentElement.dataset.theme=localStorage.getItem('thiqapay-theme')==='dark'?'dark':'light';if(localStorage.getItem('thiqapay-pin'))document.documentElement.dataset.pinLocked='1';}catch(e){document.documentElement.dataset.theme='light';}</script>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('thiqapay-theme')==='dark'?'dark':'light';if(localStorage.getItem('thiqapay-pin')||localStorage.getItem('thiqapay-2fa'))document.documentElement.dataset.pinLocked='1';}catch(e){document.documentElement.dataset.theme='light';}</script>
 <style>
 :root{--blue:#0B4F9C;--yellow:#FFD93D;--lemon:#7AC70C;--ink:#123A5A;--muted:#5b7a94;--line:#e3eef7;--bg:#f4f8fc;--card:#fff;--radius:18px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -173,9 +173,15 @@ html[data-pin-locked="1"] #pin-lock{display:flex}
 #pin-error{min-height:22px;color:#ffe08a;font-weight:700;font-size:14px}
 .pinbox .btn-yellow{margin-top:10px}
 .pinforgot{background:none;color:#fff;text-decoration:underline;min-height:48px;margin-top:8px}
+#totp-entry{text-align:center;font-size:24px;letter-spacing:.28em;font-weight:900;background:#fff;color:var(--blue);border:0;margin-top:10px}
+#totp-qr{display:flex;justify-content:center;background:#fff;padding:14px;border-radius:16px;margin:12px auto;width:fit-content}
+#totp-qr img,#totp-qr canvas{display:block}
+.secretcode{display:block;word-break:break-all;background:var(--soft);border:1px dashed var(--line);border-radius:12px;padding:12px;font-family:ui-monospace,monospace;font-weight:800;letter-spacing:.08em;text-align:center}
+.backupcodes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.backupcodes code{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center;font-family:ui-monospace,monospace;font-weight:800}
 
 </style></head>
-<body data-build="merchant-smooth-schools-exchange-vault-logo-verification-pin-2026-12-23">
+<body data-build="merchant-smooth-schools-exchange-vault-logo-verification-pin-2fa-2026-12-23">
 <main id="home">
 <header class="topbar">
   <div class="brandwrap"><span class="avatarwrap"><button class="avatar" id="merchant-avatar" onclick="go('settings')" aria-label="Merchant logo, tap to change in Settings" title="Tap to change your logo">T</button><span class="verifybadge" id="verify-badge" title="Not verified yet" aria-label="Verification badge">✓</span></span>
@@ -336,7 +342,7 @@ html[data-pin-locked="1"] #pin-lock{display:flex}
 </section>
 
 <section class="panel" id="panel-settings" data-panel="settings" aria-label="Settings">
-<div class="panelhead"><button class="backbtn" onclick="go('home')" aria-label="Back to home">‹</button><div><h2>Settings</h2><p class="small">Profile, verification, PIN and appearance.</p></div></div>
+<div class="panelhead"><button class="backbtn" onclick="go('home')" aria-label="Back to home">‹</button><div><h2>Settings</h2><p class="small">Profile, verification, PIN, authenticator and appearance.</p></div></div>
 <section class="card" id="logo-card">
   <h2>Merchant logo</h2>
   <p class="small">Put your own shop logo or profile picture. It shows at the top and is saved on this device only, each merchant keeps their own.</p>
@@ -392,7 +398,41 @@ html[data-pin-locked="1"] #pin-lock{display:flex}
     <button class="btn-soft" id="pin-remove-btn" onclick="removePin()" style="display:none">Remove PIN</button>
   </div>
   <p class="small">PIN is stored hashed on this device only, never as plain numbers. It locks this app screen, it does not lock your wallet or your funds.</p>
-  <div class="warnbox"><b>Forgot PIN?</b> On the lock screen, demo reset clears the local profile, logo and PIN on this device only. It cannot touch wallet funds, because funds stay in your own wallet.</div>
+  <div class="warnbox"><b>Forgot PIN or code?</b> On the lock screen, demo reset clears the local profile, logo and PIN on this device only. It cannot touch wallet funds, because funds stay in your own wallet.</div>
+</section>
+<section class="card" id="totp-card">
+  <h2>Two-factor authenticator</h2>
+  <p class="small" id="totp-status">Google Authenticator is off. Turn it on for a 6-digit code at unlock, with or without an app PIN.</p>
+  <div id="totp-setup-start">
+    <button class="btn-yellow btn-block" onclick="startTotpSetup()">Set up Google Authenticator</button>
+  </div>
+  <div id="totp-setup" style="display:none">
+    <p class="small"><b>Step 1:</b> Scan this QR code with Google Authenticator, or type the secret key into the app by hand.</p>
+    <div id="totp-qr" aria-label="Authenticator setup QR code"></div>
+    <label>Manual secret key</label>
+    <code class="secretcode" id="totp-secret"></code>
+    <label for="totp-verify">Step 2: enter the 6-digit code from the app</label>
+    <input id="totp-verify" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000">
+    <div class="themechoice">
+      <button class="btn-yellow" style="width:auto" onclick="enableTotp()">Verify and turn on</button>
+      <button class="btn-soft" onclick="cancelTotpSetup()">Cancel setup</button>
+    </div>
+    <p class="small" id="totp-setup-status"></p>
+  </div>
+  <div id="totp-backup" style="display:none">
+    <div class="warnbox"><b>Save these backup codes now.</b> Each code works one time if you lose your authenticator. They are shown only once here, so write them down and keep them safe.</div>
+    <div class="backupcodes" id="totp-backup-codes"></div>
+    <button class="btn-yellow btn-block" onclick="finishTotpBackup()">I saved my backup codes</button>
+  </div>
+  <div id="totp-disable" style="display:none">
+    <p class="small">To turn authenticator off, enter your app PIN, or a current 6-digit code or one backup code.</p>
+    <label for="totp-disable-pin">App PIN, if you set one</label>
+    <input id="totp-disable-pin" type="password" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="••••">
+    <label for="totp-disable-code">Authenticator code or backup code</label>
+    <input id="totp-disable-code" autocomplete="one-time-code" placeholder="000000">
+    <button class="btn-soft btn-block" onclick="disableTotp()">Turn off authenticator</button>
+  </div>
+  <div class="warnbox"><b>Local device only, demo:</b> the authenticator secret is saved in this browser on this device, because there is no ThiqaPay server account yet. Anyone who can open this browser storage could copy it, so use this as an extra app lock, not as bank grade security. It does not lock your wallet or funds.</div>
 </section>
 <section class="card" id="settings-card">
   <h2>Appearance</h2>
@@ -426,8 +466,9 @@ html[data-pin-locked="1"] #pin-lock{display:flex}
   <div class="pinbox">
     <div class="pinlogo" id="pin-logo">T</div>
     <h2>ThiqaPay locked</h2>
-    <p>Enter your 4-digit app PIN to continue.</p>
-    <input id="pin-entry" type="password" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="••••" aria-label="4-digit PIN" onkeydown="if(event.key==='Enter')unlockPin()">
+    <p id="pin-lock-text">Enter your 4-digit app PIN to continue.</p>
+    <div id="pin-entry-row"><input id="pin-entry" type="password" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="••••" aria-label="4-digit PIN" onkeydown="if(event.key==='Enter')unlockPin()"></div>
+    <div id="totp-entry-row" style="display:none"><input id="totp-entry" inputmode="numeric" autocomplete="one-time-code" maxlength="12" placeholder="6-digit code" aria-label="Authenticator code or backup code" onkeydown="if(event.key==='Enter')unlockPin()"></div>
     <div id="pin-error" role="alert"></div>
     <button class="btn-yellow" onclick="unlockPin()">Unlock</button>
     <br><button class="pinforgot" onclick="forgotPin()">Forgot PIN?</button>
@@ -764,6 +805,8 @@ function refreshPinUi(){
   document.getElementById('pin-remove-btn').style.display=set?'block':'none';
   document.getElementById('pin-save-btn').textContent=set?'Change PIN':'Set PIN';
   document.getElementById('pin-new-label').textContent=set?'New 4-digit PIN':'Set 4-digit PIN';
+  if(typeof refreshLockUi==='function')refreshLockUi();
+  if(typeof refreshTotpUi==='function'&&document.getElementById('totp-status'))refreshTotpUi();
 }
 async function savePin(){
   var isSet=!!pinRecord();
@@ -791,33 +834,181 @@ async function removePin(){
   refreshPinUi();
   alert('PIN removed. The app will open without a PIN on this device.');
 }
+
+function totpRecord(){
+  try{return JSON.parse(localStorage.getItem('thiqapay-2fa')||'null');}catch(e){return null;}
+}
+var pendingTotpSecret='';
+function base32Encode(bytes){
+  var alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567',bits=0,value=0,out='';
+  for(var i=0;i<bytes.length;i++){value=(value<<8)|bytes[i];bits+=8;while(bits>=5){out+=alphabet[(value>>>(bits-5))&31];bits-=5;}}
+  if(bits>0)out+=alphabet[(value<<(5-bits))&31];
+  return out;
+}
+function base32Decode(text){
+  var alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567',bits=0,value=0,out=[];
+  text=String(text||'').toUpperCase().replace(/[^A-Z2-7]/g,'');
+  for(var i=0;i<text.length;i++){value=(value<<5)|alphabet.indexOf(text[i]);bits+=5;if(bits>=8){out.push((value>>>(bits-8))&255);bits-=8;}}
+  return new Uint8Array(out);
+}
+async function totpCode(secret,atMs){
+  if(!(window.crypto&&crypto.subtle))throw new Error('WebCrypto unavailable');
+  var counter=Math.floor((atMs||Date.now())/30000);
+  var msg=new ArrayBuffer(8),view=new DataView(msg);
+  view.setUint32(0,Math.floor(counter/4294967296));
+  view.setUint32(4,counter>>>0);
+  var key=await crypto.subtle.importKey('raw',base32Decode(secret),{name:'HMAC',hash:'SHA-1'},false,['sign']);
+  var sig=new Uint8Array(await crypto.subtle.sign('HMAC',key,msg));
+  var offset=sig[sig.length-1]&15;
+  var binary=((sig[offset]&127)<<24)|((sig[offset+1]&255)<<16)|((sig[offset+2]&255)<<8)|(sig[offset+3]&255);
+  return ('000000'+(binary%1000000)).slice(-6);
+}
+async function totpMatches(secret,code){
+  code=String(code||'').replace(/\s/g,'');
+  if(!/^[0-9]{6}$/.test(code))return false;
+  var now=Date.now();
+  for(var step=-1;step<=1;step++){
+    if(await totpCode(secret,now+step*30000)===code)return true;
+  }
+  return false;
+}
+async function backupHash(code){
+  var text='thiqapay-backup:'+String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(window.crypto&&crypto.subtle&&window.TextEncoder){
+    var buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text));
+    return Array.prototype.map.call(new Uint8Array(buf),function(b){return ('0'+b.toString(16)).slice(-2);}).join('');
+  }
+  return 'fb'+text.length+'-'+text.split('').reduce(function(a,c){return (Math.imul(a,31)+c.charCodeAt(0))>>>0;},7).toString(16);
+}
+async function totpOrBackupMatches(code){
+  var rec=totpRecord();
+  if(!rec||!rec.secret)return false;
+  if(await totpMatches(rec.secret,code))return true;
+  var hash=await backupHash(code);
+  var list=rec.backupHashes||[];
+  var index=list.indexOf(hash);
+  if(index<0)return false;
+  list.splice(index,1);
+  rec.backupHashes=list;
+  try{localStorage.setItem('thiqapay-2fa',JSON.stringify(rec));}catch(e){}
+  return true;
+}
+function refreshTotpUi(){
+  var rec=totpRecord(),on=!!(rec&&rec.secret);
+  document.getElementById('totp-status').textContent=on
+    ?'Google Authenticator is on. Unlock asks for a 6-digit code'+(pinRecord()?' and your app PIN.':'. Set an app PIN too if you want both.')
+    :'Google Authenticator is off. Turn it on for a 6-digit code at unlock, with or without an app PIN.';
+  document.getElementById('totp-setup-start').style.display=on?'none':'block';
+  document.getElementById('totp-disable').style.display=on?'block':'none';
+  if(on){document.getElementById('totp-setup').style.display='none';}
+  refreshLockUi();
+}
+function refreshLockUi(){
+  var hasPin=!!pinRecord(),rec=totpRecord(),hasTotp=!!(rec&&rec.secret);
+  var pinRow=document.getElementById('pin-entry-row'),totpRow=document.getElementById('totp-entry-row'),text=document.getElementById('pin-lock-text');
+  if(pinRow)pinRow.style.display=hasPin?'block':'none';
+  if(totpRow)totpRow.style.display=hasTotp?'block':'none';
+  if(text)text.textContent=hasPin&&hasTotp?'Enter your app PIN and the 6-digit authenticator code to continue.':hasTotp?'Enter the 6-digit code from Google Authenticator, or one backup code, to continue.':'Enter your 4-digit app PIN to continue.';
+}
+function startTotpSetup(){
+  var bytes=new Uint8Array(20);
+  if(window.crypto&&crypto.getRandomValues)crypto.getRandomValues(bytes);
+  else bytes.forEach(function(_,i){bytes[i]=Math.floor(Math.random()*256);});
+  pendingTotpSecret=base32Encode(bytes);
+  var account='merchant';
+  try{var profile=JSON.parse(localStorage.getItem('thiqapay-profile')||'null');if(profile&&profile.name)account=profile.name;}catch(e){}
+  var uri='otpauth://totp/'+encodeURIComponent('ThiqaPay:'+account)+'?secret='+pendingTotpSecret+'&issuer=ThiqaPay&digits=6&period=30&algorithm=SHA1';
+  document.getElementById('totp-secret').textContent=pendingTotpSecret.replace(/(.{4})/g,'$1 ').trim();
+  var qr=document.getElementById('totp-qr');
+  qr.innerHTML='';
+  if(window.QRCode)new QRCode(qr,{text:uri,width:200,height:200});
+  else qr.textContent='QR library did not load. Type the manual secret key into Google Authenticator.';
+  document.getElementById('totp-verify').value='';
+  document.getElementById('totp-setup-status').textContent='';
+  document.getElementById('totp-setup').style.display='block';
+}
+function cancelTotpSetup(){
+  pendingTotpSecret='';
+  document.getElementById('totp-setup').style.display='none';
+  document.getElementById('totp-verify').value='';
+}
+async function enableTotp(){
+  var code=document.getElementById('totp-verify').value.trim();
+  var status=document.getElementById('totp-setup-status');
+  if(!pendingTotpSecret){status.textContent='Start setup again to get a fresh secret.';return;}
+  var ok=false;
+  try{ok=await totpMatches(pendingTotpSecret,code);}catch(e){status.textContent='This browser cannot check authenticator codes. Try Chrome.';return;}
+  if(!ok){status.textContent='Code did not match. Check the app time and enter the newest 6-digit code.';return;}
+  var alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',codes=[];
+  for(var i=0;i<8;i++){
+    var raw='';
+    for(var j=0;j<8;j++){var n=0;if(window.crypto&&crypto.getRandomValues){var one=new Uint8Array(1);crypto.getRandomValues(one);n=one[0];}else n=Math.floor(Math.random()*256);raw+=alphabet[n%alphabet.length];}
+    codes.push(raw.slice(0,4)+'-'+raw.slice(4));
+  }
+  var hashes=[];
+  for(var k=0;k<codes.length;k++)hashes.push(await backupHash(codes[k]));
+  try{localStorage.setItem('thiqapay-2fa',JSON.stringify({secret:pendingTotpSecret,backupHashes:hashes,enabledAt:Date.now()}));}
+  catch(e){status.textContent='Could not save authenticator on this device.';return;}
+  pendingTotpSecret='';
+  document.getElementById('totp-setup').style.display='none';
+  document.getElementById('totp-backup-codes').innerHTML=codes.map(function(c){return '<code>'+c+'</code>';}).join('');
+  document.getElementById('totp-backup').style.display='block';
+  refreshTotpUi();
+}
+function finishTotpBackup(){
+  document.getElementById('totp-backup-codes').innerHTML='';
+  document.getElementById('totp-backup').style.display='none';
+  alert('Authenticator is on. Next time the app opens, unlock will ask for your code'+(pinRecord()?' and PIN.':'.'));
+}
+async function disableTotp(){
+  var pin=document.getElementById('totp-disable-pin').value.trim();
+  var code=document.getElementById('totp-disable-code').value.trim();
+  var ok=false;
+  if(pin&&await pinMatches(pin))ok=true;
+  if(!ok&&code)ok=await totpOrBackupMatches(code);
+  if(!ok){alert(pinRecord()?'Enter your correct app PIN, or a current authenticator or backup code, to turn it off.':'Enter a current authenticator or backup code to turn it off.');return;}
+  try{localStorage.removeItem('thiqapay-2fa');}catch(e){}
+  document.getElementById('totp-disable-pin').value='';
+  document.getElementById('totp-disable-code').value='';
+  refreshTotpUi();
+  alert('Authenticator turned off on this device.');
+}
 async function unlockPin(){
   var entry=document.getElementById('pin-entry');
-  var pin=entry.value.trim();
-  if(!validPin(pin)){document.getElementById('pin-error').textContent='Enter your 4-digit PIN.';return;}
-  if(await pinMatches(pin)){
-    entry.value='';
-    document.getElementById('pin-error').textContent='';
+  var totpEntry=document.getElementById('totp-entry');
+  var pin=entry.value.trim(),code=totpEntry.value.trim();
+  var hasPin=!!pinRecord(),rec=totpRecord(),hasTotp=!!(rec&&rec.secret);
+  var error=document.getElementById('pin-error');
+  if(hasPin&&!validPin(pin)){error.textContent='Enter your 4-digit PIN.';return;}
+  if(hasTotp&&!code){error.textContent='Enter the 6-digit authenticator code, or one backup code.';return;}
+  var pinOk=!hasPin||await pinMatches(pin);
+  var totpOk=!hasTotp||await totpOrBackupMatches(code);
+  if(pinOk&&totpOk){
+    entry.value='';totpEntry.value='';error.textContent='';
     delete document.documentElement.dataset.pinLocked;
   }else{
-    entry.value='';
-    document.getElementById('pin-error').textContent='Wrong PIN. Try again.';
+    if(hasPin)entry.value='';
+    if(hasTotp)totpEntry.value='';
+    error.textContent=hasPin&&hasTotp?'PIN or code was wrong. Try again.':hasTotp?'Code was wrong. Try the newest code.':'Wrong PIN. Try again.';
   }
 }
 function forgotPin(){
-  var ok=confirm('Demo reset: this clears the PIN, business profile and logo saved on this device only. It does not touch your wallet or funds. Continue?');
+  var ok=confirm('Demo reset: this clears the PIN, authenticator, business profile and logo saved on this device only. It does not touch your wallet or funds. Continue?');
   if(!ok)return;
   try{
     localStorage.removeItem('thiqapay-pin');
+    localStorage.removeItem('thiqapay-2fa');
     localStorage.removeItem('thiqapay-profile');
     localStorage.removeItem('thiqapay-merchant-logo');
   }catch(e){}
   delete document.documentElement.dataset.pinLocked;
   document.getElementById('pin-entry').value='';
+  document.getElementById('totp-entry').value='';
   document.getElementById('pin-error').textContent='';
   applyLogo('');
   loadProfile();
   refreshPinUi();
+  refreshTotpUi();
 }
 function syncPinLogo(){
   var logo=null;
@@ -825,7 +1016,7 @@ function syncPinLogo(){
   var box=document.getElementById('pin-logo');
   if(box)box.innerHTML=logo?'<img src="'+logo+'" alt="Merchant logo">':'T';
 }
-loadLogo();syncPinLogo();loadProfile();refreshPinUi();refreshVerification();
+loadLogo();syncPinLogo();loadProfile();refreshPinUi();refreshTotpUi();refreshVerification();
 new MutationObserver(refreshVerification).observe(document.getElementById('wallet'),{childList:true,characterData:true,subtree:true});
 if(window.ethereum&&window.ethereum.request){window.ethereum.request({method:'eth_accounts'}).then(function(a){if(a&&a[0]&&document.getElementById('wallet').textContent==='Not connected'){document.getElementById('wallet').textContent='Connected: '+a[0].slice(0,6)+'...'+a[0].slice(-4)+' on BNB testnet';}}).catch(function(){});}
 function swap(){let v=+document.getElementById('pay').value;let r=document.getElementById('recv').value;let res=r=='USDT'?(v/1550).toFixed(2)+' USDT':r=='BNB'?(v/1007500).toFixed(5)+' BNB':r=='USD'?'$'+(v/1550).toFixed(2):'₦'+v.toLocaleString();document.getElementById('swapout').textContent='You receive about '+res+' before fees. Rate shown clear before you confirm.';}
