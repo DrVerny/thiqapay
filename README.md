@@ -71,8 +71,21 @@ no real money.
 ## Merchant pay bills
 Merchant can pay electricity, airtime, data, cable TV, school fees, transport, shop rent and supplier bills from takings. Demo mode only until a licensed bill payment partner is connected, merchant balance is checked under FHE, and receipt is confirmed by provider. History stores only last 4 digits of meter or account number.
 
-## Thiqa assistant
-Merchant types bill request in plain words, assistant prepares bill form, merchant confirms before payment. Demo parser runs on device. Live Fortytwo API runs server side with key hidden, for language understanding, receipt reading, support and history summary. Fortytwo does not pay bills, VTpass partner does.
+## Thiqa assistant, Laser Blue server side
+Merchant types bill request in plain words, assistant prepares bill form, merchant confirms before payment. The assistant never pays.
+
+Laser Blue is wired server side only. server/bills-server.mjs calls the OpenAI-compatible Fortytwo endpoint https://api.fortytwo.network/v1/chat/completions with model fortytwo/laser-blue. The key is read only from the FORTYTWO_API_KEY server environment variable. It is never in index.html, app.js or GitHub, and it must never be pasted in chat or in the app.
+
+The server asks Laser Blue for strict JSON only: billType, provider, amountNGN, number, schoolKind and schoolName. The server validates billType, provider and schoolKind against safe lists, checks the amount and number shape, and the frontend checks schoolName against its full university, polytechnic and college lists. Invalid JSON, an unknown provider, an API error, no key or an offline server all fall back to the on-device demo parser. The app labels the result honestly as Laser Blue server or on-device demo parser.
+
+Not live yet. Laser Blue goes live only after the bills server is deployed on a server host and the key is set there. Until then the app uses the demo parser.
+
+Setup steps for the builder:
+1. Deploy server/bills-server.mjs on a Node server host. It needs no packages. Start command: node server/bills-server.mjs. The host sets PORT.
+2. On that server host only, in its environment settings, set FORTYTWO_API_KEY to the Fortytwo key, FORTYTWO_MODEL to fortytwo/laser-blue, FORTYTWO_BASE_URL to https://api.fortytwo.network/v1 and ALLOWED_ORIGIN to https://drverny.github.io. See server/.env.example for names only, no secret values.
+3. Open the server health page, /health. It should say Laser Blue server key set. It never prints the key.
+4. In ThiqaPay, open Assistant and paste the assistant server URL, for example https://your-thiqapay-server.example. Paste the server URL only, never the API key.
+5. Test with a plain bill message. The result should say Laser Blue server prepared this, then check the form and confirm yourself before any payment.
 
 ## Bills server, sandbox ready
 server/bills-server.mjs runs with plain Node, no packages. Without keys it is
@@ -85,12 +98,14 @@ in server environment only, see server/.env.example, never in app.js or
 GitHub. Only AEDC, EEDC and PHED service IDs are mapped from public VTpass
 docs so far, other providers pass serviceID from VTpass docs or dashboard.
 Bill partner settles in naira, so the demo bill form now accepts NGN only.
-Fortytwo base URL and key also come from server environment, local parser is
-the fallback. Next step is his own VTpass sandbox account, email, phone and
-password entered by him, then sandbox keys into server environment.
+Fortytwo Laser Blue base URL, model and key come from server environment
+only, local demo parser is the fallback. Next steps are deploying this
+server with the Laser Blue key set on the host, and his own VTpass sandbox
+account, email, phone and password entered by him, then sandbox keys into
+server environment.
 
 ## Tests
-Run `node --test tests/thiqapay.test.mjs`. Six tests cover exact, partial,
+Run `node --test tests/*.test.mjs`. Tests cover exact, partial,
 exact-only refund, overpay refund, demo rate conversion, assistant meter
-parsing, and bills payment refusal without merchant confirm. Contract compiled clean 2026-12-20 against real @fhevm/solidity 0.14.9 after
+parsing, Laser Blue success with a mocked fetch, invalid JSON fallback, no key fallback, no key in the frontend, and bills payment refusal without merchant confirm. Contract compiled clean 2026-12-20 against real @fhevm/solidity 0.14.9 after
 adding request expiry and encrypted zero takings for a merchant first sale.
