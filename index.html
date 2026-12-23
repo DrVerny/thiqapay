@@ -1,47 +1,238 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ThiqaPay - Pay in trust</title>
-<style>*{box-sizing:border-box}body{font-family:system-ui;margin:0;background:#fffbea;color:#123a5a}main{max-width:1100px;margin:auto;padding:18px}
-.top{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#ffffff;border:1px solid #dceeff;border-radius:20px;padding:18px}
-.brand{font-size:34px;font-weight:900;color:#0b4f9c}.gold{color:#7ac70c;font-weight:800;letter-spacing:.08em}.small{opacity:.75}
-button{background:#0b4f9c;color:#fff;border:0;padding:13px 18px;border-radius:12px;font-weight:800;cursor:pointer;min-height:52px}
-.hero{display:flex;justify-content:space-between;align-items:center;gap:16px;background:#0b4f9c;color:#fff;border-radius:24px;padding:24px;margin:16px 0}.balance{font-size:40px;font-weight:900;margin:6px 0}.hero button{background:#ffd93d;color:#0b4f9c}.nav{display:flex;gap:8px;overflow:auto;padding:4px 0 12px}.nav button{background:#fff;color:#0b4f9c;border:1px solid #dceeff;white-space:nowrap}@media(max-width:800px){.hero{flex-direction:column;align-items:flex-start}.hero button{width:100%}}.section{margin:24px 0 10px;font-size:21px;font-weight:900;color:#123a5a}
-.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
-.tile{background:#ffffff;color:#123a5a;border:1px solid #dceeff;border-radius:18px;padding:18px 14px;min-height:118px;text-align:left;font-size:17px;box-shadow:0 2px 8px rgba(18,53,42,.06)}
-.tile .icon{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:12px;background:#eaf7d6;color:#0b4f9c;font-size:24px;margin-bottom:10px}
-.tile span{display:block;font-size:13px;font-weight:600;opacity:.7;margin-top:4px}
-.card{background:#ffffff;border:1px solid #dceeff;border-radius:20px;padding:20px;margin:16px 0;box-shadow:0 2px 8px rgba(18,53,42,.05)}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-input,select{width:100%;padding:14px;border-radius:12px;border:1px solid #b9d9ff;background:#fff;color:#123a5a;margin:6px 0 14px;font-size:16px}
-#qr{font-size:72px;text-align:center;background:#fffbea;color:#123a5a;border-radius:16px;padding:18px}
-a{color:#0b4f9c!important}
-@media(max-width:800px){.tiles{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}.top{align-items:flex-start;flex-direction:column}.brand{font-size:30px}main{padding:12px}.tile{min-height:112px}}</style></head><body><main>
-<header class="top"><div><div class="gold">ثقة · TRUST</div><div class="brand">ThiqaPay</div><div class="small">Merchant payments · BNB testnet · amounts sealed</div></div><div><button onclick="connectWallet()">Connect MetaMask</button><div id="wallet" class="small">Not connected</div></div></header>
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ThiqaPay - Pay in trust</title>
+<meta name="description" content="ThiqaPay merchant payments on BNB testnet. Amounts sealed with Zama FHE, proof public.">
+<style>
+:root{--blue:#0B4F9C;--yellow:#FFD93D;--lemon:#7AC70C;--ink:#123A5A;--muted:#5b7a94;--line:#e3eef7;--bg:#f4f8fc;--card:#fff;--radius:18px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;margin:0;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.45}
+main{max-width:520px;margin:0 auto;padding:0 14px 104px}
+@media(min-width:900px){main{max-width:640px}}
+a{color:var(--blue)}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;font-weight:700;min-height:52px;padding:13px 18px;background:var(--blue);color:#fff;transition:transform .12s ease,opacity .12s ease,background .12s ease}
+button:active{transform:scale(.98)}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--lemon);outline-offset:2px}
+button:disabled{opacity:.55;cursor:not-allowed}
+.btn-yellow{background:var(--yellow);color:var(--blue);width:100%;font-size:17px}
+.btn-soft{background:#eef6ff;color:var(--blue)}
+.btn-block{width:100%}
+.small{color:var(--muted);font-size:13.5px}
+.topbar{position:sticky;top:0;z-index:20;background:rgba(244,248,252,.94);backdrop-filter:blur(10px);margin:0 -14px;padding:12px 14px 10px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.brandwrap{display:flex;align-items:center;gap:10px;min-width:0}
+.avatar{width:44px;height:44px;border-radius:50%;background:var(--blue);color:var(--yellow);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:19px;flex:0 0 auto}
+.hello{font-size:13px;color:var(--muted);line-height:1.2}
+.brand{font-size:19px;font-weight:900;color:var(--blue);line-height:1.15}
+.trust{color:var(--lemon);font-weight:800;font-size:12px;letter-spacing:.06em}
+.connectbtn{min-height:48px;padding:10px 14px;border-radius:999px;background:var(--yellow);color:var(--blue);font-size:14px;white-space:nowrap}
+#wallet{font-size:12.5px;color:var(--muted);text-align:right;margin-top:4px;word-break:break-all}
+.hero{background:linear-gradient(135deg,#0B4F9C 0%,#0d63c2 70%,#1273d6 100%);color:#fff;border-radius:22px;padding:20px 18px 18px;margin:8px 0 14px;box-shadow:0 10px 24px rgba(11,79,156,.22);position:relative;overflow:hidden}
+.hero:after{content:"";position:absolute;right:-46px;top:-46px;width:150px;height:150px;border-radius:50%;background:rgba(255,217,61,.22)}
+.hero .labelrow{display:flex;align-items:center;gap:8px;position:relative;z-index:1}
+.hero .label{font-size:13.5px;opacity:.92;font-weight:600}
+.eye{background:rgba(255,255,255,.16);color:#fff;min-height:48px;min-width:48px;padding:8px;border-radius:50%;font-size:18px;line-height:1}
+.balance{font-size:38px;font-weight:900;letter-spacing:-.02em;margin:4px 0 2px;position:relative;z-index:1}
+.balance-note{font-size:13.5px;opacity:.92;position:relative;z-index:1;max-width:92%}
+.hero-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px;position:relative;z-index:1}
+.hero-actions button{min-height:52px}
+.hero .btn-yellow{width:auto}
+.hero .btn-ghost{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.35)}
+#balance-status{font-size:13px;margin:10px 0 0;opacity:.95;position:relative;z-index:1}
+.quick{background:var(--card);border-radius:var(--radius);padding:16px 8px 10px;display:grid;grid-template-columns:repeat(4,1fr);box-shadow:0 2px 10px rgba(18,58,90,.05);margin-bottom:14px}
+.quick button{background:none;color:var(--ink);min-height:84px;padding:6px 2px;display:flex;flex-direction:column;align-items:center;gap:7px;font-size:13.5px;font-weight:700;border-radius:14px}
+.quick .ic{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:23px;background:#fff3bf;color:var(--blue)}
+.quick button:nth-child(2) .ic{background:#eaf7d6}
+.quick button:nth-child(3) .ic{background:#e3f0ff}
+.quick button:nth-child(4) .ic{background:#fff3bf}
+.card{background:var(--card);border-radius:var(--radius);padding:18px;margin:0 0 14px;box-shadow:0 2px 10px rgba(18,58,90,.05);scroll-margin-top:84px}
+.card h2{font-size:18px;margin:0 0 6px;color:var(--ink)}
+.card h3{font-size:15px;margin:0 0 4px}
+.sectionhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 2px 10px}
+.sectionhead h2{font-size:17px;margin:0}
+.proof{border-left:5px solid var(--lemon)}
+.proof .paid{display:inline-block;background:#eaf7d6;color:#3f6d05;font-weight:800;font-size:13px;padding:4px 10px;border-radius:999px;margin:2px 0 6px}
+label{display:block;font-size:13.5px;font-weight:700;color:var(--muted);margin:12px 0 0}
+input,select{width:100%;min-height:52px;padding:13px 14px;border-radius:13px;border:1.5px solid var(--line);background:#fbfdff;color:var(--ink);margin:6px 0 2px;font-size:16px;font-family:inherit}
+input:focus,select:focus{border-color:var(--blue);outline:none;box-shadow:0 0 0 3px rgba(122,199,12,.28)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:430px){.row2{grid-template-columns:1fr}}
+.confirm{background:#fffbea;border:1px solid #f3e3a1;border-radius:14px;padding:13px 14px;margin:14px 0;font-size:14.5px}
+.confirm b{color:var(--blue)}
+#qr,#seal-qr{display:flex;justify-content:center;padding:14px 0 4px}
+#qr img,#seal-qr img{border-radius:10px}
+.qrnote{text-align:center}
+.services{padding:6px 18px}
+.svc{display:flex;align-items:center;gap:13px;width:100%;background:none;color:var(--ink);text-align:left;min-height:64px;padding:12px 0;border-radius:0;border-bottom:1px solid var(--line);font-weight:700}
+.svc:last-child{border-bottom:0}
+.svc .ic{width:44px;height:44px;border-radius:13px;background:#eef6ff;display:flex;align-items:center;justify-content:center;font-size:21px;flex:0 0 auto}
+.svc small{display:block;color:var(--muted);font-weight:500;font-size:13px}
+.svc .chev{margin-left:auto;color:var(--muted);font-size:20px}
+#history p{margin:0;padding:13px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+#history p:last-child{border-bottom:0}
+.receipt{background:#f4fbf0;border:1px solid #d8efc2;border-radius:14px;padding:13px 14px;margin-top:12px;font-size:14.5px}
+.receipt:empty{display:none}
+#out:empty,#swapout:empty,#aiout:empty,#billout:empty,#cust-out:empty{display:none}
+.rates{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.rate{background:#f4f8fc;border-radius:14px;padding:12px}
+.rate b{display:block;font-size:16px;color:var(--blue)}
+.contractlink{word-break:break-all;font-size:14px}
+.bottomnav{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#fff;border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(4,1fr);max-width:640px;margin:0 auto;box-shadow:0 -4px 18px rgba(18,58,90,.07)}
+.bottomnav button{background:none;color:var(--muted);min-height:56px;padding:5px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12.5px;font-weight:700;border-radius:14px}
+.bottomnav button .nic{font-size:21px;line-height:1}
+.bottomnav button.active{color:var(--blue)}
+.bottomnav button.active .nic{background:var(--yellow);border-radius:999px;padding:3px 14px}
+.footer{text-align:center;padding:8px 10px 4px}
+</style></head>
+<body data-build="merchant-smooth-2026-12-23">
+<main id="home">
+<header class="topbar">
+  <div class="brandwrap"><div class="avatar" aria-hidden="true">ث</div>
+    <div><div class="hello">Welcome, merchant</div><div class="brand">ThiqaPay</div><div class="trust">ثقة · TRUST · BNB TESTNET</div></div>
+  </div>
+  <div><button class="connectbtn" onclick="connectWallet()">Connect wallet</button><div id="wallet">Not connected</div></div>
+</header>
 
-<section class="hero"><div><div class="small">Merchant takings</div><div class="balance">Sealed 🔒</div><div class="small">Only you can decrypt your takings. Customers see proof, not amounts.</div></div><button onclick="go('receive')">Receive payment</button></section>
-<nav class="nav"><button onclick="go('receive')">Receive</button><button onclick="go('exchange')">Exchange</button><button onclick="go('bills')">Pay bills</button><button onclick="go('assistant')">Assistant</button><button onclick="go('history-card')">History</button></nav>
-<section class="card" id="live-sealed"><h2>Live sealed payment</h2><p>Proven on BNB testnet: Request 3, reference THQ-PCWGN7, status Paid, amount stayed sealed.</p><p class="small">Merchant creates sealed request, customer scans QR, connects own wallet, pays sealed cUSDCMock, finalize proof releases to merchant or refunds.</p><button onclick="location.href='seal.html'">Open sealed merchant and customer flow</button><p id="seal-link"></p><div id="seal-qr" style="text-align:center"></div></section>
-<div class="grid">
-<section class="card" id="receive"><h2>Merchant receive</h2><label>Amount</label><input id="amt" type="number" value="5000"><label>Currency</label><select id="cur"><option>NGN - Nigerian naira</option><option>USD - US dollar</option><option>USDT - Crypto dollar</option><option>BNB</option></select><label>For</label><select id="use"><option>Transport fare</option><option>E-book store</option><option>Market goods</option><option>Shop payment</option><option>Freelance payment</option></select><label>Merchant policy</label><select id="mode"><option>Exact only, refund if not exact</option><option>Accept partial payment</option></select><button onclick="makeRequest()">Create payment QR</button><p id="out"></p><div id="qr">▦</div></section>
-<section class="card" id="exchange"><h2>Exchange</h2><p class="small">Demo rates for hackathon prototype. Live feed in build.</p><p>1 USDT = ₦1,550</p><p>1 BNB = $650 = ₦1,007,500</p><label>You pay, NGN</label><input id="pay" type="number" value="10000"><label>You receive</label><select id="recv"><option>USDT</option><option>BNB</option><option>NGN</option><option>USD</option></select><button onclick="swap()">Calculate exchange</button><p id="swapout"></p></section>
-</div>
+<section class="hero" aria-label="Merchant balance">
+  <div class="labelrow"><span class="label">My balance · sealed takings</span>
+    <button class="eye" id="eye-btn" onclick="toggleBalance()" aria-label="Show or hide balance" title="Show or hide balance">👁</button></div>
+  <div class="balance" id="balance-value">Sealed 🔒</div>
+  <div class="balance-note">Your takings stay encrypted on chain. Only you, the merchant, can decrypt your balance. Customers see Paid or Refunded proof, never your amount.</div>
+  <div class="hero-actions">
+    <button class="btn-yellow" onclick="go('receive')">Receive payment</button>
+    <button class="btn-ghost" onclick="decryptBalance()">Decrypt my balance</button>
+  </div>
+  <p id="balance-status">Connect your merchant wallet, then decrypt to see your balance. No number is shown until you decrypt it yourself.</p>
+</section>
 
-<section class="card" id="customer" style="display:none"><h2>Customer pay</h2><p id="cust-detail"></p><label>Amount you pay, same currency as request</label><input id="cust-amt" type="number" min="0" step="any"><p class="small">Try less than the request to test merchant policy. Exact only refunds underpayment, accept partial settles it, overpayment always refunds.</p><button onclick="connectWallet()">Connect wallet</button> <button id="pay-btn" onclick="payRequest()">Pay now, amount sealed</button><p id="cust-out"></p></section>
+<nav class="quick" aria-label="Quick actions">
+  <button onclick="go('receive')"><span class="ic">▦</span>Receive</button>
+  <button onclick="go('exchange')"><span class="ic">⇄</span>Exchange</button>
+  <button onclick="go('bills')"><span class="ic">🧾</span>Pay bills</button>
+  <button onclick="go('assistant')"><span class="ic">✦</span>Assistant</button>
+</nav>
 
-<section class="card" id="assistant"><h2>Thiqa assistant</h2><p class="small">Tell Thiqa what bill to prepare. You confirm before any payment.</p><input id="aiask" placeholder="Example: Pay 5000 IKEDC electricity meter 1234567890"><button onclick="askAssistant()">Prepare bill</button><p id="aiout"></p></section>
+<section class="card proof" id="live-sealed">
+  <h2>Live sealed payment</h2>
+  <span class="paid">Paid · amount sealed</span>
+  <p style="margin:4px 0">Proven on BNB testnet: Request 3, reference <b>THQ-PCWGN7</b>, status <b>Paid</b>.</p>
+  <p class="small">Merchant creates a sealed request, customer scans the QR, connects their own wallet, pays sealed cUSDCMock, and the finalize proof releases to the merchant or refunds the customer.</p>
+  <button class="btn-block" onclick="location.href='seal.html'">Open sealed merchant and customer flow</button>
+  <p id="seal-link" class="small" style="word-break:break-all"></p>
+  <div id="seal-qr"></div>
+  <p class="small qrnote">Scan to open the sealed flow. The QR carries no amount.</p>
+</section>
 
-<section class="card" id="bills"><h2>Merchant pay bills</h2><p class="small">Pay bills from merchant takings. Demo mode, no real money until licensed bill partner is connected.</p><label>Bill type</label><select id="billtype" onchange="updateProviders()"><option>Electricity</option><option>Airtime</option><option>Data</option><option>Cable TV</option><option>School fees</option><option>Transport</option><option>Shop rent</option><option>Supplier payment</option></select><label>Provider or receiver</label><select id="billto"></select><input id="billto-other" placeholder="Type provider name" style="display:none"><label>Meter, phone or account number</label><input id="billref" placeholder="Enter number, check carefully"><label>Amount</label><input id="billamt" type="number" value="5000"><label>Currency</label><select id="billcur"><option>NGN</option><option>USDT</option><option>USD</option><option>BNB</option></select><button onclick="payBill()">Pay bill, amount sealed</button><p id="billout"></p></section>
+<section class="card" id="receive">
+  <h2>Receive payment</h2>
+  <p class="small">Set the amount and your policy, check the summary, then create the sealed request. The amount is encrypted in the sealed flow, it never sits inside the QR link.</p>
+  <label for="amt">Amount</label><input id="amt" type="number" value="5000" min="0" step="any" oninput="updateReceivePreview()">
+  <div class="row2">
+    <div><label for="cur">Currency</label><select id="cur" onchange="updateReceivePreview()"><option>NGN - Nigerian naira</option><option>USD - US dollar</option><option>USDT - Crypto dollar</option><option>BNB</option></select></div>
+    <div><label for="use">For</label><select id="use" onchange="updateReceivePreview()"><option>Transport fare</option><option>E-book store</option><option>Market goods</option><option>Shop payment</option><option>Freelance payment</option></select></div>
+  </div>
+  <label for="mode">Merchant policy, customer sees this before paying</label>
+  <select id="mode" onchange="updateReceivePreview()"><option>Exact only, refund if not exact</option><option>Accept partial payment</option></select>
+  <div class="confirm" id="out"></div>
+  <button class="btn-yellow" onclick="goSealed()">Create sealed request</button>
+  <p class="small" style="text-align:center">Next screen: connect merchant wallet, amount encrypts, MetaMask pops up after encryption. Tap once and wait.</p>
+  <div id="qr"></div>
+  <p class="small qrnote">Customer QR for the sealed flow. No amount inside it.</p>
+</section>
 
-<section class="card" id="history-card"><h2>Transaction history</h2><p class="small">Private history on this device. On chain, amounts stay sealed, only settle proof is public.</p><div id="history">No transactions yet.</div><br><button onclick="clearHistory()">Clear device history</button></section>
+<div class="sectionhead"><h2>Recent activity</h2><button class="btn-soft" style="min-height:48px;padding:8px 14px" onclick="clearHistory()">Clear</button></div>
+<section class="card" id="history-card" style="padding-top:6px;padding-bottom:6px">
+  <div id="history">No transactions yet.</div>
+  <p class="small">Private history on this device. On chain, amounts stay sealed, only the settle proof is public. Every record carries its reference.</p>
+</section>
 
-<section class="card" id="contract"><h2>Live contract</h2><p>ThiqaPay on BNB Smart Chain testnet</p><p><a style="color:#ffd93d" href="https://testnet.bscscan.com/address/0xde701da6fb8cfbca1bd9ac42f49c72050f8a6f32">0xde701da6fb8cfbca1bd9ac42f49c72050f8a6f32</a></p><p>Payment proof is verifiable on chain. Amounts and merchant takings stay encrypted. No names on chain. Testnet, no real money.</p><p class="small">Built by Moshood Sodiq Olasunkanmi · Zama Season 6 · BNB Chain Privacy Hackathon</p></section>
+<section class="card services" aria-label="Services">
+  <h2 style="padding-top:12px">Services</h2>
+  <button class="svc" onclick="presetBill('Electricity')"><span class="ic">💡</span><span>Electricity<small>IKEDC, EKEDP, AEDC and more</small></span><span class="chev">›</span></button>
+  <button class="svc" onclick="presetBill('Airtime')"><span class="ic">📱</span><span>Airtime<small>MTN, Airtel, Glo, 9mobile</small></span><span class="chev">›</span></button>
+  <button class="svc" onclick="presetBill('Data')"><span class="ic">🌐</span><span>Data<small>All networks</small></span><span class="chev">›</span></button>
+  <button class="svc" onclick="presetBill('Cable TV')"><span class="ic">📺</span><span>Cable TV<small>DSTV, GOtv, Startimes, Showmax</small></span><span class="chev">›</span></button>
+  <button class="svc" onclick="go('exchange')"><span class="ic">⇄</span><span>Exchange<small>NGN, USDT, BNB, USD demo rates</small></span><span class="chev">›</span></button>
+</section>
+
+<section class="card" id="assistant">
+  <h2>Thiqa assistant</h2>
+  <p class="small">Tell Thiqa what bill to prepare. It fills the form below, you check and confirm before any payment.</p>
+  <label for="aiask">What bill?</label>
+  <input id="aiask" placeholder="Example: Pay 5000 IKEDC electricity meter 1234567890">
+  <button class="btn-block" onclick="askAssistant()">Prepare bill</button>
+  <p id="aiout" class="receipt"></p>
+</section>
+
+<section class="card" id="bills">
+  <h2>Pay bills</h2>
+  <p class="small">Pay bills from merchant takings. Demo mode, no real money until a licensed bill partner is connected.</p>
+  <label for="billtype">Bill type</label>
+  <select id="billtype" onchange="updateProviders()"><option>Electricity</option><option>Airtime</option><option>Data</option><option>Cable TV</option><option>School fees</option><option>Transport</option><option>Shop rent</option><option>Supplier payment</option></select>
+  <label for="billto">Provider or receiver</label><select id="billto"></select>
+  <input id="billto-other" placeholder="Type provider name" style="display:none" aria-label="Type provider name">
+  <label for="billref">Meter, phone or account number</label><input id="billref" placeholder="Enter number, check carefully" inputmode="numeric">
+  <div class="row2">
+    <div><label for="billamt">Amount</label><input id="billamt" type="number" value="5000" min="0" step="any"></div>
+    <div><label for="billcur">Currency</label><select id="billcur"><option>NGN</option><option>USDT</option><option>USD</option><option>BNB</option></select></div>
+  </div>
+  <button class="btn-yellow" style="margin-top:14px" onclick="payBill()">Pay bill, amount sealed</button>
+  <p id="billout" class="receipt"></p>
+</section>
+
+<section class="card" id="exchange">
+  <h2>Exchange</h2>
+  <p class="small">Demo rates for the hackathon prototype, shown clear before you confirm. Live feed in build.</p>
+  <div class="rates"><div class="rate"><span class="small">1 USDT</span><b>₦1,550</b></div><div class="rate"><span class="small">1 BNB</span><b>$650 · ₦1,007,500</b></div></div>
+  <label for="pay">You pay, NGN</label><input id="pay" type="number" value="10000" min="0" step="any">
+  <label for="recv">You receive</label><select id="recv"><option>USDT</option><option>BNB</option><option>NGN</option><option>USD</option></select>
+  <button class="btn-block" style="margin-top:14px" onclick="swap()">Calculate exchange</button>
+  <p id="swapout" class="receipt"></p>
+</section>
+
+<section class="card" id="customer" style="display:none">
+  <h2>Customer pay</h2>
+  <p id="cust-detail"></p>
+  <label for="cust-amt">Amount you pay, same currency as request</label>
+  <input id="cust-amt" type="number" min="0" step="any">
+  <p class="small">Merchant policy is shown above before you pay. Exact only refunds underpayment, accept partial settles it, overpayment always refunds.</p>
+  <button class="btn-soft btn-block" onclick="connectWallet()">Connect wallet</button>
+  <button id="pay-btn" class="btn-yellow" style="margin-top:10px" onclick="payRequest()">Pay now, amount sealed</button>
+  <p id="cust-out" class="receipt"></p>
+</section>
+
+<section class="card" id="contract">
+  <h2>Live contract</h2>
+  <p style="margin:4px 0">ThiqaPay on BNB Smart Chain testnet</p>
+  <p class="contractlink"><a href="https://testnet.bscscan.com/address/0xde701da6fb8cfbca1bd9ac42f49c72050f8a6f32">0xde701da6fb8cfbca1bd9ac42f49c72050f8a6f32</a></p>
+  <p class="small">Payment proof is verifiable on chain. Amounts and merchant takings stay encrypted. No names on chain. Testnet, no real money.</p>
+</section>
+<p class="small footer">Built by Moshood Sodiq Olasunkanmi · Zama Season 6 · BNB Chain Privacy Hackathon</p>
 </main>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script><script src="app.js"></script><script>
-window.addEventListener('load',function(){var link=location.origin+location.pathname.replace(/index\.html$/,'')+'seal.html';document.getElementById('seal-link').innerHTML='<a href="'+link+'">'+link+'</a>';if(window.QRCode)new QRCode(document.getElementById('seal-qr'),{text:link,width:220,height:220});});
-function go(id){const el=document.getElementById(id);if(el){if(id==='customer')el.style.display='block';el.scrollIntoView({behavior:'smooth',block:'start'});}}
+
+<nav class="bottomnav" aria-label="Main">
+  <button id="nav-home" class="active" onclick="goTop()"><span class="nic">⌂</span>Home</button>
+  <button id="nav-receive" onclick="go('receive')"><span class="nic">▦</span>Receive</button>
+  <button id="nav-bills" onclick="go('bills')"><span class="nic">🧾</span>Bills</button>
+  <button id="nav-history" onclick="go('history-card')"><span class="nic">☰</span>History</button>
+</nav>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="app.js"></script>
+<script>
+function sealUrl(){return location.origin+location.pathname.replace(/index\.html$/,'')+'seal.html';}
+function setNav(id){['nav-home','nav-receive','nav-bills','nav-history'].forEach(function(n){var el=document.getElementById(n);if(el)el.classList.toggle('active',n===id);});}
+function go(id){var el=document.getElementById(id);if(!el)return;if(id==='customer')el.style.display='block';setNav(id==='receive'?'nav-receive':id==='bills'?'nav-bills':id==='history-card'?'nav-history':'nav-home');el.scrollIntoView({behavior:'smooth',block:'start'});}
+function goTop(){setNav('nav-home');window.scrollTo({top:0,behavior:'smooth'});}
+var balanceHidden=false;
+function toggleBalance(){balanceHidden=!balanceHidden;var v=document.getElementById('balance-value');v.textContent=balanceHidden?'••••••':'Sealed 🔒';document.getElementById('eye-btn').textContent=balanceHidden?'🙈':'👁';document.getElementById('balance-status').textContent=balanceHidden?'Balance hidden. Tap the eye to show the sealed balance again.':'Your balance stays sealed until you decrypt it with your merchant wallet.';}
+function decryptBalance(){var s=document.getElementById('balance-status');if(!window.ethereum){s.textContent='Open this page in the MetaMask app browser, or connect MetaMask on PC, then decrypt your balance there. No number can be shown without your wallet.';return;}s.textContent='Connect your merchant wallet first. Decryption happens with your own wallet signature, only you see the number.';connectWallet();}
+function updateReceivePreview(){var amount=parseFloat(document.getElementById('amt').value);var cur=document.getElementById('cur').value.split(' ')[0];var use=document.getElementById('use').value;var mode=document.getElementById('mode').value;var out=document.getElementById('out');if(!amount||amount<=0){out.innerHTML='Enter an amount. Your policy: <b>'+mode+'</b>.';return;}var usdt=(typeof toUsdt==='function')?toUsdt(amount,cur):amount;out.innerHTML='Customer pays <b>'+amount.toLocaleString()+' '+cur+'</b> for <b>'+use+'</b>, about <b>'+usdt.toFixed(2)+' cUSDCMock</b> at the demo rate.<br>Policy: <b>'+mode+'</b>. Overpayment always refunds. Amount seals on chain, proof stays public.';}
+function goSealed(){var amount=parseFloat(document.getElementById('amt').value);if(!amount||amount<=0){alert('Enter an amount first.');document.getElementById('amt').focus();return;}try{localStorage.setItem('thiqapay-receive-draft',JSON.stringify({currency:document.getElementById('cur').value,use:document.getElementById('use').value,mode:document.getElementById('mode').value}));}catch(e){}location.href='seal.html';}
 const providers={Electricity:['IKEDC - Ikeja Electric','EKEDP - Eko Electric','AEDC - Abuja Electric','IBEDC - Ibadan Electric','PHED - Port Harcourt Electric','EEDC - Enugu Electric','KEDCO - Kano Electric','JED - Jos Electric','BEDC - Benin Electric','YEDC - Yola Electric','KAEDCO - Kaduna Electric','Other'],Airtime:['MTN','Airtel','Glo','9mobile','Other'],Data:['MTN Data','Airtel Data','Glo Data','9mobile Data','Spectranet','Smile','Other'],'Cable TV':['DSTV','GOtv','Startimes','Showmax','Other'],'School fees':['University','Polytechnic','College','Secondary school','Primary school','Other'],Transport:['Bus','Train','Ride','Fuel','Other'],'Shop rent':['Landlord','Estate agent','Other'],'Supplier payment':['Supplier','Wholesaler','Manufacturer','Other']};
 function updateProviders(){const type=document.getElementById('billtype').value;const sel=document.getElementById('billto');sel.innerHTML=(providers[type]||['Other']).map(x=>'<option>'+x+'</option>').join('');toggleOther();}
 function toggleOther(){document.getElementById('billto-other').style.display=document.getElementById('billto').value=='Other'?'block':'none';}
 document.addEventListener('change',e=>{if(e.target.id=='billto')toggleOther();});
-window.addEventListener('load',updateProviders);
 function presetBill(type){document.getElementById('billtype').value=type;updateProviders();go('bills');}
 function swap(){let v=+document.getElementById('pay').value;let r=document.getElementById('recv').value;let res=r=='USDT'?(v/1550).toFixed(2)+' USDT':r=='BNB'?(v/1007500).toFixed(5)+' BNB':r=='USD'?'$'+(v/1550).toFixed(2):'₦'+v.toLocaleString();document.getElementById('swapout').textContent='You receive about '+res+' before fees. Rate shown clear before you confirm.';}
+window.addEventListener('load',function(){updateProviders();updateReceivePreview();var link=sealUrl();document.getElementById('seal-link').innerHTML='<a href="'+link+'">'+link+'</a>';if(window.QRCode){new QRCode(document.getElementById('seal-qr'),{text:link,width:200,height:200});new QRCode(document.getElementById('qr'),{text:link,width:200,height:200});}});
 </script></body></html>
