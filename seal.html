@@ -1,14 +1,68 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ThiqaPay - Seal it</title>
-<style>*{box-sizing:border-box}body{font-family:system-ui;margin:0;background:#fffbea;color:#123a5a}main{max-width:820px;margin:auto;padding:18px}.card{background:#fff;border:1px solid #dceeff;border-radius:20px;padding:20px;margin:14px 0}button{background:#0b4f9c;color:#fff;border:0;padding:14px 18px;border-radius:12px;font-weight:800;cursor:pointer;min-height:52px;width:100%;margin:7px 0}input,select{width:100%;padding:14px;border-radius:12px;border:1px solid #b9d9ff;margin:6px 0 12px;font-size:16px}.gold{color:#7ac70c;font-weight:800}h1{margin:6px 0}.small{opacity:.75}a{color:#0b4f9c}</style></head>
-<body><main><div class="gold">ثقة · TRUST</div><h1>Seal it</h1><p>Live sealed payment on BNB testnet. Test tokens only, no real money. Amount encrypted with Zama FHE.</p>
-<section class="card"><button onclick="sealConnect()">Connect MetaMask, BNB testnet</button><p id="wallet" class="small">Not connected</p>
-<label>Amount, cUSDCMock</label><input id="amount" type="number" value="1" step="0.000001">
-<label>Merchant policy</label><select id="mode"><option value="0">Exact only</option><option value="1">Accept partial</option></select>
-<label>Reference code, auto-generated</label><input id="reference" readonly><button onclick="newReference()">Generate new reference code</button><label>On-chain Request ID, auto-filled in step 1</label><input id="request" placeholder="Created in step 1" readonly></section>
-<section class="card"><h2>1. Merchant creates sealed request</h2><p class="small">Use merchant account first.</p><button onclick="createSealed()">Create sealed request</button></section>
-<section class="card"><h2>2. Customer gets test tokens</h2><p class="small">Switch MetaMask to second account, connect again. Merchant cannot pay self.</p><button onclick="getTestTokens()">Mint and wrap test cUSDCMock</button></section>
-<section class="card"><h2>3. Customer pays sealed</h2><button onclick="paySealed()">Pay sealed amount</button></section>
-<section class="card"><h2>4. Finalize proof</h2><p class="small">Only settle yes or no becomes public. Amount stays sealed.</p><button onclick="finalizeSealed()">Finalize payment</button></section>
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ThiqaPay - Seal it</title>
+<style>
+:root{--blue:#0B4F9C;--yellow:#FFD93D;--lemon:#7AC70C;--ink:#123A5A;--muted:#5b7a94;--line:#e3eef7;--bg:#f4f8fc}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;margin:0;background:var(--bg);color:var(--ink);line-height:1.45}
+main{max-width:520px;margin:0 auto;padding:14px 14px 40px}
+a{color:var(--blue)}
+.topbar{display:flex;align-items:center;gap:10px;padding:6px 0 12px}
+.avatar{width:44px;height:44px;border-radius:50%;background:var(--blue);color:var(--yellow);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:19px}
+.brand{font-size:19px;font-weight:900;color:var(--blue);line-height:1.15}
+.trust{color:var(--lemon);font-weight:800;font-size:12px;letter-spacing:.06em}
+.back{margin-left:auto;font-weight:700;text-decoration:none;background:#fff;border:1px solid var(--line);padding:12px 14px;border-radius:999px;min-height:48px;display:inline-flex;align-items:center}
+h1{font-size:26px;margin:8px 0 4px}
+.card{background:#fff;border-radius:18px;padding:18px;margin:0 0 14px;box-shadow:0 2px 10px rgba(18,58,90,.05)}
+.card h2{font-size:17px;margin:0 0 6px}
+.stepnum{display:inline-flex;width:28px;height:28px;border-radius:50%;background:var(--yellow);color:var(--blue);align-items:center;justify-content:center;font-weight:900;margin-right:8px;vertical-align:-6px}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;font-weight:700;min-height:52px;padding:13px 18px;background:var(--blue);color:#fff;width:100%;margin:8px 0 2px;transition:transform .12s ease}
+button:active{transform:scale(.98)}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--lemon);outline-offset:2px}
+.btn-yellow{background:var(--yellow);color:var(--blue);font-size:17px}
+.btn-soft{background:#eef6ff;color:var(--blue)}
+label{display:block;font-size:13.5px;font-weight:700;color:var(--muted);margin:12px 0 0}
+input,select{width:100%;min-height:52px;padding:13px 14px;border-radius:13px;border:1.5px solid var(--line);background:#fbfdff;color:var(--ink);margin:6px 0 2px;font-size:16px;font-family:inherit}
+input:focus,select:focus{border-color:var(--blue);outline:none;box-shadow:0 0 0 3px rgba(122,199,12,.28)}
+.small{color:var(--muted);font-size:13.5px}
+#out{font-size:14.5px}
+#out p{margin:8px 0;padding:10px 12px;background:#f4f8fc;border-radius:12px}
+.footer{text-align:center;word-break:break-all}
+</style></head>
+<body data-build="merchant-smooth-2026-12-23"><main>
+<header class="topbar"><div class="avatar" aria-hidden="true">ث</div>
+<div><div class="brand">ThiqaPay</div><div class="trust">ثقة · TRUST · BNB TESTNET</div></div>
+<a class="back" href="index.html">Home</a></header>
+<h1>Sealed payment</h1>
+<p class="small" style="font-size:15px">Live sealed payment on BNB testnet. Test tokens only, no real money. Amount encrypted with Zama FHE, proof public.</p>
+
+<section class="card">
+<button class="btn-yellow" onclick="sealConnect()">Connect MetaMask, BNB testnet</button>
+<p id="wallet" class="small">Not connected</p>
+<label for="amount">Amount, cUSDCMock</label><input id="amount" type="number" value="1" step="0.000001" min="0">
+<label for="mode">Merchant policy, customer sees this before paying</label>
+<select id="mode"><option value="0">Exact only, refund if not exact</option><option value="1">Accept partial payment</option></select>
+<label for="reference">Reference code, auto-generated</label><input id="reference" readonly>
+<button class="btn-soft" onclick="newReference()">Generate new reference code</button>
+<label for="request">On-chain Request ID, auto-filled in step 1</label><input id="request" placeholder="Created in step 1" readonly>
+</section>
+
+<section class="card"><h2><span class="stepnum">1</span>Merchant creates sealed request</h2>
+<p class="small">Use the merchant account first. Encryption takes some seconds, MetaMask pops up after encryption. Tap once and wait.</p>
+<button onclick="createSealed()">Create sealed request</button></section>
+
+<section class="card"><h2><span class="stepnum">2</span>Customer gets test tokens</h2>
+<p class="small">Switch MetaMask to the customer account, connect again, then mint and wrap. Merchant cannot pay self.</p>
+<button onclick="getTestTokens()">Mint and wrap test cUSDCMock</button></section>
+
+<section class="card"><h2><span class="stepnum">3</span>Customer pays sealed</h2>
+<p class="small">Customer confirms in their own wallet. Amount stays sealed.</p>
+<button onclick="paySealed()">Pay sealed amount</button></section>
+
+<section class="card"><h2><span class="stepnum">4</span>Finalize proof</h2>
+<p class="small">Only settle yes or no becomes public, Paid or Refunded. Amount stays sealed.</p>
+<button onclick="finalizeSealed()">Finalize payment</button></section>
+
 <section class="card"><h2>Progress</h2><div id="out"></div></section>
-<p class="small">Built by Moshood Sodiq Olasunkanmi · ThiqaPay 0xde701da6fb8cfbca1bd9ac42f49c72050f8a6f32</p>
+<p class="small footer">Built by Moshood Sodiq Olasunkanmi · ThiqaPay <a href="https://testnet.bscscan.com/address/0xde701da6fb8cfbca1bd9ac42f49c72050f8a6f32">0xde701da6fb8cfbca1bd9ac42f49c72050f8a6f32</a></p>
 </main><script src="seal.js"></script></body></html>
