@@ -133,7 +133,7 @@ test("navfix audit still passes with merchant bundle as separate IIFE script", (
 
 test("markers bumped and no em or en dashes in changed files", () => {
   assert.match(indexHtml, /exact-amount-merchant-main-customer-pay-darklog-2026-12-24/);
-  assert.match(payHtml, /exact-amount-merchant-main-customer-pay-darklog-2026-12-24/);
+  assert.match(payHtml, /exact-amount-merchant-main-customer-pay-darklog-customer-qr-scan-2026-12-24/);
   assert.match(sealHtml, /exact-amount-merchant-main-customer-pay-darklog-2026-12-24/);
   for (const src of [indexHtml, appJs, merchantSrc, payHtml, paySrc, coreSrc, sealHtml]) {
     assert.doesNotMatch(src, /[—–]/);
