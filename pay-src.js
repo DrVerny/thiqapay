@@ -12,7 +12,25 @@ import {
 import { parsePayLink } from "./pay-link.mjs";
 
 const out = document.getElementById("cust-out");
-function log(msg) { out.innerHTML += "<p>" + msg + "</p>"; }
+// Progress lives on the Pay panel, so mirror the latest message to
+// the Paste and Connect panels too. Errors are visible where the
+// customer is standing, not hidden two panels away.
+function log(msg) {
+  out.innerHTML += "<p>" + msg + "</p>";
+  const plain = String(msg).replace(/<[^>]+>/g, "");
+  for (const id of ["paste-status", "connect-status"]) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = plain;
+  }
+}
+function setBusy(id, busy, label) {
+  const btn = document.getElementById(id);
+  if (!btn) return;
+  if (!btn.dataset.label) btn.dataset.label = btn.textContent;
+  btn.disabled = Boolean(busy);
+  btn.setAttribute("aria-disabled", busy ? "true" : "false");
+  btn.textContent = busy && label ? label : btn.dataset.label;
+}
 
 const session = createWalletSession({ log, walletId: "cust-wallet", actionsId: "cust-wallet-actions", connectSelector: '.connect-wallet-btn[data-connect-scope="customer"]' });
 const state = session.state;
@@ -35,7 +53,7 @@ function amountMicro() {
 function currentRequestId() {
   const value = document.getElementById("request").value.trim();
   if (!/^\d+$/.test(value)) {
-    throw new Error("No Request ID yet. Scan the merchant QR code, or paste the merchant pay link above first.");
+    throw new Error("No Request ID yet. Paste the merchant pay link on the first panel, scan the merchant QR, or type the Request ID number here.");
   }
   return value;
 }
@@ -65,7 +83,7 @@ function showAmountToPay(amount, currency, display) {
     if (input) input.value = amount;
   } else {
     if (valueEl) valueEl.textContent = "Enter amount";
-    if (detailEl) detailEl.textContent = "No amount in this link. Enter the amount the merchant told you below.";
+    if (detailEl) detailEl.textContent = "No amount in this link. Enter the amount the merchant told you on the Connect panel.";
     if (input) input.value = "";
   }
 }
@@ -93,15 +111,16 @@ function applyPayLink(text, sourceLabel, advance) {
       (reference ? ", reference " + reference : "") +
       (parsed.amount
         ? ". Amount to pay: " + parsed.amount + " " + parsed.currency + ". Amount stays sealed on chain."
-        : ". No amount in this link, enter the amount the merchant told you below.");
+        : ". No amount in this link, enter the amount the merchant told you on the Connect panel.");
   }
   setFinalizeButton(false);
+  setBusy("pay-sealed-btn", false);
   session.resetFinalize();
   log("<b>" + sourceLabel + " loaded: Request " + escHtml(requestId) +
     (reference ? ", reference " + escHtml(reference) : "") + ".</b>" +
     (parsed.amount
       ? " Amount to pay: <b>" + escHtml(parsed.amount) + " " + escHtml(parsed.currency) + "</b>" +
-        (parsed.display ? " (" + escHtml(parsed.display) + ")" : "") + ", filled in below."
+        (parsed.display ? " (" + escHtml(parsed.display) + ")" : "") + ", filled in."
       : " No amount in this link, enter the amount the merchant told you.") +
     " Now connect your customer wallet, mint the exact amount and pay sealed.");
   window.checkPayStatus();
@@ -111,6 +130,11 @@ function applyPayLink(text, sourceLabel, advance) {
 
 window.usePastedLink = () => {
   const input = document.getElementById("paste-link");
+  if (!input.value.trim()) {
+    log("Error: paste the merchant pay link in the box at the top first, then tap Use this link.");
+    input.focus();
+    return;
+  }
   try {
     applyPayLink(input.value, "Pasted link", true);
     input.value = "";
@@ -142,27 +166,29 @@ window.stopQrScan = (quiet) => {
   if (box) box.classList.remove("open");
   const btn = document.getElementById("scan-qr-btn");
   if (btn) btn.disabled = false;
-  if (!quiet) setScanStatus("Camera stopped. You can scan again, or paste the pay link below.");
+  if (!quiet) setScanStatus("Camera stopped. You can scan again, or paste the pay link in the box at the top.");
 };
 
 window.scanMerchantQr = async () => {
   if (scanning) return;
   if (!("BarcodeDetector" in window)) {
-    setScanStatus("This browser cannot scan QR codes here. Paste the merchant pay link below instead, it works the same.");
+    setScanStatus("This browser cannot scan QR codes here. Paste the merchant pay link in the box at the top instead, it works the same.");
     log("QR scanning is not available in this browser. Paste the merchant pay link in the box above and tap Use this link.");
     const input = document.getElementById("paste-link");
+    const panel = document.getElementById("panel-scan");
+    if (panel) panel.scrollTo({ top: 0, behavior: "smooth" });
     if (input) input.focus();
     return;
   }
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    setScanStatus("No camera access in this browser. Paste the merchant pay link below instead.");
+    setScanStatus("No camera access in this browser. Paste the merchant pay link in the box at the top instead.");
     return;
   }
   let detector;
   try {
     detector = new window.BarcodeDetector({ formats: ["qr_code"] });
   } catch (e) {
-    setScanStatus("This browser cannot scan QR codes here. Paste the merchant pay link below instead, it works the same.");
+    setScanStatus("This browser cannot scan QR codes here. Paste the merchant pay link in the box at the top instead, it works the same.");
     return;
   }
   try {
@@ -173,8 +199,8 @@ window.scanMerchantQr = async () => {
   } catch (e) {
     const denied = e && (e.name === "NotAllowedError" || e.name === "SecurityError");
     setScanStatus(denied
-      ? "Camera permission was denied. Allow camera access to scan, or paste the merchant pay link below instead."
-      : "Camera could not start. Paste the merchant pay link below instead.");
+      ? "Camera permission was denied. Allow camera access to scan, or paste the merchant pay link in the box at the top instead."
+      : "Camera could not start. Paste the merchant pay link in the box at the top instead.");
     log("Error: camera " + (denied ? "permission denied" : "unavailable") + ". Paste the merchant pay link and tap Use this link.");
     return;
   }
@@ -197,7 +223,7 @@ window.scanMerchantQr = async () => {
         try {
           applyPayLink(raw, "Merchant QR", true);
           window.stopQrScan(true);
-          setScanStatus("Merchant QR scanned. Request loaded below, now connect your customer wallet.");
+          setScanStatus("Merchant QR scanned. Request loaded, now connect your customer wallet.");
           return;
         } catch (err) {
           setScanStatus("That QR code is not a ThiqaPay pay link. Point at the merchant QR code, or stop and paste the link.");
@@ -212,13 +238,16 @@ window.scanMerchantQr = async () => {
 window.addEventListener("pagehide", () => window.stopQrScan(true));
 
 window.payConnect = async () => {
+  setBusy("pay-connect-btn", true, "Connecting, check your wallet...");
   try { await session.connect(); }
   catch (e) { session.updateConnectVisibility(); log("Error: " + (e.shortMessage || e.message)); }
+  finally { setBusy("pay-connect-btn", false); session.updateConnectVisibility(); }
 };
 window.paySwitchWallet = () => session.switchWallet();
 window.payDisconnectWallet = () => session.disconnectWallet();
 
 window.getTestTokens = async () => {
+  setBusy("mint-btn", true, "Minting exact amount, check your wallet...");
   try {
     await session.ensure();
     const rid = currentRequestId();
@@ -232,9 +261,11 @@ window.getTestTokens = async () => {
     log("<b>Exact amount ready in customer wallet: " + formatMicro(micro) + " cUSDCMock.</b> Now pay sealed request.");
     if (typeof window.goPayPanel === "function") window.goPayPanel(2);
   } catch (e) { log("Error: " + (e.shortMessage || e.message)); }
+  finally { setBusy("mint-btn", false); }
 };
 
 window.paySealed = async () => {
+  setBusy("pay-sealed-btn", true, "Paying sealed, check your wallet...");
   try {
     await session.ensure();
     requestId = currentRequestId();
@@ -250,7 +281,11 @@ window.paySealed = async () => {
     setFinalizeButton(false);
     log("<b>Payment escrowed, amount sealed.</b> Now finalize with public proof, or the merchant can finalize in merchant mode in this same app.");
     await window.checkPayStatus();
-  } catch (e) { log("Error: " + (e.shortMessage || e.message)); }
+    setBusy("pay-sealed-btn", true, "Paid into escrow");
+  } catch (e) {
+    log("Error: " + (e.shortMessage || e.message));
+    setBusy("pay-sealed-btn", false);
+  }
 };
 
 window.finalizeSealed = async () => {
@@ -277,6 +312,7 @@ function showStatus(status, req) {
 // policy, currency and Paid or Refunded proof, never the amount.
 window.checkPayStatus = async () => {
   const el = document.getElementById("pay-status");
+  setBusy("check-status-btn", true, "Checking status...");
   try {
     requestId = currentRequestId();
     if (el) el.textContent = "Checking request " + requestId + " on BNB testnet...";
@@ -288,7 +324,7 @@ window.checkPayStatus = async () => {
   } catch (e) {
     if (el) el.textContent = "Could not check status yet: " + (e.shortMessage || e.message);
     return null;
-  }
+  } finally { setBusy("check-status-btn", false); }
 };
 
 const amountInput = document.getElementById("amount");
@@ -297,6 +333,26 @@ if (amountInput) {
     const valueEl = document.getElementById("amount-to-pay-value");
     const value = amountInput.value.trim();
     if (valueEl) valueEl.textContent = value ? value + " cUSDCMock" : "Enter amount";
+    const detailEl = document.getElementById("amount-to-pay-detail");
+    if (detailEl && value) detailEl.textContent = "You edited the amount. Mint and pay use this exact amount. Anyone with the merchant link can see the original amount to pay, it stays sealed on chain.";
+  });
+}
+// Request ID and reference are editable for manual typing. Editing
+// resets finalize and the pay button, so a stale Paid state from a
+// previous request can never block or confuse the new one.
+for (const id of ["request", "reference"]) {
+  const field = document.getElementById(id);
+  if (!field) continue;
+  field.addEventListener("input", () => {
+    requestId = document.getElementById("request").value.trim();
+    reference = document.getElementById("reference").value.trim();
+    session.resetFinalize();
+    setFinalizeButton(false);
+    setBusy("pay-sealed-btn", false);
+    const el = document.getElementById("pay-status");
+    if (el) el.textContent = requestId
+      ? "Request " + requestId + " typed. Tap Check request status to confirm it on chain before paying."
+      : "No Request ID yet. Paste the merchant pay link on the first panel, or type the number here.";
   });
 }
 const pasteInput = document.getElementById("paste-link");
@@ -314,11 +370,11 @@ try {
     applyPayLink(location.href, "Merchant link");
   } else {
     const el = document.getElementById("pay-status");
-    if (el) el.textContent = "No Request ID yet. Scan the merchant QR code above, or paste the merchant pay link.";
-    log("Waiting for a merchant request. Scan the merchant QR code, or paste the pay link above.");
+    if (el) el.textContent = "No Request ID yet. Paste the merchant pay link at the top, or scan the merchant QR code below.";
+    log("Waiting for a merchant request. Paste the merchant pay link at the top, or scan the merchant QR code below.");
   }
 } catch (e) {
   const el = document.getElementById("pay-status");
-  if (el) el.textContent = "No Request ID yet. Scan the merchant QR code above, or paste the merchant pay link.";
-  log("Waiting for a merchant request. Scan the merchant QR code, or paste the pay link above.");
+  if (el) el.textContent = "No Request ID yet. Paste the merchant pay link at the top, or scan the merchant QR code below.";
+  log("Waiting for a merchant request. Paste the merchant pay link at the top, or scan the merchant QR code below.");
 }
