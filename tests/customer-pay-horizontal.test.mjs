@@ -59,6 +59,6 @@ test("swipe tracking never swallows buttons or inputs, vertical scroll inside", 
   // Inline scripts compile together.
   const inline = [...payHtml.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
   assert.doesNotThrow(() => new vm.Script(inline.join("\n;\n"), { filename: "pay-inline.js" }));
-  assert.match(payHtml, /customer-qr-scan-amount-shown-horizontal-joined-one-app-2026-12-24/);
+  assert.match(payHtml, /customer-qr-scan-amount-shown-horizontal-joined-one-app-paste-first-customer-fixall-2026-12-24/);
   assert.doesNotMatch(payHtml + paySrc, /[\u2013\u2014]/);
 });
