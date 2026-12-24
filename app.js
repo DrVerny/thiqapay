@@ -29,20 +29,24 @@ function buildBillConfirmationMessage(bill, address, nonce, timestamp) {
   const amountText = Number.isFinite(amount)
     ? amount.toLocaleString("en-US", { maximumFractionDigits: 2 })
     : String((bill && bill.amount) || "");
+  const intl = !!(bill && bill.country);
   return [
     "ThiqaPay bill confirmation",
     "",
     "Bill: " + String((bill && bill.type) || ""),
-    "Provider: " + String((bill && bill.to) || ""),
+    (intl ? "Country: " + String(bill.country) : null),
+    (intl ? "Category: " + String((bill && bill.type) || "") : null),
+    (intl ? "Biller: " : "Provider: ") + String((bill && bill.to) || ""),
     "Amount: " + amountText + " " + String((bill && bill.currency) || "NGN"),
-    "Number ending: " + String((bill && bill.refLast4) || ""),
+    (intl ? "Pay with: " + String((bill && bill.asset) || "") : null),
+    (intl ? "Reference ending: " : "Number ending: ") + String((bill && bill.refLast4) || ""),
     "Address: " + address,
     "Network: BNB testnet (chain 97)",
     "Demo only, no real money moved.",
     "This signature does not move funds.",
     "Timestamp: " + timestamp,
     "Nonce: " + nonce
-  ].join("\n");
+  ].filter(function (line) { return line !== null; }).join("\n");
 }
 function utf8ToHex(text) {
   const bytes = new TextEncoder().encode(text);
@@ -386,6 +390,332 @@ async function payBill() {
 }
 
 
+
+// International bills demo. Country and biller lists are a demo
+// catalogue only, not live biller coverage. Demo only, no real money
+// moved. In the live version a licensed partner converts crypto to
+// local currency and pays the biller locally. The biller does not
+// receive crypto. Settlement time is partner dependent, not
+// guaranteed. Rates below are demo only, local currency per 1 USD.
+const INTL_BILL_COUNTRIES = [
+  { name: "Ghana", currency: "GHS", ratePerUsd: 12 },
+  { name: "Kenya", currency: "KES", ratePerUsd: 129 },
+  { name: "South Africa", currency: "ZAR", ratePerUsd: 17 },
+  { name: "Egypt", currency: "EGP", ratePerUsd: 48 },
+  { name: "Morocco", currency: "MAD", ratePerUsd: 9.2 },
+  { name: "Senegal", currency: "XOF", ratePerUsd: 580 },
+  { name: "Cameroon", currency: "XAF", ratePerUsd: 580 },
+  { name: "Uganda", currency: "UGX", ratePerUsd: 3600 },
+  { name: "Tanzania", currency: "TZS", ratePerUsd: 2500 },
+  { name: "Rwanda", currency: "RWF", ratePerUsd: 1450 },
+  { name: "Zambia", currency: "ZMW", ratePerUsd: 23 },
+  { name: "Ethiopia", currency: "ETB", ratePerUsd: 150 },
+  { name: "Angola", currency: "AOA", ratePerUsd: 920 },
+  { name: "Mozambique", currency: "MZN", ratePerUsd: 64 },
+  { name: "Botswana", currency: "BWP", ratePerUsd: 13.5 },
+  { name: "Algeria", currency: "DZD", ratePerUsd: 135 },
+  { name: "Tunisia", currency: "TND", ratePerUsd: 3.1 },
+  { name: "Nigeria", currency: "NGN", ratePerUsd: 1550 },
+  { name: "India", currency: "INR", ratePerUsd: 88 },
+  { name: "Pakistan", currency: "PKR", ratePerUsd: 280 },
+  { name: "Philippines", currency: "PHP", ratePerUsd: 58 },
+  { name: "Malaysia", currency: "MYR", ratePerUsd: 4.2 },
+  { name: "Indonesia", currency: "IDR", ratePerUsd: 16500 },
+  { name: "Bangladesh", currency: "BDT", ratePerUsd: 122 },
+  { name: "Nepal", currency: "NPR", ratePerUsd: 140 },
+  { name: "Sri Lanka", currency: "LKR", ratePerUsd: 300 },
+  { name: "Vietnam", currency: "VND", ratePerUsd: 26000 },
+  { name: "Thailand", currency: "THB", ratePerUsd: 32 },
+  { name: "Cambodia", currency: "KHR", ratePerUsd: 4000 },
+  { name: "Japan", currency: "JPY", ratePerUsd: 155 },
+  { name: "South Korea", currency: "KRW", ratePerUsd: 1400 },
+  { name: "China", currency: "CNY", ratePerUsd: 7.2 },
+  { name: "Singapore", currency: "SGD", ratePerUsd: 1.3 },
+  { name: "Kazakhstan", currency: "KZT", ratePerUsd: 500 },
+  { name: "Uzbekistan", currency: "UZS", ratePerUsd: 12000 },
+  { name: "United Arab Emirates", currency: "AED", ratePerUsd: 3.67 },
+  { name: "Saudi Arabia", currency: "SAR", ratePerUsd: 3.75 },
+  { name: "Qatar", currency: "QAR", ratePerUsd: 3.64 },
+  { name: "Kuwait", currency: "KWD", ratePerUsd: 0.31 },
+  { name: "Turkey", currency: "TRY", ratePerUsd: 42 },
+  { name: "Jordan", currency: "JOD", ratePerUsd: 0.71 },
+  { name: "Israel", currency: "ILS", ratePerUsd: 3.3 },
+  { name: "Iraq", currency: "IQD", ratePerUsd: 1310 },
+  { name: "United States", currency: "USD", ratePerUsd: 1 },
+  { name: "United Kingdom", currency: "GBP", ratePerUsd: 0.79 },
+  { name: "Spain", currency: "EUR", ratePerUsd: 0.92 },
+  { name: "Italy", currency: "EUR", ratePerUsd: 0.92 },
+  { name: "Germany", currency: "EUR", ratePerUsd: 0.92 },
+  { name: "France", currency: "EUR", ratePerUsd: 0.92 },
+  { name: "Poland", currency: "PLN", ratePerUsd: 3.9 },
+  { name: "Romania", currency: "RON", ratePerUsd: 4.7 },
+  { name: "Ukraine", currency: "UAH", ratePerUsd: 42 },
+  { name: "Canada", currency: "CAD", ratePerUsd: 1.4 },
+  { name: "Australia", currency: "AUD", ratePerUsd: 1.55 },
+  { name: "Mexico", currency: "MXN", ratePerUsd: 18 },
+  { name: "Brazil", currency: "BRL", ratePerUsd: 5.4 },
+  { name: "Colombia", currency: "COP", ratePerUsd: 3900 },
+  { name: "Peru", currency: "PEN", ratePerUsd: 3.7 },
+  { name: "Argentina", currency: "ARS", ratePerUsd: 1400 },
+  { name: "Chile", currency: "CLP", ratePerUsd: 950 },
+  { name: "Guatemala", currency: "GTQ", ratePerUsd: 7.8 },
+  { name: "Costa Rica", currency: "CRC", ratePerUsd: 500 },
+  { name: "Dominican Republic", currency: "DOP", ratePerUsd: 60 },
+  { name: "Paraguay", currency: "PYG", ratePerUsd: 7300 },
+  { name: "Uruguay", currency: "UYU", ratePerUsd: 40 }
+];
+const INTL_BILL_CATEGORIES = [
+  "Electricity", "Water", "Internet", "Mobile", "Cable TV",
+  "Education", "Insurance", "Government fees", "Credit card", "Other"
+];
+// Demo catalogue examples only. These are generic example names, not
+// a claim that any named biller is live or covered.
+const INTL_BILLERS = {
+  "Electricity": ["National electricity utility (demo example)", "City power distributor (demo example)", "Prepaid electricity provider (demo example)", "Other biller"],
+  "Water": ["City water utility (demo example)", "National water company (demo example)", "Other biller"],
+  "Internet": ["Home internet provider (demo example)", "Fibre broadband provider (demo example)", "Other biller"],
+  "Mobile": ["Mobile network operator (demo example)", "Mobile postpaid provider (demo example)", "Other biller"],
+  "Cable TV": ["Cable TV provider (demo example)", "Satellite TV provider (demo example)", "Other biller"],
+  "Education": ["University or college (demo example)", "School fees office (demo example)", "Other biller"],
+  "Insurance": ["Insurance company (demo example)", "Health insurer (demo example)", "Other biller"],
+  "Government fees": ["Government agency (demo example)", "City council fees (demo example)", "Other biller"],
+  "Credit card": ["Card issuer bank (demo example)", "Credit card provider (demo example)", "Other biller"],
+  "Other": ["Other biller"]
+};
+const INTL_BILL_ASSETS = [
+  { symbol: "USDT", demoUsdPrice: 1 },
+  { symbol: "USDC", demoUsdPrice: 1 },
+  { symbol: "BNB", demoUsdPrice: 650 },
+  { symbol: "BTC", demoUsdPrice: 97000 },
+  { symbol: "ETH", demoUsdPrice: 3400 }
+];
+const INTL_BILL_DEMO_FEE_RATE = 0.015;
+
+function intlCountryByName(name) {
+  return INTL_BILL_COUNTRIES.find(function (c) { return c.name === name; }) || null;
+}
+function intlAssetBySymbol(symbol) {
+  return INTL_BILL_ASSETS.find(function (a) { return a.symbol === symbol; }) || null;
+}
+function estimateIntlBill(amount, countryName, assetSymbol) {
+  const country = intlCountryByName(countryName);
+  const asset = intlAssetBySymbol(assetSymbol);
+  const local = Number(amount);
+  if (!country || !asset || !Number.isFinite(local) || local <= 0) return null;
+  const usd = local / country.ratePerUsd;
+  const feeUsd = usd * INTL_BILL_DEMO_FEE_RATE;
+  const totalUsd = usd + feeUsd;
+  return {
+    country: country.name,
+    currency: country.currency,
+    ratePerUsd: country.ratePerUsd,
+    amount: local,
+    usd: usd,
+    feeRate: INTL_BILL_DEMO_FEE_RATE,
+    feeUsd: feeUsd,
+    totalUsd: totalUsd,
+    asset: asset.symbol,
+    assetDemoUsdPrice: asset.demoUsdPrice,
+    crypto: usd / asset.demoUsdPrice,
+    feeCrypto: feeUsd / asset.demoUsdPrice,
+    totalCrypto: totalUsd / asset.demoUsdPrice
+  };
+}
+function formatCryptoAmount(value, assetSymbol) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return "0";
+  const digits = assetSymbol === "BTC" ? 8 : (assetSymbol === "USDT" || assetSymbol === "USDC" ? 4 : 6);
+  return n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: digits });
+}
+function validateIntlBillInput(input) {
+  const bill = input || {};
+  if (!intlCountryByName(bill.country)) return "Choose a country first.";
+  if (INTL_BILL_CATEGORIES.indexOf(bill.category) < 0) return "Choose a bill category first.";
+  if (!String(bill.biller || "").trim()) return "Choose or type the biller name first.";
+  if (!Number.isFinite(Number(bill.amount)) || Number(bill.amount) <= 0) return "Enter an amount above zero first.";
+  if (!String(bill.reference || "").trim()) return "Enter the billing reference or account number first.";
+  if (!intlAssetBySymbol(bill.asset)) return "Choose USDT, USDC, BNB, BTC or ETH to pay with.";
+  return "";
+}
+function intlEl(id) {
+  return typeof document !== "undefined" ? document.getElementById(id) : null;
+}
+function renderIntlBillers(list) {
+  const sel = intlEl("intl-biller");
+  if (!sel) return;
+  const prev = sel.value;
+  sel.innerHTML = list.map(function (x) { return "<option>" + esc(x) + "</option>"; }).join("");
+  if (list.indexOf(prev) >= 0) sel.value = prev;
+  toggleIntlOther();
+}
+function updateIntlBillers() {
+  const catEl = intlEl("intl-category");
+  const category = catEl ? catEl.value : "Electricity";
+  const search = intlEl("intl-biller-search");
+  if (search) search.value = "";
+  renderIntlBillers(INTL_BILLERS[category] || ["Other biller"]);
+  updateIntlEstimate();
+}
+function filterIntlBillers() {
+  const catEl = intlEl("intl-category");
+  const category = catEl ? catEl.value : "Electricity";
+  const list = INTL_BILLERS[category] || ["Other biller"];
+  const search = intlEl("intl-biller-search");
+  const q = search ? search.value.trim().toLowerCase() : "";
+  if (!q) { renderIntlBillers(list); return; }
+  const hits = list.filter(function (x) { return x.toLowerCase().includes(q); });
+  renderIntlBillers(hits.length ? hits.concat(hits.indexOf("Other biller") >= 0 ? [] : ["Other biller"]) : ["Other biller"]);
+  const sel = intlEl("intl-biller");
+  if (hits.length && sel) sel.value = hits[0];
+  toggleIntlOther();
+}
+function toggleIntlOther() {
+  const sel = intlEl("intl-biller");
+  const other = intlEl("intl-biller-other");
+  if (sel && other) other.style.display = sel.value === "Other biller" ? "block" : "none";
+}
+function updateIntlEstimate() {
+  const box = intlEl("intl-estimate");
+  const countryEl = intlEl("intl-country");
+  const amountEl = intlEl("intl-amount");
+  const assetEl = intlEl("intl-asset");
+  const currencyEl = intlEl("intl-currency-label");
+  const country = countryEl ? intlCountryByName(countryEl.value) : null;
+  if (currencyEl) currencyEl.textContent = country ? country.currency : "";
+  if (!box) return null;
+  const estimate = estimateIntlBill(
+    amountEl ? amountEl.value : "",
+    countryEl ? countryEl.value : "",
+    assetEl ? assetEl.value : "USDT"
+  );
+  if (!estimate) {
+    box.innerHTML = "Enter country, amount and pay with asset to see the demo conversion estimate. Demo rate only, not a live quote.";
+    return null;
+  }
+  box.innerHTML =
+    "Bill amount: <b>" + estimate.amount.toLocaleString("en-US", { maximumFractionDigits: 2 }) + " " + esc(estimate.currency) + "</b><br>" +
+    "Demo conversion estimate: about <b>" + estimate.usd.toLocaleString("en-US", { maximumFractionDigits: 2 }) + " USD</b> " +
+    "at demo rate 1 USD = " + estimate.ratePerUsd.toLocaleString("en-US") + " " + esc(estimate.currency) + " (demo rate only).<br>" +
+    "Demo fee (1.5%): <b>" + formatCryptoAmount(estimate.feeCrypto, estimate.asset) + " " + esc(estimate.asset) + "</b><br>" +
+    "Total crypto estimate: <b>" + formatCryptoAmount(estimate.totalCrypto, estimate.asset) + " " + esc(estimate.asset) + "</b> " +
+    "at demo " + esc(estimate.asset) + " price " + estimate.assetDemoUsdPrice.toLocaleString("en-US") + " USD. Demo only, not a live quote.";
+  return estimate;
+}
+function initIntlBills() {
+  const countryEl = intlEl("intl-country");
+  if (countryEl && !countryEl.dataset.ready) {
+    countryEl.innerHTML = INTL_BILL_COUNTRIES.map(function (c) {
+      return "<option value=\"" + esc(c.name) + "\">" + esc(c.name) + " (" + esc(c.currency) + ")</option>";
+    }).join("");
+    countryEl.value = "Ghana";
+    countryEl.dataset.ready = "1";
+  }
+  const catEl = intlEl("intl-category");
+  if (catEl && !catEl.dataset.ready) {
+    catEl.innerHTML = INTL_BILL_CATEGORIES.map(function (c) { return "<option>" + esc(c) + "</option>"; }).join("");
+    catEl.dataset.ready = "1";
+  }
+  const assetEl = intlEl("intl-asset");
+  if (assetEl && !assetEl.dataset.ready) {
+    assetEl.innerHTML = INTL_BILL_ASSETS.map(function (a) { return "<option>" + esc(a.symbol) + "</option>"; }).join("");
+    assetEl.dataset.ready = "1";
+  }
+  updateIntlBillers();
+}
+function setBillRegion(region) {
+  const intl = region === "international";
+  const ngPanel = intlEl("bills-nigeria");
+  const intlPanel = intlEl("bills-international");
+  const ngBtn = intlEl("bills-region-nigeria");
+  const intlBtn = intlEl("bills-region-international");
+  if (ngPanel) ngPanel.style.display = intl ? "none" : "block";
+  if (intlPanel) intlPanel.style.display = intl ? "block" : "none";
+  if (ngBtn) { ngBtn.setAttribute("aria-pressed", intl ? "false" : "true"); ngBtn.classList.toggle("active", !intl); }
+  if (intlBtn) { intlBtn.setAttribute("aria-pressed", intl ? "true" : "false"); intlBtn.classList.toggle("active", intl); }
+  if (intl) initIntlBills();
+}
+if (typeof document !== "undefined") document.addEventListener("DOMContentLoaded", initIntlBills);
+
+// Pay an international bill, demo only. Same wallet pattern as Nigeria
+// bills: sign in first if needed, then a bill confirmation signature.
+// No signature, no receipt and no history. Full reference is never
+// stored or signed, only the last 4 characters.
+let intlBillInFlight = false;
+async function payInternationalBill() {
+  if (intlBillInFlight) return;
+  const out = intlEl("intl-bill-out");
+  const btn = intlEl("pay-intl-bill-btn");
+  const country = intlEl("intl-country") ? intlEl("intl-country").value : "";
+  const category = intlEl("intl-category") ? intlEl("intl-category").value : "";
+  let biller = intlEl("intl-biller") ? intlEl("intl-biller").value.trim() : "";
+  if (biller === "Other biller") biller = intlEl("intl-biller-other") ? intlEl("intl-biller-other").value.trim() : "";
+  const reference = intlEl("intl-ref") ? intlEl("intl-ref").value.trim() : "";
+  const amount = parseFloat(intlEl("intl-amount") ? intlEl("intl-amount").value : "");
+  const asset = intlEl("intl-asset") ? intlEl("intl-asset").value : "";
+  const countryInfo = intlCountryByName(country);
+  const currency = countryInfo ? countryInfo.currency : "";
+  const problem = validateIntlBillInput({ country, category, biller, amount, reference, asset });
+  if (problem) {
+    if (out) out.textContent = "International bill not paid. " + problem + " No demo receipt was created.";
+    return;
+  }
+  if (typeof window === "undefined" || !window.ethereum) {
+    if (out) out.textContent = "International bill not paid. No wallet found. Open this page in your wallet app browser, or install MetaMask on PC, then tap Pay international bill again. No demo receipt was created.";
+    return;
+  }
+  const estimate = estimateIntlBill(amount, country, asset);
+  intlBillInFlight = true;
+  if (btn) btn.disabled = true;
+  try {
+    if (out) out.textContent = isSignedIn()
+      ? "Opening your wallet. Sign the ThiqaPay bill confirmation to continue. No receipt until you sign."
+      : "Opening your wallet. Connect, accept BNB testnet, and sign the ThiqaPay sign in message. Then sign the bill confirmation. No receipt until you sign.";
+    const signer = await ensureSignedInForBill();
+    if (!signer) {
+      if (out) out.textContent = "International bill not paid. Wallet sign in did not finish. Tap Pay international bill again and sign the ThiqaPay sign in message in your wallet. No demo receipt was created.";
+      return;
+    }
+    if (out) out.textContent = "Opening your wallet. Sign the ThiqaPay bill confirmation for this international bill. Demo only, this signature does not move funds.";
+    await confirmBillWithWallet(
+      {
+        type: category,
+        to: biller,
+        amount: amount,
+        currency: currency,
+        country: country,
+        asset: asset,
+        refLast4: reference.slice(-4)
+      },
+      signer
+    );
+    const id = "intl-bill-" + Date.now().toString(36);
+    if (out) out.innerHTML =
+      "Demo international bill receipt: <b>" + amount.toLocaleString("en-US", { maximumFractionDigits: 2 }) + " " + esc(currency) + "</b> for " +
+      esc(category) + " in " + esc(country) + " to " + esc(biller) + ", reference ending " + esc(reference.slice(-4)) +
+      ". Pay with estimate <b>" + formatCryptoAmount(estimate.totalCrypto, asset) + " " + esc(asset) + "</b> including demo fee. " +
+      "Wallet confirmed. Demo only, no real money moved. Live version: licensed partner converts crypto to local currency and pays the biller locally, " +
+      "the biller does not receive crypto. Settlement time is partner dependent, not guaranteed.";
+    saveHistory({
+      type: "International bill",
+      amount,
+      currency,
+      use: category + " in " + country + " to " + biller + " ending " + reference.slice(-4) + ", pay with " + asset + " demo",
+      mode: "International bills demo",
+      id,
+      status: "Demo paid, wallet confirmed, no real money"
+    });
+  } catch (e) {
+    if (out) {
+      out.textContent = e && e.code === 4001
+        ? "International bill not paid. You declined the wallet confirmation. Tap Pay international bill again and sign in your wallet to continue. No demo receipt was created."
+        : "International bill not paid. " + ((e && e.message) || "Wallet confirmation failed.") + " Tap Pay international bill again. No demo receipt was created.";
+    }
+  } finally {
+    intlBillInFlight = false;
+    if (btn) btn.disabled = false;
+  }
+}
+
 // Thiqa assistant. Laser Blue runs on the ThiqaPay server only, with the
 // Fortytwo key in server environment, never in this frontend. The Render
 // server below is the default on every device, a saved custom URL overrides
@@ -437,6 +767,7 @@ function assistantServerUrl() {
   return configured || DEFAULT_ASSISTANT_SERVER_URL;
 }
 function applyAssistantBill(bill, sourceLabel) {
+  if (typeof setBillRegion === "function") setBillRegion("nigeria");
   const out = document.getElementById("aiout");
   const type = bill.billType || bill.type || "Electricity";
   const amount = bill.amountNGN != null ? bill.amountNGN : bill.amount;
@@ -529,4 +860,4 @@ async function askAssistant() {
   }
 }
 
-if (typeof module !== "undefined") module.exports = { settlementOutcome, toUsdt, parseAssistantLocal, buildSignInMessage, buildBillConfirmationMessage, utf8ToHex, payBill, connectWallet, isSignedIn, DEFAULT_ASSISTANT_SERVER_URL, ASSISTANT_FETCH_TIMEOUT_MS, ASSISTANT_WAKING_MESSAGE_MS, ASSISTANT_STILL_PREPARING_MESSAGE_MS, assistantServerUrl, assistantDemoLabel };
+if (typeof module !== "undefined") module.exports = { settlementOutcome, toUsdt, parseAssistantLocal, buildSignInMessage, buildBillConfirmationMessage, utf8ToHex, payBill, connectWallet, isSignedIn, DEFAULT_ASSISTANT_SERVER_URL, ASSISTANT_FETCH_TIMEOUT_MS, ASSISTANT_WAKING_MESSAGE_MS, ASSISTANT_STILL_PREPARING_MESSAGE_MS, assistantServerUrl, assistantDemoLabel, INTL_BILL_COUNTRIES, INTL_BILL_CATEGORIES, INTL_BILLERS, INTL_BILL_ASSETS, INTL_BILL_DEMO_FEE_RATE, intlCountryByName, estimateIntlBill, formatCryptoAmount, validateIntlBillInput, setBillRegion, initIntlBills, updateIntlBillers, filterIntlBillers, updateIntlEstimate, payInternationalBill };
