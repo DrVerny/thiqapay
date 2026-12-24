@@ -49,7 +49,7 @@ test("merchant bundle encrypts, creates on contract, reuses main sign in", () =>
   assert.match(merchantSrc, /await window\.connectWallet\(\)/);
   assert.doesNotMatch(merchantSrc, /personal_sign/);
   assert.match(merchantSrc, /sdk\.encrypt\(\{ values: \[\{ value: micro, type: "euint64" \}\], contractAddress: THIQA, userAddress: account \}\)/);
-  assert.match(merchantSrc, /thiqa\.createRequest\(enc\.encryptedValues\[0\], enc\.inputProof, cur, reference, mode, 3600\)/);
+  assert.match(merchantSrc, /thiqa\.createRequest\(enc\.encryptedValues\[0\], enc\.inputProof, cur, createdReference, mode, 3600\)/);
   assert.match(merchantSrc, /thiqa\.nextRequestId\(\)/);
   assert.match(merchantSrc, /makeReference\(\)/);
   assert.match(merchantSrc, /retryPublicDecrypt\(/);
@@ -59,9 +59,11 @@ test("merchant bundle encrypts, creates on contract, reuses main sign in", () =>
 });
 
 test("customer link and QR carry Request ID, reference and amount to pay", () => {
-  assert.match(merchantSrc, /"index\.html\?mode=customer&request=" \+ encodeURIComponent\(id\) \+ "&reference=" \+ encodeURIComponent\(ref\)/);
-  assert.match(merchantSrc, /"&amount=" \+ encodeURIComponent\(sealedText\) \+ "&currency=cUSDCMock"/);
-  assert.match(merchantSrc, /"&display=" \+ encodeURIComponent\(displayText\)/);
+  assert.match(merchantSrc, /url\.searchParams\.set\("mode", "customer"\);/);
+  assert.match(merchantSrc, /url\.searchParams\.set\("request", String\(id\)\);/);
+  assert.match(merchantSrc, /url\.searchParams\.set\("reference", String\(ref\)\);/);
+  assert.match(merchantSrc, /url\.searchParams\.set\("currency", "cUSDCMock"\);/);
+  assert.match(merchantSrc, /url\.searchParams\.set\("display", displayText\);/);
   assert.match(merchantSrc, /new window\.QRCode\(qrEl, \{ text: link/);
   assert.match(merchantSrc, /Anyone with the link or QR can see the amount to pay/);
   assert.match(indexHtml, /id="customer-pay-link"/);
@@ -135,9 +137,9 @@ test("navfix audit still passes with merchant bundle as separate IIFE script", (
 });
 
 test("markers bumped and no em or en dashes in changed files", () => {
-  assert.match(indexHtml, /exact-amount-merchant-main-customer-pay-darklog-customer-qr-scan-amount-shown-horizontal-joined-one-app-paste-first-customer-fixall-2026-12-24/);
-  assert.match(payHtml, /exact-amount-merchant-main-customer-pay-darklog-customer-qr-scan-amount-shown-horizontal-joined-one-app-paste-first-customer-fixall-2026-12-24/);
-  assert.match(sealHtml, /amount-shown-horizontal-joined-one-app-paste-first-customer-fixall-2026-12-24/);
+  assert.match(indexHtml, /exact-amount-merchant-main-customer-pay-darklog-customer-qr-scan-amount-shown-horizontal-joined-one-app-paste-first-customer-fixall-link-encoding-2026-12-24/);
+  assert.match(payHtml, /exact-amount-merchant-main-customer-pay-darklog-customer-qr-scan-amount-shown-horizontal-joined-one-app-paste-first-customer-fixall-link-encoding-2026-12-24/);
+  assert.match(sealHtml, /amount-shown-horizontal-joined-one-app-paste-first-customer-fixall-link-encoding-2026-12-24/);
   for (const src of [indexHtml, appJs, merchantSrc, payHtml, paySrc, coreSrc, sealHtml]) {
     assert.doesNotMatch(src, /[—–]/);
   }
