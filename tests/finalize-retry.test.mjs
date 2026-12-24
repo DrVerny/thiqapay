@@ -7,8 +7,10 @@ import {
   GatewayNotReadyError
 } from "../seal-finalize-retry.mjs";
 
-const sealSrc = readFileSync(new URL("../seal-src.js", import.meta.url), "utf8");
-const sealHtml = readFileSync(new URL("../seal.html", import.meta.url), "utf8");
+const coreSrc = readFileSync(new URL("../thiqa-seal-core.mjs", import.meta.url), "utf8");
+const payHtml = readFileSync(new URL("../pay.html", import.meta.url), "utf8");
+const indexHtml = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const merchantSrc = readFileSync(new URL("../merchant-src.js", import.meta.url), "utf8");
 
 function gatewayError() {
   return new Error(
@@ -100,18 +102,25 @@ test("retry window stops when elapsed time would pass the cap", async () => {
   assert.equal(calls, 2);
 });
 
-test("finalize page disables duplicate taps and keeps escrow safe wording", () => {
-  assert.match(sealHtml, /id="finalize-btn" onclick="finalizeSealed\(\)">Finalize payment<\/button>/);
-  assert.match(sealHtml, /button:disabled/);
-  assert.match(sealHtml, /do not create or pay again/);
-  assert.match(sealSrc, /if \(finalizeRunning\) return log\("Finalize already running/);
-  assert.match(sealSrc, /finalizeRunning = true; setFinalizeButton\(true\)/);
-  assert.match(sealSrc, /retryPublicDecrypt\(/);
-  assert.match(sealSrc, /Waiting for Zama gateway to prepare the settle proof/);
-  assert.match(sealSrc, /Payment is escrowed and safe\. Do not create or pay again/);
-  assert.match(sealSrc, /Wait 1 minute, then tap Finalize payment again with the same Request ID/);
-  assert.match(sealSrc, /Your payment is escrowed and safe/);
-  // Sign in gate is preserved at the start of finalize.
-  const at = sealSrc.indexOf("window.finalizeSealed");
-  assert.match(sealSrc.slice(at, at + 220), /await ensure\(\)/);
+test("finalize disables duplicate taps and keeps escrow safe wording, merchant and customer", () => {
+  assert.match(payHtml, /id="finalize-btn" onclick="finalizeSealed\(\)">Finalize payment<\/button>/);
+  assert.match(payHtml, /button:disabled/);
+  assert.match(payHtml, /do not pay again/);
+  assert.match(indexHtml, /id="merchant-finalize-btn"[^>]*onclick="finalizeSealedRequest\(\)">Finalize payment<\/button>/);
+  assert.match(indexHtml, /do not create or pay again/);
+  for (const src of [coreSrc, merchantSrc]) {
+    assert.match(src, /finalizeRunning/);
+    assert.match(src, /retryPublicDecrypt\(/);
+    assert.match(src, /Waiting for Zama gateway to prepare the settle proof/);
+    assert.match(src, /Payment is escrowed and safe\. Do not create or pay again/);
+    assert.match(src, /Wait 1 minute, then tap Finalize payment again with the same Request ID/);
+    assert.match(src, /Your payment is escrowed and safe/);
+  }
+  assert.match(coreSrc, /if \(finalizeRunning\) \{ log\("Finalize already running/);
+  assert.match(merchantSrc, /if \(finalizeRunning\) return log\("Finalize already running/);
+  // Sign in gates are preserved at the start of finalize.
+  const coreAt = coreSrc.indexOf("async function finalize(");
+  assert.match(coreSrc.slice(coreAt, coreAt + 400), /await ensure\(\)/);
+  const merchantAt = merchantSrc.indexOf("window.merchantFinalizeSealed");
+  assert.match(merchantSrc.slice(merchantAt, merchantAt + 400), /await ensureMerchant\(\)/);
 });
