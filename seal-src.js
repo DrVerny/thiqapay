@@ -2,12 +2,14 @@ import { ethers } from "ethers";
 import { ZamaSDK, bscTestnet } from "@zama-fhe/sdk";
 import { createConfig } from "@zama-fhe/sdk/ethers";
 import { web } from "@zama-fhe/sdk/web";
+import { retryPublicDecrypt, isGatewayNotReadyError } from "./seal-finalize-retry.mjs";
 
 const THIQA = "0xde701da6fb8cfbca1bd9ac42f49c72050f8a6f32";
 const CTOKEN = "0xbD875FBC6048461f703691793049Da082CeF9e78";
 const UTOKEN = "0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC";
 const out = document.getElementById("out");
 let provider, signer, account, sdk, signedInAccount = null, requestId = localStorage.getItem("thiqapay-seal-request") || "";
+let finalizeRunning = false, finalizeDone = false;
 
 function makeReference(){const chars="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";const bytes=new Uint8Array(6);crypto.getRandomValues(bytes);return "THQ-"+Array.from(bytes,b=>chars[b%chars.length]).join("");}
 let reference=localStorage.getItem("thiqapay-seal-reference")||makeReference();
@@ -16,6 +18,17 @@ window.newReference=()=>{reference=makeReference();showReference();log("New refe
 function log(msg) { out.innerHTML += "<p>" + msg + "</p>"; }
 function txLink(hash) { return '<a href="https://testnet.bscscan.com/tx/' + hash + '">' + hash.slice(0, 10) + "...</a>"; }
 async function waitTx(tx, label) { log(label + " sent " + txLink(tx.hash) + " waiting..."); const r = await tx.wait(); log(label + " confirmed, block " + r.blockNumber); return r; }
+function setFinalizeButton(disabled, label) {
+  const btn = document.getElementById("finalize-btn");
+  if (!btn) return;
+  btn.disabled = Boolean(disabled);
+  btn.setAttribute("aria-disabled", disabled ? "true" : "false");
+  btn.textContent = label || (disabled ? "Finalizing, please wait..." : "Finalize payment");
+}
+function resetFinalizeButton() {
+  finalizeDone = false;
+  if (!finalizeRunning) setFinalizeButton(false);
+}
 
 const thiqaAbi = [
   "function createRequest(bytes32 encryptedAmount, bytes inputProof, string currency, string purpose, uint8 mode, uint64 ttlSeconds) returns (uint256)",
@@ -131,6 +144,7 @@ window.createSealed = async () => {
     requestId = before.toString();
     localStorage.setItem("thiqapay-seal-request", requestId);
     document.getElementById("request").value = requestId;
+    resetFinalizeButton();
     log("<b>Sealed request created. Reference " + reference + ", on-chain Request ID " + requestId + "</b>. Now switch your wallet to a second account, customer, tap Connect wallet and sign in again, then pay.");
   } catch (e) { log("Error: " + (e.shortMessage || e.message)); }
 };
@@ -166,26 +180,59 @@ window.paySealed = async () => {
     const ctoken = new ethers.Contract(CTOKEN, tokenAbi, signer);
     const tx = await ctoken.confidentialTransferAndCall(THIQA, enc.encryptedValues[0], enc.inputProof, data);
     await waitTx(tx, "Sealed payment to escrow");
+    resetFinalizeButton();
     log("<b>Payment escrowed, amount sealed.</b> Now finalize with public proof.");
   } catch (e) { log("Error: " + (e.shortMessage || e.message)); }
 };
 
 window.finalizeSealed = async () => {
-  try {
-    await ensure();
+  if (finalizeRunning) return log("Finalize already running. Please wait.");
+  finalizeRunning = true; setFinalizeButton(true);
+  try { await ensure();
     requestId = document.getElementById("request").value.trim();
+    if (!/^\d+$/.test(requestId)) throw new Error("Create a sealed request first so the Request ID is filled, then finalize that same Request ID.");
     const thiqa = new ethers.Contract(THIQA, thiqaAbi, signer);
+    const statuses = ["Open", "Escrowed", "Paid", "Refunded", "Cancelled"];
+    const before = await thiqa.getRequest(BigInt(requestId));
+    const beforeStatus = Number(before[3]);
+    if (beforeStatus === 2 || beforeStatus === 3) {
+      finalizeDone = true;
+      log("<b>Done. Request " + requestId + " status: " + statuses[beforeStatus] + "</b>. Amount stayed sealed.");
+      return;
+    }
+    if (beforeStatus !== 1) {
+      throw new Error("Request " + requestId + " status is " + (statuses[beforeStatus] || beforeStatus) + ", not Escrowed. Finalize works after the customer payment is escrowed.");
+    }
     const proof = await thiqa.paymentProof(BigInt(requestId));
     log("Asking Zama KMS for settle proof, only yes or no is revealed...");
-    const res = await sdk.decryption.decryptPublicValues([proof[0]]);
+    const res = await retryPublicDecrypt(
+      () => sdk.decryption.decryptPublicValues([proof[0]]),
+      {
+        onWait: ({ attempt, delayMs }) => {
+          const seconds = Math.round(delayMs / 1000);
+          log("Waiting for Zama gateway to prepare the settle proof, attempt " + attempt + " was not ready yet. Payment is escrowed and safe. Do not create or pay again. Checking again in " + seconds + " seconds...");
+        }
+      }
+    );
     const settle = Boolean(res.clearValues[proof[0]]);
     log("Settle to merchant: <b>" + settle + "</b>");
     const tx = await thiqa.finalizePayment(BigInt(requestId), settle, res.decryptionProof);
     await waitTx(tx, "Finalize");
     const req = await thiqa.getRequest(BigInt(requestId));
-    const statuses = ["Open", "Escrowed", "Paid", "Refunded", "Cancelled"];
-    log("<b>Done. Request " + requestId + " status: " + statuses[Number(req[3])] + "</b>. Amount stayed sealed.");
-  } catch (e) { log("Error: " + (e.shortMessage || e.message)); }
+    const finalStatus = Number(req[3]);
+    if (finalStatus === 2 || finalStatus === 3) finalizeDone = true;
+    log("<b>Done. Request " + requestId + " status: " + statuses[finalStatus] + "</b>. Amount stayed sealed.");
+  } catch (e) {
+    if (e && (e.code === "THIQA_GATEWAY_NOT_READY" || isGatewayNotReadyError(e))) {
+      log("<b>Zama gateway is still preparing the settle proof.</b> Your payment is escrowed and safe. Wait 1 minute, then tap Finalize payment again with the same Request ID " + requestId + ". Do not create or pay again.");
+    } else {
+      log("Error: " + (e.shortMessage || e.message));
+    }
+  } finally {
+    finalizeRunning = false;
+    if (finalizeDone) setFinalizeButton(true, "Finalized");
+    else setFinalizeButton(false);
+  }
 };
 
 const qs=new URLSearchParams(location.search);
