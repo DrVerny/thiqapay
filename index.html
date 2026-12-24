@@ -183,7 +183,7 @@ html[data-pin-locked="1"] #pin-lock{display:flex}
 
 .balance,#balance-value,#receive-preview,#history,.receipt,.rates,#swapout,#billout,#cust-out,#aiout{font-variant-numeric:tabular-nums}
 </style></head>
-<body data-build="merchant-smooth-schools-exchange-vault-logo-verification-pin-2fa-inter-zero-vault-scrollfix-laser-assistant-connect-signin-pay-bill-wallet-popup-default-laser-server-laser-timeout-retry-receive-decrypt-2026-12-24">
+<body data-build="merchant-smooth-schools-exchange-vault-logo-verification-pin-2fa-inter-zero-vault-scrollfix-laser-assistant-connect-signin-pay-bill-wallet-popup-default-laser-server-laser-timeout-retry-receive-decrypt-navfix-2026-12-24">
 <main id="home">
 <header class="topbar">
   <div class="brandwrap"><span class="avatarwrap"><button class="avatar" id="merchant-avatar" onclick="go('settings')" aria-label="Merchant logo, tap to change in Settings" title="Tap to change your logo">T</button><span class="verifybadge" id="verify-badge" title="Not verified yet" aria-label="Verification badge">✓</span></span>
@@ -622,22 +622,23 @@ if(typeof askAssistant==='function'){
   };
 }
 
-var DEFAULT_ASSISTANT_SERVER_URL='https://thiqapay-assistant.onrender.com';
+var assistantDefaultServerUrl='https://thiqapay-assistant.onrender.com';
+try{if(DEFAULT_ASSISTANT_SERVER_URL)assistantDefaultServerUrl=DEFAULT_ASSISTANT_SERVER_URL;}catch(e){}
 function saveAssistantServer(){
   var input=document.getElementById('assistant-server');
   var status=document.getElementById('assistant-server-status');
   var value=input.value.trim().replace(/\/$/,'');
-  var isCustom=!!value&&value!==DEFAULT_ASSISTANT_SERVER_URL;
+  var isCustom=!!value&&value!==assistantDefaultServerUrl;
   try{
     if(isCustom)localStorage.setItem('thiqapay-assistant-server',value);
     else localStorage.removeItem('thiqapay-assistant-server');
   }catch(e){}
-  if(status)status.textContent=isCustom?('Custom assistant server set on this device: '+value+'. Laser Blue key stays on that server, never here. Clear it to return to the default server.'):'Laser Blue server connected by default: '+DEFAULT_ASSISTANT_SERVER_URL+'. Key stays on that server, never here. Never paste any API key here.';
+  if(status)status.textContent=isCustom?('Custom assistant server set on this device: '+value+'. Laser Blue key stays on that server, never here. Clear it to return to the default server.'):'Laser Blue server connected by default: '+assistantDefaultServerUrl+'. Key stays on that server, never here. Never paste any API key here.';
 }
 function loadAssistantServer(){
   var input=document.getElementById('assistant-server');
   if(!input)return;
-  try{input.value=localStorage.getItem('thiqapay-assistant-server')||DEFAULT_ASSISTANT_SERVER_URL;}catch(e){input.value=DEFAULT_ASSISTANT_SERVER_URL;}
+  try{input.value=localStorage.getItem('thiqapay-assistant-server')||assistantDefaultServerUrl;}catch(e){input.value=assistantDefaultServerUrl;}
   saveAssistantServer();
 }
 loadAssistantServer();
