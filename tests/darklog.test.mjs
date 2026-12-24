@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const indexHtml = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-const payHtml = readFileSync(new URL("../pay.html", import.meta.url), "utf8");
+const payHtml = readFileSync(new URL("../index.html", import.meta.url), "utf8"); // customer pay mode, joined app
 const sealHtml = readFileSync(new URL("../seal.html", import.meta.url), "utf8");
 
 function rule(html, selector) {
@@ -51,10 +51,10 @@ test("all index log, status and receipt boxes have dark readable overrides", () 
 });
 
 test("customer pay log is readable in light and dark mode", () => {
-  const light = rule(payHtml, "#out p");
-  assert.match(light, /background:#f4f8fc/);
+  const light = rule(payHtml, "#cust-out p");
+  assert.match(light, /background:var\(--soft\)/);
   assert.match(light, /color:var\(--ink\)/);
-  const dark = rule(payHtml, 'html[data-theme="dark"] #out p');
+  const dark = rule(payHtml, 'html[data-theme="dark"] #cust-out p');
   assert.match(dark, /background:#12181f/);
   assert.match(dark, /color:#eef4fa/);
   assert.match(rule(payHtml, "#pay-status"), /color:var\(--muted\)/);
@@ -64,7 +64,7 @@ test("seal redirect is readable in both themes and markers bumped", () => {
   assert.match(sealHtml, /body\{[^}]*background:#f4f8fc;color:#123A5A/);
   assert.match(sealHtml, /html\[data-theme="dark"\] body\{background:#101418;color:#eef4fa\}/);
   for (const html of [indexHtml, payHtml, sealHtml]) {
-    assert.match(html, /merchant-main-customer-pay-darklog(-customer-qr-scan)?-2026-12-24/);
+    assert.match(html, /merchant-main-customer-pay-darklog-customer-qr-scan-amount-shown-horizontal-joined-one-app-2026-12-24/);
     assert.doesNotMatch(html, /[\u2013\u2014]/);
   }
 });
