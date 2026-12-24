@@ -40,10 +40,36 @@ On-chain conversion is not built yet, so do not claim it.
 ## Builder
 Moshood Sodiq Olasunkanmi, Lagos, Nigeria. THE LAST SIGNAL submitted Zama Season 5, December 13, 2026.
 
+## Screens, merchant main app and customer pay
+Merchant stays inside the main app, index.html. Receive panel creates the
+sealed request with amount, currency, use, merchant policy and an
+auto-generated alphanumeric reference, encrypts the amount with Zama FHE and
+calls createRequest. It then shows the Request ID, reference, customer pay
+link and QR. The link and QR carry Request ID and reference only, never an
+amount. Merchant finalize proof is also in Receive, and Decrypt my balance
+is on Home, decrypting sealed takings in the main app for that tab session
+only. Merchant sign in is the main app Connect wallet sign in, the button
+hides once signed in.
+
+Customer only gets the separate pay screen, pay.html?request=ID&reference=REF.
+There the customer connects and signs in, types the cUSDCMock amount the
+merchant told them, mints and wraps the exact amount, pays sealed, checks
+request status and can finalize proof. No merchant create or decrypt on
+that screen, and merchant cannot pay self. Old seal.html links redirect:
+customer links go to pay.html with any amount parameter removed, decrypt
+links go to index.html#home.
+
+Bundles, all esbuild IIFE: npm run build:merchant writes merchant.js from
+merchant-src.js, npm run build:pay writes pay.js from pay-src.js. Both share
+thiqa-seal-core.mjs for wallet sign in, hide Connect wallet and finalize
+retry. seal-src.js and seal.js stay in the repo for history.
+
 ## Run prototype
-Open index.html in a browser. The page is a demo front end. Wallet connect
-switches to BNB testnet chain 97. Sealed request creation, payment and
-finalize calls from the page are the next build step.
+Open index.html in a browser. Wallet connect switches to BNB testnet
+chain 97 and pops the ThiqaPay sign in message. Create a sealed request in
+Receive, open the customer pay link in a second wallet account, mint and
+wrap the exact amount, pay sealed, then finalize in Receive or on pay.html.
+Test tokens only, no real money.
 
 ## Contract
 contracts/ThiqaPay.sol - sealed payment requests, ERC-7984 escrow settlement,
@@ -63,7 +89,7 @@ chain after deploy, PaymentRequested, PaymentEscrowed, PaymentCompleted and
 PaymentRefunded events give public proof with sealed amounts. Merchant
 decrypts own takings privately.
 
-Demo settlement test: on the customer screen, change Amount you pay. Exact
+Demo settlement test: on the customer pay screen, change the amount to pay. Exact
 amount settles to merchant. A lower amount settles only under AcceptPartial
 and refunds under ExactOnly. A higher amount always refunds. Demo mode moves
 no real money.
