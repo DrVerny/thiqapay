@@ -308,5 +308,5 @@ test("default Laser Blue server on every device, custom override, clear returns 
   assert.match(app, /Laser Blue could not be reached after retrying, so the on-device demo parser prepared this\./);
   assert.match(index, /id="assistant-prepare-btn" onclick="askAssistant\(\)">Prepare bill<\/button>/);
   assert.match(app, /default-laser-server|DEFAULT_ASSISTANT_SERVER_URL/);
-  assert.match(index, /default-laser-server-laser-timeout-retry-receive-decrypt-navfix-international-bills-connected-hide-connect-exact-amount-merchant-main-customer-pay-darklog-customer-qr-scan-amount-shown-horizontal-joined-one-app-2026-12-24/);
+  assert.match(index, /default-laser-server-laser-timeout-retry-receive-decrypt-navfix-international-bills-connected-hide-connect-exact-amount-merchant-main-customer-pay-darklog-customer-qr-scan-amount-shown-horizontal-joined-one-app-paste-first-customer-fixall-2026-12-24/);
 });
