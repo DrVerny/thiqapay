@@ -14,10 +14,11 @@ const readme = read("README.md");
 
 test("merchant link and QR include display amount and original display", () => {
   assert.match(merchantSrc, /function customerPayUrl\(id, ref, sealedText, displayText\)/);
-  assert.match(merchantSrc, /"&amount=" \+ encodeURIComponent\(sealedText\) \+ "&currency=cUSDCMock"/);
-  assert.match(merchantSrc, /"&display=" \+ encodeURIComponent\(displayText\)/);
+  assert.match(merchantSrc, /url\.searchParams\.set\("amount", sealedText\);/);
+  assert.match(merchantSrc, /url\.searchParams\.set\("currency", "cUSDCMock"\);/);
+  assert.match(merchantSrc, /url\.searchParams\.set\("display", displayText\);/);
   assert.match(merchantSrc, /const displayText = amount \+ " " \+ cur;/);
-  assert.match(merchantSrc, /showCustomerLink\(requestId, reference, sealedText, displayText\)/);
+  assert.match(merchantSrc, /showCustomerLink\(requestId, createdReference, sealedText, displayText\)/);
   assert.match(merchantSrc, /new window\.QRCode\(qrEl, \{ text: link/);
   // Honest copy in merchant UI and summary.
   assert.match(merchantSrc, /Anyone with the link or QR can see the amount to pay\. The amount stays sealed on chain, public proof is only Paid or Refunded\./);
@@ -75,7 +76,7 @@ test("customer sees big Amount to pay card, prefilled exact, editable", () => {
   assert.match(paySrc, /applyPayLink\(raw, "Merchant QR", true\)/);
   assert.match(paySrc, /applyPayLink\(input\.value, "Pasted link", true\)/);
   assert.match(paySrc, /applyPayLink\(location\.href, "Merchant link"\)/);
-  assert.match(paySrc, /"&amount=" \+ encodeURIComponent\(parsed\.amount\)/);
+  assert.match(paySrc, /cleanParams\.set\("amount", parsed\.amount\);/);
   assert.doesNotMatch(paySrc + payHtml + payLinkSrc, /amount, it was ignored|carries no amount|carry no amount/);
 });
 
@@ -85,7 +86,7 @@ test("seal redirect keeps amount, README honest, markers, no long dashes", () =>
   assert.match(readme, /Anyone with the link or QR can see the\namount to pay\. The amount stays sealed on chain, public proof is only\nPaid or Refunded/);
   assert.match(readme, /big Amount to pay card under the paste box/);
   for (const html of [indexHtml, payHtml, sealHtml]) {
-    assert.match(html, /customer-qr-scan-amount-shown-horizontal-joined-one-app-paste-first-customer-fixall-2026-12-24/);
+    assert.match(html, /customer-qr-scan-amount-shown-horizontal-joined-one-app-paste-first-customer-fixall-link-encoding-2026-12-24/);
   }
   for (const src of [indexHtml, merchantSrc, payHtml, paySrc, payLinkSrc, sealHtml, readme]) {
     assert.doesNotMatch(src, /[\u2013\u2014]/);
