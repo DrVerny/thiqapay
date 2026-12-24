@@ -6,13 +6,15 @@ import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const app = require("../app.js");
 const indexHtml = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-const sealHtml = readFileSync(new URL("../seal.html", import.meta.url), "utf8");
+const payHtml = readFileSync(new URL("../pay.html", import.meta.url), "utf8");
 const appJs = readFileSync(new URL("../app.js", import.meta.url), "utf8");
-const sealSrc = readFileSync(new URL("../seal-src.js", import.meta.url), "utf8");
+const coreSrc = readFileSync(new URL("../thiqa-seal-core.mjs", import.meta.url), "utf8");
+const paySrc = readFileSync(new URL("../pay-src.js", import.meta.url), "utf8");
+const merchantSrc = readFileSync(new URL("../merchant-src.js", import.meta.url), "utf8");
 
 test("connect buttons say exactly Connect wallet", () => {
-  assert.match(sealHtml, /onclick="sealConnect\(\)">Connect wallet<\/button>/);
-  assert.doesNotMatch(sealHtml, /Connect MetaMask/);
+  assert.match(payHtml, /onclick="payConnect\(\)">Connect wallet<\/button>/);
+  assert.doesNotMatch(payHtml, /Connect MetaMask/);
   assert.doesNotMatch(indexHtml, /Connect wallet to verify/);
   const buttons = indexHtml.match(/onclick="connectWallet\(\)"[^<]*<[^>]*>([^<]+)</g) || [];
   for (const b of buttons) assert.match(b, />Connect wallet</);
@@ -31,7 +33,7 @@ test("sign in message carries address, network, safety lines, timestamp, nonce",
 });
 
 test("both connect flows pop personal_sign after chain switch", () => {
-  for (const src of [appJs, sealSrc]) {
+  for (const src of [appJs, coreSrc]) {
     assert.match(src, /eth_requestAccounts/);
     assert.match(src, /wallet_switchEthereumChain/);
     assert.match(src, /method: "personal_sign"/);
@@ -39,21 +41,30 @@ test("both connect flows pop personal_sign after chain switch", () => {
     assert.match(src, /Not signed in\./);
     assert.match(src, /Tap Connect wallet again/);
   }
-  // Seal page verifies by recovering the signer address locally.
-  assert.match(sealSrc, /ethers\.verifyMessage\(message, signature\)/);
+  // Customer pay screen verifies by recovering the signer address locally.
+  assert.match(coreSrc, /ethers\.verifyMessage\(message, signature\)/);
+  // Merchant bundle reuses the main app sign in, never a second one.
+  assert.match(merchantSrc, /window\.thiqapaySignedInAccount/);
+  assert.match(merchantSrc, /await window\.connectWallet\(\)/);
+  assert.doesNotMatch(merchantSrc, /personal_sign/);
 });
 
-test("seal actions are gated on signed in, page load never pops sign in", () => {
-  assert.match(sealSrc, /async function ensure\(\)/);
-  assert.match(sealSrc, /signedInAccount\.toLowerCase\(\) === account\.toLowerCase\(\)/);
-  for (const fn of ["createSealed", "getTestTokens", "paySealed", "finalizeSealed"]) {
-    const at = sealSrc.indexOf("window." + fn);
+test("sealed actions are gated on signed in, page load never pops sign in", () => {
+  assert.match(coreSrc, /async function ensure\(\)/);
+  assert.match(coreSrc, /state\.signedInAccount\.toLowerCase\(\) === state\.account\.toLowerCase\(\)/);
+  for (const fn of ["getTestTokens", "paySealed"]) {
+    const at = paySrc.indexOf("window." + fn);
     assert.ok(at >= 0, fn);
-    assert.match(sealSrc.slice(at, at + 200), /await ensure\(\)/);
+    assert.match(paySrc.slice(at, at + 200), /await session\.ensure\(\)/);
+  }
+  for (const fn of ["merchantCreateSealed", "merchantFinalizeSealed", "merchantDecryptTakings"]) {
+    const at = merchantSrc.indexOf("window." + fn);
+    assert.ok(at >= 0, fn);
+    assert.match(merchantSrc.slice(at, at + 900), /await ensureMerchant\(\)/, fn);
   }
   // No connect or sign call at module top level after the handlers.
-  const tail = sealSrc.slice(sealSrc.indexOf("const qs="));
-  assert.doesNotMatch(tail, /connect\(\)|personal_sign/);
+  const tail = paySrc.slice(paySrc.indexOf("const qs ="));
+  assert.doesNotMatch(tail, /session\.connect\(\)|personal_sign/);
   // Main app auto reconnect only reads accounts, it does not sign.
   const auto = indexHtml.slice(indexHtml.indexOf("eth_accounts"));
   assert.doesNotMatch(auto.slice(0, 400), /personal_sign|connectWallet/);
