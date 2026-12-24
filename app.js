@@ -387,10 +387,17 @@ async function payBill() {
 
 
 // Thiqa assistant. Laser Blue runs on the ThiqaPay server only, with the
-// Fortytwo key in server environment, never in this frontend. If no
-// assistant server is set, or it is offline, the on-device demo parser
-// prepares the form and says so. Assistant only prepares the bill,
+// Fortytwo key in server environment, never in this frontend. The Render
+// server below is the default on every device, a saved custom URL overrides
+// it, and clearing the custom URL returns to this default. Laser Blue is
+// tried first with a long wait for Render wake up and one server retry.
+// The separate on-device demo parser is named only after a real failure to
+// reach Laser Blue or use its reply. Assistant only prepares the bill,
 // merchant confirms in pay bills form before any payment.
+const DEFAULT_ASSISTANT_SERVER_URL = "https://thiqapay-assistant.onrender.com";
+const ASSISTANT_FETCH_TIMEOUT_MS = 150000;
+const ASSISTANT_WAKING_MESSAGE_MS = 4000;
+const ASSISTANT_STILL_PREPARING_MESSAGE_MS = 45000;
 function parseAssistantLocal(text) {
   const numbers = text.match(/\d{6,}/g) || [];
   const refNumber = numbers.length ? numbers[numbers.length - 1] : "";
@@ -426,7 +433,8 @@ function assistantServerUrl() {
     const saved = (localStorage.getItem("thiqapay-assistant-server") || "").trim().replace(/\/$/, "");
     if (saved) return saved;
   } catch (e) {}
-  return (typeof window !== "undefined" && window.THIQAPAY_ASSISTANT_URL) || "";
+  const configured = (typeof window !== "undefined" && window.THIQAPAY_ASSISTANT_URL || "").trim().replace(/\/$/, "");
+  return configured || DEFAULT_ASSISTANT_SERVER_URL;
 }
 function applyAssistantBill(bill, sourceLabel) {
   const out = document.getElementById("aiout");
@@ -462,41 +470,63 @@ function applyAssistantBill(bill, sourceLabel) {
     (amount ? ", amount <b>" + Number(amount).toLocaleString() + " NGN</b>" : "") +
     ". Check number carefully, then tap Pay bill. I will not pay without your confirm.";
 }
+function assistantDemoLabel(reason) {
+  if (reason === "no-server-key") {
+    return "Laser Blue server is not connected with a key, so the on-device demo parser prepared this.";
+  }
+  if (reason === "laser-unreachable") {
+    return "Laser Blue could not be reached after retrying, so the on-device demo parser prepared this.";
+  }
+  if (reason) {
+    return "Laser Blue reply could not be used, so the on-device demo parser prepared this.";
+  }
+  return "Laser Blue server could not be reached, so the on-device demo parser prepared this.";
+}
 async function askAssistant() {
   const text = document.getElementById("aiask").value.trim();
   const out = document.getElementById("aiout");
+  const button = document.getElementById("assistant-prepare-btn");
   if (!text) { out.textContent = "Tell me bill type, amount and number."; return; }
   const server = assistantServerUrl();
-  if (server) {
-    out.textContent = "Asking Laser Blue server to prepare your bill.";
-    try {
-      const controller = new AbortController();
-      const timer = setTimeout(function () { controller.abort(); }, 9000);
-      let res;
-      try {
-        res = await fetch(server + "/api/assistant/parse", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          signal: controller.signal,
-          body: JSON.stringify({ text: text })
-        });
-      } finally { clearTimeout(timer); }
-      if (!res.ok) throw new Error("server " + res.status);
-      const data = await res.json();
-      if (data && data.bill) {
-        const label = data.source === "laser-blue-server"
-          ? "Laser Blue server prepared this."
-          : "On-device demo parser prepared this. Laser Blue server key is not set yet.";
-        applyAssistantBill(data.bill, label);
-        return;
-      }
-      throw new Error("bad server reply");
-    } catch (e) {
-      applyAssistantBill(parseAssistantLocal(text), "On-device demo parser prepared this. Assistant server is offline or unreachable.");
-      return;
-    }
+  if (!server) {
+    applyAssistantBill(parseAssistantLocal(text), assistantDemoLabel(""));
+    return;
   }
-  applyAssistantBill(parseAssistantLocal(text), "On-device demo parser prepared this. Laser Blue server is not connected yet.");
+  if (button) button.disabled = true;
+  out.textContent = "Preparing with Laser Blue. Please wait.";
+  const wakingTimer = setTimeout(function () {
+    out.textContent = "Waking Laser Blue server. Free server can take a little while, please wait.";
+  }, ASSISTANT_WAKING_MESSAGE_MS);
+  const preparingTimer = setTimeout(function () {
+    out.textContent = "Laser Blue is still preparing. The server retries once if needed, please wait.";
+  }, ASSISTANT_STILL_PREPARING_MESSAGE_MS);
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(function () { controller.abort(); }, ASSISTANT_FETCH_TIMEOUT_MS);
+    let res;
+    let data;
+    try {
+      res = await fetch(server + "/api/assistant/parse", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
+        body: JSON.stringify({ text: text })
+      });
+      if (!res.ok) throw new Error("server " + res.status);
+      data = await res.json();
+    } finally { clearTimeout(timer); }
+    if (!data || !data.bill) throw new Error("bad server reply");
+    const label = data.source === "laser-blue-server"
+      ? "Laser Blue server prepared this."
+      : assistantDemoLabel(data.reason || "");
+    applyAssistantBill(data.bill, label);
+  } catch (e) {
+    applyAssistantBill(parseAssistantLocal(text), assistantDemoLabel(""));
+  } finally {
+    clearTimeout(wakingTimer);
+    clearTimeout(preparingTimer);
+    if (button) button.disabled = false;
+  }
 }
 
-if (typeof module !== "undefined") module.exports = { settlementOutcome, toUsdt, parseAssistantLocal, buildSignInMessage, buildBillConfirmationMessage, utf8ToHex, payBill, connectWallet, isSignedIn };
+if (typeof module !== "undefined") module.exports = { settlementOutcome, toUsdt, parseAssistantLocal, buildSignInMessage, buildBillConfirmationMessage, utf8ToHex, payBill, connectWallet, isSignedIn, DEFAULT_ASSISTANT_SERVER_URL, ASSISTANT_FETCH_TIMEOUT_MS, ASSISTANT_WAKING_MESSAGE_MS, ASSISTANT_STILL_PREPARING_MESSAGE_MS, assistantServerUrl, assistantDemoLabel };
