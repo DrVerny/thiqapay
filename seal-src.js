@@ -7,7 +7,7 @@ const THIQA = "0xde701da6fb8cfbca1bd9ac42f49c72050f8a6f32";
 const CTOKEN = "0xbD875FBC6048461f703691793049Da082CeF9e78";
 const UTOKEN = "0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC";
 const out = document.getElementById("out");
-let provider, signer, account, sdk, requestId = localStorage.getItem("thiqapay-seal-request") || "";
+let provider, signer, account, sdk, signedInAccount = null, requestId = localStorage.getItem("thiqapay-seal-request") || "";
 
 function makeReference(){const chars="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";const bytes=new Uint8Array(6);crypto.getRandomValues(bytes);return "THQ-"+Array.from(bytes,b=>chars[b%chars.length]).join("");}
 let reference=localStorage.getItem("thiqapay-seal-reference")||makeReference();
@@ -35,21 +35,80 @@ const erc20Abi = [
   "function balanceOf(address account) view returns (uint256)"
 ];
 
+function signInNonce() {
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
+}
+function buildSignInMessage(address) {
+  return [
+    "ThiqaPay sign in",
+    "",
+    "Address: " + address,
+    "Network: BNB testnet (chain 97)",
+    "Test tokens only, no real money.",
+    "This signature does not move funds.",
+    "Timestamp: " + new Date().toISOString(),
+    "Nonce: " + signInNonce()
+  ].join("\n");
+}
 async function connect() {
-  if (!window.ethereum) throw new Error("Install MetaMask first");
-  await window.ethereum.request({ method: "eth_requestAccounts" });
+  if (!window.ethereum) throw new Error("Install a wallet first, for example MetaMask");
+  signedInAccount = null;
+  const walletEl = document.getElementById("wallet");
+  walletEl.textContent = "Connecting wallet...";
+  const accounts = await window.ethereum.request({ method: "eth_requestAccounts" });
+  if (!accounts || !accounts[0]) throw new Error("No wallet account returned");
   try { await window.ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0x61" }] }); }
-  catch (e) { await window.ethereum.request({ method: "wallet_addEthereumChain", params: [{ chainId: "0x61", chainName: "BNB Smart Chain Testnet", rpcUrls: ["https://data-seed-prebsc-1-s1.binance.org:8545"], nativeCurrency: { name: "tBNB", symbol: "tBNB", decimals: 18 }, blockExplorerUrls: ["https://testnet.bscscan.com"] }] }); }
+  catch (e) {
+    if (e && e.code === 4001) {
+      walletEl.textContent = "Not signed in. BNB testnet switch was declined. Tap Connect wallet again.";
+      throw new Error("Not signed in. BNB testnet switch was declined. Tap Connect wallet again and accept the switch and sign in message.");
+    }
+    await window.ethereum.request({ method: "wallet_addEthereumChain", params: [{ chainId: "0x61", chainName: "BNB Smart Chain Testnet", rpcUrls: ["https://data-seed-prebsc-1-s1.binance.org:8545"], nativeCurrency: { name: "tBNB", symbol: "tBNB", decimals: 18 }, blockExplorerUrls: ["https://testnet.bscscan.com"] }] });
+  }
   provider = new ethers.BrowserProvider(window.ethereum);
   signer = await provider.getSigner();
   account = await signer.getAddress();
+  // Sign in message pops up in the wallet right after connecting.
+  // personal_sign only proves this address is yours, it moves no funds.
+  walletEl.textContent = "Wallet connected. Sign the ThiqaPay sign in message in your wallet to continue.";
+  const message = buildSignInMessage(account);
+  let signature;
+  try {
+    signature = await window.ethereum.request({
+      method: "personal_sign",
+      params: [ethers.hexlify(ethers.toUtf8Bytes(message)), account]
+    });
+  } catch (e) {
+    signedInAccount = null;
+    walletEl.textContent = "Not signed in. Tap Connect wallet again and sign the sign in message to continue.";
+    if (e && e.code === 4001) throw new Error("Not signed in. You declined the wallet sign in message. Tap Connect wallet again to sign in.");
+    throw e;
+  }
+  const recovered = ethers.verifyMessage(message, signature);
+  if (!recovered || recovered.toLowerCase() !== account.toLowerCase()) {
+    signedInAccount = null;
+    walletEl.textContent = "Not signed in. Signature did not match the connected address. Tap Connect wallet again.";
+    throw new Error("Not signed in. Sign in signature does not match the connected address.");
+  }
+  signedInAccount = account;
   const config = createConfig({ chains: [bscTestnet], relayers: { [bscTestnet.id]: web() }, ethereum: window.ethereum });
   sdk = new ZamaSDK(config);
-  document.getElementById("wallet").textContent = "Connected " + account + " on BNB testnet";
-  log("Connected <b>" + account + "</b>");
+  walletEl.textContent = "Connected " + account + " on BNB testnet. Signed in.";
+  log("Connected <b>" + account + "</b>. Signed in. Good to go.");
   return account;
 }
-async function ensure() { if (!signer) await connect(); }
+async function ensure() {
+  // Signed in gate for create, mint and wrap, pay and finalize.
+  // A tap on those buttons may pop the wallet, page load never does.
+  if (signer && account && signedInAccount && signedInAccount.toLowerCase() === account.toLowerCase()) {
+    const current = await window.ethereum.request({ method: "eth_accounts" }).catch(() => []);
+    if (current && current[0] && current[0].toLowerCase() === account.toLowerCase()) return;
+    log("Wallet account changed. Connect and sign in again with the new account.");
+  }
+  await connect();
+}
 function amountMicro() {
   const v = Number(document.getElementById("amount").value);
   if (!v || v <= 0) throw new Error("Enter amount");
@@ -62,7 +121,7 @@ window.createSealed = async () => {
   try {
     await ensure();
     const micro = amountMicro();
-    log("Encrypting amount with Zama FHE. MetaMask will pop up after encryption, please wait and tap once only...");
+    log("Encrypting amount with Zama FHE. Your wallet will pop up after encryption, please wait and tap once only...");
     const enc = await sdk.encrypt({ values: [{ value: micro, type: "euint64" }], contractAddress: THIQA, userAddress: account });
     const thiqa = new ethers.Contract(THIQA, thiqaAbi, signer);
     const before = await thiqa.nextRequestId();
@@ -72,7 +131,7 @@ window.createSealed = async () => {
     requestId = before.toString();
     localStorage.setItem("thiqapay-seal-request", requestId);
     document.getElementById("request").value = requestId;
-    log("<b>Sealed request created. Reference " + reference + ", on-chain Request ID " + requestId + "</b>. Now switch MetaMask to a second account, customer, connect again, then pay.");
+    log("<b>Sealed request created. Reference " + reference + ", on-chain Request ID " + requestId + "</b>. Now switch your wallet to a second account, customer, tap Connect wallet and sign in again, then pay.");
   } catch (e) { log("Error: " + (e.shortMessage || e.message)); }
 };
 
@@ -83,7 +142,7 @@ window.getTestTokens = async () => {
     if (rid !== "") {
       const thiqa = new ethers.Contract(THIQA, thiqaAbi, signer);
       const req = await thiqa.getRequest(BigInt(rid));
-      if (req[0].toLowerCase() === account.toLowerCase()) throw new Error("Switch MetaMask to customer account first, connect again, then mint and wrap. Merchant account cannot pay self.");
+      if (req[0].toLowerCase() === account.toLowerCase()) throw new Error("Switch your wallet to the customer account first, tap Connect wallet and sign in again, then mint and wrap. Merchant account cannot pay self.");
     }
     const micro = amountMicro() * 2n;
     const usdc = new ethers.Contract(UTOKEN, erc20Abi, signer);
@@ -101,7 +160,7 @@ window.paySealed = async () => {
     requestId = document.getElementById("request").value.trim();
     if (requestId === "") throw new Error("Enter request ID");
     const micro = amountMicro();
-    log("Encrypting customer payment amount. MetaMask will pop up after encryption, please wait...");
+    log("Encrypting customer payment amount. Your wallet will pop up after encryption, please wait...");
     const enc = await sdk.encrypt({ values: [{ value: micro, type: "euint64" }], contractAddress: CTOKEN, userAddress: account });
     const data = ethers.AbiCoder.defaultAbiCoder().encode(["uint256"], [BigInt(requestId)]);
     const ctoken = new ethers.Contract(CTOKEN, tokenAbi, signer);
