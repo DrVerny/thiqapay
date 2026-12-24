@@ -254,12 +254,20 @@ html[data-theme="dark"] .amountcard{background:#2a2410;color:#eef4fa;border-colo
 html[data-theme="dark"] .amountcard .amountlabel{color:var(--yellow)}
 html[data-theme="dark"] .amountcard .amountvalue{color:var(--yellow)}
 html[data-theme="dark"] .amountcard .small{color:#d8e2ec}
+.pastecard{border:2px solid var(--lemon);box-shadow:0 8px 22px rgba(122,199,12,.16)}
+.pastecard label{font-size:19px;color:var(--blue);margin-top:2px}
+html[data-theme="dark"] .pastecard label{color:var(--yellow)}
+.custstatus{color:var(--muted);margin:10px 2px 0;min-height:0}
+.custstatus:empty{display:none}
+html[data-theme="dark"] .custstatus{color:#a9bccb}
+#paste-link{min-height:58px;font-size:16px;touch-action:manipulation;-webkit-user-select:text;user-select:text}
+#use-link-btn{width:100%;min-height:56px;font-size:17px}
 #cust-wallet{font-size:13.5px;color:var(--muted);word-break:break-all}
 #customer-mode .card button{width:100%;margin:8px 0 2px}
 #customer-mode .wallet-actions{justify-content:center}
 #customer-mode .walletlink{width:auto}
 </style></head>
-<body data-build="merchant-smooth-schools-exchange-vault-logo-verification-pin-2fa-inter-zero-vault-scrollfix-laser-assistant-connect-signin-pay-bill-wallet-popup-default-laser-server-laser-timeout-retry-receive-decrypt-navfix-international-bills-connected-hide-connect-exact-amount-merchant-main-customer-pay-darklog-customer-qr-scan-amount-shown-horizontal-joined-one-app-2026-12-24">
+<body data-build="merchant-smooth-schools-exchange-vault-logo-verification-pin-2fa-inter-zero-vault-scrollfix-laser-assistant-connect-signin-pay-bill-wallet-popup-default-laser-server-laser-timeout-retry-receive-decrypt-navfix-international-bills-connected-hide-connect-exact-amount-merchant-main-customer-pay-darklog-customer-qr-scan-amount-shown-horizontal-joined-one-app-paste-first-customer-fixall-2026-12-24">
 <main id="home">
 <header class="topbar">
   <div class="brandwrap"><span class="avatarwrap"><button class="avatar" id="merchant-avatar" onclick="go('settings')" aria-label="Merchant logo, tap to change in Settings" title="Tap to change your logo">T</button><span class="verifybadge" id="verify-badge" title="Not verified yet" aria-label="Verification badge">✓</span></span>
@@ -275,7 +283,7 @@ html[data-theme="dark"] .amountcard .small{color:#d8e2ec}
 <h1>One ThiqaPay app</h1>
 <p class="small" style="font-size:16px">Merchant and customer pay live together here. Pick your side, the app remembers it on this device. You can switch any time with the Merchant and Customer pay toggle at the top.</p>
 <button class="rolebtn role-merchant" id="role-merchant-btn" type="button" onclick="setMode('merchant')"><b>I am a merchant</b><span>Receive sealed payments, show your QR, decrypt takings, pay bills and use the assistant.</span></button>
-<button class="rolebtn role-customer" id="role-customer-btn" type="button" onclick="setMode('customer')"><b>I am paying</b><span>Scan a merchant QR or paste the pay link, see the amount to pay, connect your wallet and pay sealed.</span></button>
+<button class="rolebtn role-customer" id="role-customer-btn" type="button" onclick="setMode('customer')"><b>I am paying</b><span>Paste the pay link or scan a merchant QR, see the amount to pay, connect your wallet and pay sealed.</span></button>
 <p class="small">BNB testnet, test tokens only, no real money. Amount to pay shows to the customer, amount stays sealed on chain, public proof is only Paid or Refunded.</p>
 </section>
 <div class="viewport merchant-only" id="viewport"><div class="track" id="track">
@@ -585,26 +593,31 @@ html[data-theme="dark"] .amountcard .small{color:#d8e2ec}
 
 <section id="customer-mode" class="customer-only" aria-label="Customer pay">
 <div class="custhead"><h1>Customer pay</h1>
-<p class="small" id="pay-heading-detail" style="font-size:15px">Pay a merchant sealed request on BNB testnet. Test tokens only, no real money. The merchant link shows the amount to pay below, amount encrypted with Zama FHE on chain, proof public.</p></div>
+<p class="small" id="pay-heading-detail" style="font-size:15px">Pay a merchant sealed request on BNB testnet. Test tokens only, no real money. Paste the merchant link first below, the amount to pay shows under it, amount encrypted with Zama FHE on chain, proof public.</p></div>
 <div class="viewport" id="cust-viewport"><div class="track" id="cust-track">
-<section class="panel" id="panel-scan" data-panel="scan" aria-label="Scan or paste merchant link">
+<section class="panel" id="panel-scan" data-panel="scan" aria-label="Paste or scan merchant link">
+<section class="card pastecard" id="paste-link-card" aria-label="Paste merchant pay link">
+<label for="paste-link">Paste merchant pay link here</label>
+<p class="small">Cannot scan? Paste the pay link the merchant sent you, then tap Use this link. You can also type the Request ID.</p>
+<input id="paste-link" type="text" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Paste merchant pay link here">
+<button class="btn-yellow" id="use-link-btn" type="button" onclick="usePastedLink()">Use this link</button>
+<p id="paste-status" class="custstatus" aria-live="polite"></p>
+</section>
+
 <section class="card amountcard" id="amount-to-pay-card" aria-label="Amount to pay">
 <div class="amountlabel">Amount to pay</div>
 <div class="amountvalue" id="amount-to-pay-value">Enter amount</div>
-<p class="small" id="amount-to-pay-detail">Scan the merchant QR or paste the pay link and the amount to pay shows here. No amount in the link, enter the amount the merchant told you below.</p>
+<p class="small" id="amount-to-pay-detail">Paste the pay link above or scan the merchant QR below and the amount to pay shows here. No amount in the link, enter the amount the merchant told you on the Connect panel.</p>
 </section>
 
-<section class="card"><h2>Scan or paste the merchant link</h2>
-<p class="small">Scan the merchant QR code with your camera, or paste the pay link the merchant sent you. The link and QR show the amount to pay at the top, anyone with the link can see it, it stays sealed on chain. Camera video stays on this phone, it is never uploaded.</p>
-<button class="btn-yellow" id="scan-qr-btn" type="button" onclick="scanMerchantQr()">Scan merchant QR</button>
+<section class="card"><h2>Or scan merchant QR</h2>
+<p class="small">Alternative: scan the merchant QR code with your camera. The link and QR show the amount to pay, anyone with the link can see it, it stays sealed on chain. Camera video stays on this phone, it is never uploaded.</p>
+<button class="btn-soft" id="scan-qr-btn" type="button" onclick="scanMerchantQr()">Scan merchant QR</button>
 <div class="scanbox" id="scan-box">
 <video id="scan-video" playsinline muted aria-label="Camera preview for scanning the merchant QR code"></video>
 <button class="btn-stop" id="scan-stop-btn" type="button" onclick="stopQrScan()">Stop camera</button>
 </div>
 <p id="scan-status" class="small" aria-live="polite"></p>
-<label for="paste-link">Paste pay link, or type the Request ID</label>
-<input id="paste-link" type="text" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Paste merchant pay link here">
-<button class="btn-soft" id="use-link-btn" type="button" onclick="usePastedLink()">Use this link</button>
 </section>
 
 <div class="stepnav"><button class="btn-yellow" type="button" onclick="goPayPanel(1)">Next, connect and mint ›</button></div>
@@ -614,24 +627,25 @@ html[data-theme="dark"] .amountcard .small{color:#d8e2ec}
 <button class="btn-yellow connect-wallet-btn" data-connect-scope="customer" id="pay-connect-btn" onclick="payConnect()">Connect wallet</button>
 <p id="cust-wallet" class="small">Not connected</p>
 <div class="wallet-actions" id="cust-wallet-actions" style="display:none"><button class="walletlink" type="button" onclick="paySwitchWallet()">Switch wallet</button><button class="walletlink" type="button" onclick="payDisconnectWallet()">Disconnect</button></div>
-<label for="reference">Reference code, from the merchant link</label><input id="reference" readonly placeholder="From merchant link">
-<label for="request">On-chain Request ID, from the merchant link</label><input id="request" readonly placeholder="From merchant link">
+<label for="reference">Reference code, from the merchant link, editable</label><input id="reference" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="From merchant link, or type it">
+<label for="request">On-chain Request ID, from the merchant link, editable</label><input id="request" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="From merchant link, or type the number">
 <label for="amount">Amount to pay, cUSDCMock, from the merchant link</label><input id="amount" type="number" step="0.000001" min="0" placeholder="Amount from merchant link, or merchant tells you">
 <p class="small">Check the merchant policy in the status below before paying. Exact only refunds underpayment, accept partial settles it, overpayment always refunds.</p>
-<button class="btn-soft" type="button" onclick="checkPayStatus()">Check request status</button>
+<button class="btn-soft" id="check-status-btn" type="button" onclick="checkPayStatus()">Check request status</button>
+<p id="connect-status" class="custstatus" aria-live="polite"></p>
 <p id="pay-status" class="small" aria-live="polite">Status not checked yet.</p>
 </section>
 
 <section class="card"><h2><span class="stepnum">1</span>Get test tokens</h2>
 <p class="small">Use your customer wallet, tap Connect wallet and sign in first, then mint and wrap the exact amount above, nothing extra. Merchant cannot pay self.</p>
-<button onclick="getTestTokens()">Mint and wrap exact amount</button></section>
+<button id="mint-btn" type="button" onclick="getTestTokens()">Mint and wrap exact amount</button></section>
 
-<div class="stepnav"><button class="btn-soft" type="button" onclick="goPayPanel(0)">‹ Scan</button><button class="btn-yellow" type="button" onclick="goPayPanel(2)">Next, pay sealed ›</button></div>
+<div class="stepnav"><button class="btn-soft" type="button" onclick="goPayPanel(0)">‹ Paste / Scan</button><button class="btn-yellow" type="button" onclick="goPayPanel(2)">Next, pay sealed ›</button></div>
 </section>
 <section class="panel" id="panel-pay" data-panel="pay" aria-label="Pay sealed and finalize proof">
 <section class="card"><h2><span class="stepnum">2</span>Pay sealed</h2>
 <p class="small">You confirm in your own wallet. Amount to pay is shown above and in the merchant link, amount stays sealed on chain, public proof is only Paid or Refunded.</p>
-<button onclick="paySealed()">Pay sealed amount</button></section>
+<button id="pay-sealed-btn" type="button" onclick="paySealed()">Pay sealed amount</button></section>
 
 <section class="card"><h2><span class="stepnum">3</span>Finalize proof</h2>
 <p class="small">Only settle yes or no becomes public, Paid or Refunded. Amount stays sealed. If the Zama gateway needs more time, this page waits and retries for several minutes. Your payment stays escrowed and safe, do not pay again. The merchant can also finalize in merchant mode in this same app.</p>
@@ -643,7 +657,7 @@ html[data-theme="dark"] .amountcard .small{color:#d8e2ec}
 </section>
 </div></div>
 <nav class="bottomnav customer-nav" id="customer-nav" aria-label="Customer pay steps">
-<button id="nav-scan" class="active" type="button" onclick="goPayPanel(0)"><span class="nic">▦</span>Scan</button>
+<button id="nav-scan" class="active" type="button" onclick="goPayPanel(0)"><span class="nic">▦</span>Paste / Scan</button>
 <button id="nav-connect" type="button" onclick="goPayPanel(1)"><span class="nic">👛</span>Connect</button>
 <button id="nav-pay" type="button" onclick="goPayPanel(2)"><span class="nic">🔒</span>Pay</button>
 </nav>
@@ -711,6 +725,7 @@ function setMode(mode){
   if(cb){cb.classList.toggle('active',mode==='customer');cb.setAttribute('aria-pressed',mode==='customer'?'true':'false');}
   var hello=document.getElementById('hello-text');
   if(hello)hello.textContent=(mode==='customer')?'Welcome, customer pay':'Welcome, merchant';
+  if(mode==='customer'&&!new URLSearchParams(location.search).get('request')&&typeof goPayPanel==='function'){goPayPanel(0);}
   try{
     var url=new URL(location.href);
     url.searchParams.set('mode',mode);
@@ -889,9 +904,10 @@ function goPayPanel(index){
     if(e.key==='ArrowRight')goPayPanel(currentPayPanel+1);
     if(e.key==='ArrowLeft')goPayPanel(currentPayPanel-1);
   });
-  var startHash=(location.hash||'').replace('#','');
-  var startIndex=payPanelNames.indexOf(startHash);
-  goPayPanel(startIndex>=0?startIndex:0);
+  // Always open customer pay on panel 0, Paste / Scan, so the
+  // paste box and amount to pay are visible first. A saved hash
+  // from an earlier visit must not hide paste on Connect or Pay.
+  goPayPanel(0);
 })();
 initMode();
 // Assistant prepares the bill, then slide sideways to the bills panel for merchant confirm.
