@@ -127,11 +127,13 @@ test("mode toggle visible in both modes, each mode hides the other", () => {
 });
 
 test("merchant QR and link open customer mode in same app, amount shown", () => {
-  assert.match(merchantSrc, /"index\.html\?mode=customer&request=" \+ encodeURIComponent\(id\)/);
-  assert.match(merchantSrc, /"&amount=" \+ encodeURIComponent\(sealedText\) \+ "&currency=cUSDCMock"/);
+  assert.match(merchantSrc, /url\.searchParams\.set\("request", String\(id\)\);/);
+  assert.match(merchantSrc, /url\.searchParams\.set\("currency", "cUSDCMock"\);/);
   assert.doesNotMatch(merchantSrc, /pay\.html\?request=/);
-  assert.match(indexHtml, /function customerPayScreenUrl\(\)\{return location\.origin\+location\.pathname\.replace\(\/index\\\.html\$\/,''\)\+'index\.html\?mode=customer';\}/);
-  assert.match(paySrc, /const clean = "index\.html\?mode=customer&request=" \+ encodeURIComponent\(requestId\)/);
+  assert.match(indexHtml, /function customerPayScreenUrl\(\)\{var u=new URL\(/);
+  assert.match(indexHtml, /u\.searchParams\.set\('mode','customer'\)/);
+  assert.match(paySrc, /const cleanParams = new URLSearchParams\(\);/);
+  assert.match(paySrc, /cleanParams\.set\("request", requestId\);/);
   assert.match(paySrc, /showAmountToPay\(parsed\.amount, parsed\.currency, parsed\.display\)/);
   assert.match(paySrc, /window\.setMode\("customer"\)/);
 });
@@ -175,7 +177,7 @@ test("dark log readable in customer mode, markers, README, no long dashes", () =
   assert.match(indexHtml, /html\[data-theme="dark"\] #cust-out p\{background:#12181f;color:#eef4fa/);
   assert.match(indexHtml, /html\[data-theme="dark"\] \.mode-toggle\{background:#12181f\}/);
   for (const html of [indexHtml, payHtml, sealHtml]) {
-    assert.match(html, /amount-shown-horizontal-joined-one-app-paste-first-customer-fixall-2026-12-24/);
+    assert.match(html, /amount-shown-horizontal-joined-one-app-paste-first-customer-fixall-link-encoding-2026-12-24/);
   }
   assert.match(readme, /one joined app, index\.html, one download/);
   assert.match(readme, /I am a merchant and\nI am paying/);
