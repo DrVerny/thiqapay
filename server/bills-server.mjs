@@ -7,6 +7,9 @@ import { pathToFileURL } from "node:url";
 
 export const LASER_MODEL = "fortytwo/laser-blue";
 export const FORTYTWO_DEFAULT_BASE = "https://api.fortytwo.network/v1";
+export const LASER_TIMEOUT_MS = 60000;
+export const LASER_MAX_ATTEMPTS = 2;
+export const LASER_RETRY_DELAY_MS = 1000;
 
 export const BILL_TYPES = [
   "Electricity", "Airtime", "Data", "Cable TV", "School fees",
@@ -188,10 +191,22 @@ export async function assistantParse(text, options) {
     return { source: "local-demo-parser", laserConfigured: false, reason: "no-server-key", bill: local, needsConfirm: true };
   }
   const model = env.FORTYTWO_MODEL || LASER_MODEL;
-  let res;
-  try {
+  const requestedTimeout = Number(options && options.laserTimeoutMs);
+  const timeoutMs = Number.isFinite(requestedTimeout) && requestedTimeout > 0
+    ? requestedTimeout : LASER_TIMEOUT_MS;
+  const requestedDelay = Number(options && options.laserRetryDelayMs);
+  const retryDelayMs = Number.isFinite(requestedDelay) && requestedDelay >= 0
+    ? requestedDelay : LASER_RETRY_DELAY_MS;
+  let res = null;
+  let data = null;
+  let attempts = 0;
+  // Laser Blue can be slow to answer. Give each try a full 60 seconds and
+  // retry once only when the request times out or cannot be reached. The
+  // demo parser below is used only after that real failure.
+  for (let attempt = 1; attempt <= LASER_MAX_ATTEMPTS; attempt += 1) {
+    attempts = attempt;
     const controller = new AbortController();
-    const timer = setTimeout(function () { controller.abort(); }, 8000);
+    const timer = setTimeout(function () { controller.abort(); }, timeoutMs);
     try {
       res = await fetchImpl(laserEndpoint(env), {
         method: "POST",
@@ -207,16 +222,41 @@ export async function assistantParse(text, options) {
           ]
         })
       });
+      if (res && res.ok) {
+        data = await res.json().catch(function (e) {
+          if (controller.signal.aborted) throw e;
+          return null;
+        });
+      }
+      break;
+    } catch (e) {
+      if (attempt >= LASER_MAX_ATTEMPTS) {
+        return {
+          source: "local-demo-parser",
+          laserConfigured: true,
+          reason: "laser-unreachable",
+          attempts,
+          bill: local,
+          needsConfirm: true
+        };
+      }
+      if (retryDelayMs > 0) {
+        await new Promise(function (resolve) { setTimeout(resolve, retryDelayMs); });
+      }
     } finally {
       clearTimeout(timer);
     }
-  } catch (e) {
-    return { source: "local-demo-parser", laserConfigured: true, reason: "laser-unreachable", bill: local, needsConfirm: true };
   }
   if (!res || !res.ok) {
-    return { source: "local-demo-parser", laserConfigured: true, reason: "laser-http-" + (res ? res.status : "error"), bill: local, needsConfirm: true };
+    return {
+      source: "local-demo-parser",
+      laserConfigured: true,
+      reason: "laser-http-" + (res ? res.status : "error"),
+      attempts,
+      bill: local,
+      needsConfirm: true
+    };
   }
-  const data = await res.json().catch(function () { return null; });
   const content = data && data.choices && data.choices[0] && data.choices[0].message
     ? data.choices[0].message.content : "";
   let parsed = null;
@@ -227,9 +267,9 @@ export async function assistantParse(text, options) {
   }
   const bill = parsed ? validateBill(parsed) : null;
   if (!bill) {
-    return { source: "local-demo-parser", laserConfigured: true, reason: "laser-invalid-json", bill: local, needsConfirm: true };
+    return { source: "local-demo-parser", laserConfigured: true, reason: "laser-invalid-json", attempts, bill: local, needsConfirm: true };
   }
-  return { source: "laser-blue-server", model, laserConfigured: true, bill, needsConfirm: true };
+  return { source: "laser-blue-server", model, laserConfigured: true, attempts, bill, needsConfirm: true };
 }
 
 async function vtpassPost(path, body, options) {
