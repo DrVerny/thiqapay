@@ -163,7 +163,7 @@ test("no wallet on pay bill gives clear message and no receipt", async () => {
 test("preserved app markers and no long dashes in changed files", () => {
   assert.match(indexHtml, /id="pay-bill-btn"[^>]*onclick="payBill\(\)">Pay bill, amount sealed<\/button>/);
   assert.match(indexHtml, /Tap Pay bill and your wallet will pop up to confirm/);
-  assert.match(indexHtml, /pay-bill-wallet-popup-default-laser-server-laser-timeout-retry-receive-decrypt-navfix-international-bills-connected-hide-connect-exact-amount-merchant-main-customer-pay-darklog-customer-qr-scan-amount-shown-horizontal-joined-one-app-paste-first-customer-fixall-2026-12-24/);
+  assert.match(indexHtml, /pay-bill-wallet-popup-default-laser-server-laser-timeout-retry-receive-decrypt-navfix-international-bills-connected-hide-connect-exact-amount-merchant-main-customer-pay-darklog-customer-qr-scan-amount-shown-horizontal-joined-one-app-paste-first-customer-fixall-link-encoding-2026-12-24/);
   assert.match(indexHtml, />Connect wallet<\/button>/);
   assert.match(indexHtml, /Assistant server URL, custom override optional/);
   assert.match(indexHtml, /thiqapay-assistant-server/);
