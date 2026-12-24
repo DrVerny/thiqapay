@@ -1,17 +1,102 @@
 // ThiqaPay frontend wiring, BNB Smart Chain testnet, chain 97
 const BNB_TESTNET = { chainId: "0x61", chainName: "BNB Smart Chain Testnet", rpcUrls: ["https://data-seed-prebsc-1-s1.binance.org:8545"], nativeCurrency: { name: "tBNB", symbol: "tBNB", decimals: 18 }, blockExplorerUrls: ["https://testnet.bscscan.com"] };
 let account = null;
+let signedInAccount = null;
+
+function signInNonce() {
+  try {
+    const bytes = new Uint8Array(16);
+    crypto.getRandomValues(bytes);
+    return Array.from(bytes, function (b) { return b.toString(16).padStart(2, "0"); }).join("");
+  } catch (e) {
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 14);
+  }
+}
+function buildSignInMessage(address, nonce, timestamp) {
+  return [
+    "ThiqaPay sign in",
+    "",
+    "Address: " + address,
+    "Network: BNB testnet (chain 97)",
+    "Test tokens only, no real money.",
+    "This signature does not move funds.",
+    "Timestamp: " + timestamp,
+    "Nonce: " + nonce
+  ].join("\n");
+}
+function utf8ToHex(text) {
+  const bytes = new TextEncoder().encode(text);
+  return "0x" + Array.from(bytes, function (b) { return b.toString(16).padStart(2, "0"); }).join("");
+}
+function setWalletStatus(text) {
+  const el = typeof document !== "undefined" && document.getElementById("wallet");
+  if (el) el.textContent = text;
+}
+async function signInWithWallet(address) {
+  const message = buildSignInMessage(address, signInNonce(), new Date().toISOString());
+  setWalletStatus("Wallet connected. Sign the ThiqaPay sign in message in your wallet to continue.");
+  const signature = await window.ethereum.request({
+    method: "personal_sign",
+    params: [utf8ToHex(message), address]
+  });
+  if (!/^0x[0-9a-fA-F]{130}$/.test(String(signature || ""))) {
+    throw new Error("Wallet returned an invalid sign in signature.");
+  }
+  // Verify locally when ethers is present on the page. The main app does
+  // not bundle ethers, so there the signature shape check above applies
+  // and the seal page does full address recovery.
+  if (typeof window !== "undefined" && window.ethers && window.ethers.verifyMessage) {
+    const recovered = window.ethers.verifyMessage(message, signature);
+    if (!recovered || recovered.toLowerCase() !== address.toLowerCase()) {
+      throw new Error("Sign in signature does not match the connected address.");
+    }
+  }
+  signedInAccount = address;
+  if (typeof window !== "undefined") window.thiqapaySignedInAccount = address;
+  return signature;
+}
 
 async function connectWallet() {
-  if (!window.ethereum) { alert("Install MetaMask to use ThiqaPay testnet demo."); return; }
-  const accounts = await window.ethereum.request({ method: "eth_requestAccounts" });
-  account = accounts[0];
-  try { await window.ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: BNB_TESTNET.chainId }] }); }
-  catch (e) {
-    if (e && e.code === 4001) { document.getElementById("wallet").textContent = "Connected, but BNB testnet switch was declined."; return; }
-    await window.ethereum.request({ method: "wallet_addEthereumChain", params: [BNB_TESTNET] });
+  if (!window.ethereum) { alert("Install MetaMask to use ThiqaPay testnet demo."); return null; }
+  signedInAccount = null;
+  if (typeof window !== "undefined") window.thiqapaySignedInAccount = null;
+  try {
+    setWalletStatus("Connecting wallet...");
+    const accounts = await window.ethereum.request({ method: "eth_requestAccounts" });
+    account = accounts[0];
+    if (!account) throw new Error("No wallet account returned.");
+    try { await window.ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: BNB_TESTNET.chainId }] }); }
+    catch (e) {
+      if (e && e.code === 4001) { setWalletStatus("Not signed in. BNB testnet switch was declined. Tap Connect wallet again and accept the switch and sign in message."); return null; }
+      await window.ethereum.request({ method: "wallet_addEthereumChain", params: [BNB_TESTNET] });
+    }
+    await signInWithWallet(account);
+    setWalletStatus("Connected: " + account.slice(0,6) + "..." + account.slice(-4) + " on BNB testnet. Signed in.");
+    return account;
+  } catch (e) {
+    signedInAccount = null;
+    if (typeof window !== "undefined") window.thiqapaySignedInAccount = null;
+    if (e && e.code === 4001) {
+      setWalletStatus("Not signed in. You declined the wallet sign in message. Tap Connect wallet again to sign in.");
+    } else {
+      setWalletStatus("Not signed in. " + ((e && e.message) || "Wallet connection failed.") + " Tap Connect wallet again.");
+    }
+    return null;
   }
-  document.getElementById("wallet").textContent = "Connected: " + account.slice(0,6) + "..." + account.slice(-4) + " on BNB testnet";
+}
+function isSignedIn() {
+  return !!(account && signedInAccount && signedInAccount.toLowerCase() === account.toLowerCase());
+}
+if (typeof window !== "undefined" && window.ethereum && window.ethereum.on) {
+  window.ethereum.on("accountsChanged", function (accounts) {
+    const next = accounts && accounts[0];
+    if (!next || !signedInAccount || next.toLowerCase() !== signedInAccount.toLowerCase()) {
+      account = next || null;
+      signedInAccount = null;
+      window.thiqapaySignedInAccount = null;
+      setWalletStatus(next ? "Wallet account changed. Tap Connect wallet to sign in with this account." : "Not connected");
+    }
+  });
 }
 
 function paymentLink(id) { return location.origin + location.pathname + "?pay=" + id; }
@@ -319,4 +404,4 @@ async function askAssistant() {
   applyAssistantBill(parseAssistantLocal(text), "On-device demo parser prepared this. Laser Blue server is not connected yet.");
 }
 
-if (typeof module !== "undefined") module.exports = { settlementOutcome, toUsdt, parseAssistantLocal };
+if (typeof module !== "undefined") module.exports = { settlementOutcome, toUsdt, parseAssistantLocal, buildSignInMessage, utf8ToHex };
