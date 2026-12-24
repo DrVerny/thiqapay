@@ -78,8 +78,8 @@ test("customer link and QR carry Request ID, reference and amount to pay", () =>
 test("customer pay mode is customer only, mint exact, pay, status, finalize", () => {
   assert.match(payHtml, /<h1>Customer pay<\/h1>/);
   assert.match(payHtml, /id="pay-connect-btn"[^>]*onclick="payConnect\(\)">Connect wallet<\/button>/);
-  assert.match(payHtml, /id="reference" readonly/);
-  assert.match(payHtml, /id="request" readonly/);
+  assert.doesNotMatch(payHtml, /id="reference"[^>]*readonly/);
+  assert.doesNotMatch(payHtml, /id="request"[^>]*readonly/);
   assert.match(payHtml, /id="amount"[^>]*placeholder="Amount from merchant link, or merchant tells you"/);
   assert.match(payHtml, /onclick="getTestTokens\(\)">Mint and wrap exact amount<\/button>/);
   assert.match(payHtml, /onclick="paySealed\(\)">Pay sealed amount<\/button>/);
@@ -135,9 +135,9 @@ test("navfix audit still passes with merchant bundle as separate IIFE script", (
 });
 
 test("markers bumped and no em or en dashes in changed files", () => {
-  assert.match(indexHtml, /exact-amount-merchant-main-customer-pay-darklog-customer-qr-scan-amount-shown-horizontal-joined-one-app-2026-12-24/);
-  assert.match(payHtml, /exact-amount-merchant-main-customer-pay-darklog-customer-qr-scan-amount-shown-horizontal-joined-one-app-2026-12-24/);
-  assert.match(sealHtml, /amount-shown-horizontal-joined-one-app-2026-12-24/);
+  assert.match(indexHtml, /exact-amount-merchant-main-customer-pay-darklog-customer-qr-scan-amount-shown-horizontal-joined-one-app-paste-first-customer-fixall-2026-12-24/);
+  assert.match(payHtml, /exact-amount-merchant-main-customer-pay-darklog-customer-qr-scan-amount-shown-horizontal-joined-one-app-paste-first-customer-fixall-2026-12-24/);
+  assert.match(sealHtml, /amount-shown-horizontal-joined-one-app-paste-first-customer-fixall-2026-12-24/);
   for (const src of [indexHtml, appJs, merchantSrc, payHtml, paySrc, coreSrc, sealHtml]) {
     assert.doesNotMatch(src, /[—–]/);
   }
