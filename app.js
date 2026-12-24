@@ -55,6 +55,44 @@ function utf8ToHex(text) {
 function setWalletStatus(text) {
   const el = typeof document !== "undefined" && document.getElementById("wallet");
   if (el) el.textContent = text;
+  updateConnectWalletVisibility();
+}
+// Once connected and signed in, the Connect wallet button goes away
+// everywhere. It only comes back when signed out, disconnected, the
+// account changes, the chain is wrong, or sign in is declined. Merely
+// detecting an account on page load never hides it.
+function updateConnectWalletVisibility() {
+  if (typeof document === "undefined" || !document.querySelectorAll) return isSignedIn();
+  const signedIn = isSignedIn();
+  document.querySelectorAll(".connect-wallet-btn").forEach(function (btn) {
+    btn.style.display = signedIn ? "none" : "";
+    btn.setAttribute("aria-hidden", signedIn ? "true" : "false");
+  });
+  const actions = document.getElementById("wallet-actions");
+  if (actions) actions.style.display = signedIn ? "flex" : "none";
+  return signedIn;
+}
+function disconnectWallet() {
+  account = null;
+  signedInAccount = null;
+  if (typeof window !== "undefined") window.thiqapaySignedInAccount = null;
+  setWalletStatus("Not connected");
+  updateConnectWalletVisibility();
+}
+async function switchWallet() {
+  disconnectWallet();
+  if (typeof window === "undefined" || !window.ethereum) return null;
+  try {
+    // Ask the wallet to show its account picker where supported.
+    await window.ethereum.request({ method: "wallet_requestPermissions", params: [{ eth_accounts: {} }] });
+  } catch (e) {
+    if (e && e.code === 4001) {
+      setWalletStatus("Not signed in. Wallet switch was declined. Tap Connect wallet to sign in.");
+      return null;
+    }
+    // Older wallets may not support the picker, connect normally below.
+  }
+  return connectWallet();
 }
 function verifyWalletSignature(message, signature, address, label) {
   if (!/^0x[0-9a-fA-F]{130}$/.test(String(signature || ""))) {
@@ -96,6 +134,7 @@ async function connectWallet() {
   if (!window.ethereum) { alert("Install MetaMask to use ThiqaPay testnet demo."); return null; }
   signedInAccount = null;
   if (typeof window !== "undefined") window.thiqapaySignedInAccount = null;
+  updateConnectWalletVisibility();
   try {
     setWalletStatus("Connecting wallet...");
     const accounts = await window.ethereum.request({ method: "eth_requestAccounts" });
@@ -139,6 +178,7 @@ async function ensureSignedInForBill() {
     account = null;
     signedInAccount = null;
     window.thiqapaySignedInAccount = null;
+    updateConnectWalletVisibility();
   }
   return connectWallet();
 }
@@ -150,7 +190,18 @@ if (typeof window !== "undefined" && window.ethereum && window.ethereum.on) {
       signedInAccount = null;
       window.thiqapaySignedInAccount = null;
       setWalletStatus(next ? "Wallet account changed. Tap Connect wallet to sign in with this account." : "Not connected");
+      updateConnectWalletVisibility();
     }
+  });
+  window.ethereum.on("chainChanged", function (chainId) {
+    if (String(chainId).toLowerCase() !== BNB_TESTNET.chainId) {
+      signedInAccount = null;
+      window.thiqapaySignedInAccount = null;
+      setWalletStatus("Wrong network. Tap Connect wallet to switch to BNB testnet and sign in.");
+    } else if (!isSignedIn()) {
+      setWalletStatus(account ? "Wallet found on BNB testnet. Tap Connect wallet to sign in." : "Not connected");
+    }
+    updateConnectWalletVisibility();
   });
 }
 
@@ -860,4 +911,4 @@ async function askAssistant() {
   }
 }
 
-if (typeof module !== "undefined") module.exports = { settlementOutcome, toUsdt, parseAssistantLocal, buildSignInMessage, buildBillConfirmationMessage, utf8ToHex, payBill, connectWallet, isSignedIn, DEFAULT_ASSISTANT_SERVER_URL, ASSISTANT_FETCH_TIMEOUT_MS, ASSISTANT_WAKING_MESSAGE_MS, ASSISTANT_STILL_PREPARING_MESSAGE_MS, assistantServerUrl, assistantDemoLabel, INTL_BILL_COUNTRIES, INTL_BILL_CATEGORIES, INTL_BILLERS, INTL_BILL_ASSETS, INTL_BILL_DEMO_FEE_RATE, intlCountryByName, estimateIntlBill, formatCryptoAmount, validateIntlBillInput, setBillRegion, initIntlBills, updateIntlBillers, filterIntlBillers, updateIntlEstimate, payInternationalBill };
+if (typeof module !== "undefined") module.exports = { settlementOutcome, toUsdt, parseAssistantLocal, buildSignInMessage, buildBillConfirmationMessage, utf8ToHex, payBill, connectWallet, isSignedIn, updateConnectWalletVisibility, disconnectWallet, switchWallet, DEFAULT_ASSISTANT_SERVER_URL, ASSISTANT_FETCH_TIMEOUT_MS, ASSISTANT_WAKING_MESSAGE_MS, ASSISTANT_STILL_PREPARING_MESSAGE_MS, assistantServerUrl, assistantDemoLabel, INTL_BILL_COUNTRIES, INTL_BILL_CATEGORIES, INTL_BILLERS, INTL_BILL_ASSETS, INTL_BILL_DEMO_FEE_RATE, intlCountryByName, estimateIntlBill, formatCryptoAmount, validateIntlBillInput, setBillRegion, initIntlBills, updateIntlBillers, filterIntlBillers, updateIntlEstimate, payInternationalBill };
