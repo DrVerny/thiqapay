@@ -5,7 +5,7 @@ import { isZeroHandle, formatTakings, friendlyDecryptError, ZERO_HANDLE } from "
 
 const indexHtml = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const sealHtml = readFileSync(new URL("../seal.html", import.meta.url), "utf8");
-const payHtml = readFileSync(new URL("../pay.html", import.meta.url), "utf8");
+const payHtml = indexHtml.slice(indexHtml.indexOf('id="customer-mode"'), indexHtml.indexOf('id="pin-lock"')); // customer pay mode only
 const merchantSrc = readFileSync(new URL("../merchant-src.js", import.meta.url), "utf8");
 const coreSrc = readFileSync(new URL("../thiqa-seal-core.mjs", import.meta.url), "utf8");
 
@@ -15,7 +15,7 @@ test("Receive payment button has id and slides to receive panel", () => {
 });
 
 test("swipe tracking never starts from buttons or links and suppressClick resets", () => {
-  assert.match(indexHtml, /suppressClick=false;\s*\n\s*if\(e\.target\.closest\('button,a,\[role="button"\],input,select,textarea,label'\)\)return;/);
+  assert.match(indexHtml, /suppressClick=false;\s*if\(document\.documentElement\.dataset\.mode!=='merchant'\)return;\s*\n\s*if\(e\.target\.closest\('button,a,\[role="button"\],input,select,textarea,label'\)\)return;/);
 });
 
 test("Decrypt my balance decrypts inside the main app, no seal trip", () => {
@@ -32,10 +32,10 @@ test("decrypted balance is session only, never localStorage", () => {
   assert.match(indexHtml, /id="balance-value">0\.00</);
 });
 
-test("no decrypt section on customer pay screen, seal.html redirects decrypt to Home", () => {
+test("no decrypt section in customer pay mode, seal.html redirects decrypt to merchant Home", () => {
   assert.doesNotMatch(payHtml, /decrypt-card|Decrypt my balance|decryptTakings/);
   assert.match(payHtml, /onclick="payConnect\(\)">Connect wallet<\/button>/);
-  assert.match(sealHtml, /qs\.get\("decrypt"\) === "1"[\s\S]*?location\.replace\("index\.html#home"\)/);
+  assert.match(sealHtml, /qs\.get\("decrypt"\) === "1"[\s\S]*?location\.replace\("index\.html\?mode=merchant#home"\)/);
 });
 
 test("decrypt uses myTakings handle and Zama SDK decryptValues in merchant bundle", () => {
