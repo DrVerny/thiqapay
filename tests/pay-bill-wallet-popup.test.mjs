@@ -163,15 +163,15 @@ test("no wallet on pay bill gives clear message and no receipt", async () => {
 test("preserved app markers and no long dashes in changed files", () => {
   assert.match(indexHtml, /id="pay-bill-btn"[^>]*onclick="payBill\(\)">Pay bill, amount sealed<\/button>/);
   assert.match(indexHtml, /Tap Pay bill and your wallet will pop up to confirm/);
-  assert.match(indexHtml, /pay-bill-wallet-popup-2026-12-24/);
+  assert.match(indexHtml, /pay-bill-wallet-popup-default-laser-server-laser-timeout-retry-2026-12-24/);
   assert.match(indexHtml, />Connect wallet<\/button>/);
-  assert.match(indexHtml, /Assistant server URL, optional/);
+  assert.match(indexHtml, /Assistant server URL, custom override optional/);
   assert.match(indexHtml, /thiqapay-assistant-server/);
   assert.match(indexHtml, /family=Inter/);
   assert.match(indexHtml, /thiqapay-theme/);
   assert.match(indexHtml, /id="balance-value">0\.00</);
   assert.match(appJs, /Laser Blue server prepared this/);
-  assert.match(appJs, /On-device demo parser prepared this/);
+  assert.match(appJs, /on-device demo parser prepared this/);
   assert.doesNotMatch(appJs, /FORTYTWO_API_KEY/);
   assert.doesNotMatch(indexHtml + appJs, /[\u2013\u2014]/);
 });
