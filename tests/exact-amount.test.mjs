@@ -47,6 +47,6 @@ test("no amount doubling anywhere in pay, merchant, core, app or index", () => {
 test("customer pay copy says exact amount and marker bumped", () => {
   assert.match(payHtml, /Mint and wrap exact amount/);
   assert.match(payHtml, /mint and wrap the exact amount above, nothing extra/);
-  assert.match(payHtml, /exact-amount-merchant-main-customer-pay-darklog-customer-qr-scan-amount-shown-horizontal-joined-one-app-paste-first-customer-fixall-2026-12-24/);
+  assert.match(payHtml, /exact-amount-merchant-main-customer-pay-darklog-customer-qr-scan-amount-shown-horizontal-joined-one-app-paste-first-customer-fixall-link-encoding-2026-12-24/);
   assert.doesNotMatch(payHtml + paySrc + merchantSrc + coreSrc, /[—–]/);
 });
