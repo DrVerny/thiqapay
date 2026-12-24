@@ -205,10 +205,9 @@ if (typeof window !== "undefined" && window.ethereum && window.ethereum.on) {
   });
 }
 
-function paymentLink(id) { return location.origin + location.pathname + "?pay=" + id; }
-
-// Merchant request -> customer pay screen, linked by one payload.
-// Demo mode until THIQA_CONFIG is set after testnet deploy: no real money moves.
+// Merchant create, decrypt and finalize live in merchant-src.js inside
+// this main app. Customer mint and pay live only on pay.html, linked
+// by Request ID and reference, never by an amount in the link.
 const DEMO_RATES = { NGN: 1550, USD: 1, USDT: 1, BNB: 650 }; // per 1 USDT, demo only
 function toUsdt(amount, currency) {
   if (currency === "NGN") return amount / DEMO_RATES.NGN;
@@ -224,54 +223,6 @@ function money(amount, currency) {
   const n = Number(amount);
   return (Number.isFinite(n) ? n.toLocaleString(undefined, { maximumFractionDigits: 2 }) : "0") + " " + esc(currency || "");
 }
-function makeRequest() {
-  const amount = parseFloat(document.getElementById("amt").value);
-  const currency = document.getElementById("cur").value.split(" ")[0];
-  const use = document.getElementById("use").value;
-  const mode = document.getElementById("mode") ? document.getElementById("mode").value : "Exact only";
-  if (!amount || amount <= 0) { alert("Enter an amount first."); return; }
-  const req = { id: Date.now().toString(36), amount, currency, use, mode, merchant: account || "demo-merchant", ts: Date.now(), expiresAt: Date.now() + 15 * 60 * 1000 };
-  const payload = btoa(unescape(encodeURIComponent(JSON.stringify(req))));
-  const link = location.origin + location.pathname + "?pay=" + payload;
-  document.getElementById("out").innerHTML =
-    "Request ready: <b>" + money(amount, currency) + "</b> for " + esc(use) + "<br>Policy: <b>" + esc(mode) + "</b>. Customer sees policy before paying, amount stays sealed." +
-    "<br>Customer pays about <b>" + toUsdt(amount, currency).toFixed(2) + " cUSDCMock</b> (demo rate, shown clear before confirm). Request expires in 15 minutes." +
-    "<br><a href='" + link + "' style='color:#f2c14e'>Open customer pay screen</a>";
-  const qrBox = document.getElementById("qr");
-  qrBox.innerHTML = "";
-  if (window.QRCode) { new QRCode(qrBox, { text: link, width: 220, height: 220 }); }
-  else { qrBox.textContent = "QR library offline. Use the customer link above."; qrBox.style.fontSize = "16px"; }
-  localStorage.setItem("thiqapay-last-request", JSON.stringify(req));
-  saveHistory({ type: "Request created", amount, requestedAmount: amount, currency, use, mode, id: req.id, status: "Open, waiting customer" });
-}
-function loadCustomerScreen() {
-  const payload = new URLSearchParams(location.search).get("pay");
-  if (!payload) return;
-  let req;
-  try { req = JSON.parse(decodeURIComponent(escape(atob(payload)))); } catch (e) { return; }
-  req.amount = Number(req.amount);
-  if (!req.id || !Number.isFinite(req.amount) || req.amount <= 0) return;
-  const box = document.getElementById("customer");
-  box.style.display = "block";
-  document.getElementById("cust-detail").innerHTML =
-    "Pay <b>" + money(req.amount, req.currency) + "</b> for " + esc(req.use) + "<br>Merchant policy: <b>" + esc(req.mode || "Exact only") + "</b>" +
-    "<br>That is about <b>" + toUsdt(req.amount, req.currency).toFixed(2) + " cUSDCMock</b> at the demo rate." +
-    "<br><span class='small'>Amount stays encrypted on chain. Merchant sees proof of payment, not your balance. Request " + esc(req.id) + ".</span>";
-  const payInput = document.getElementById("cust-amt");
-  if (payInput) payInput.value = req.amount;
-  const prior = historyList().find(function (e) { return e.id === req.id && e.settledAt; });
-  if (prior) {
-    document.getElementById("cust-out").textContent = "This request is already recorded on this device: " + prior.status + ". Create a new request to test again.";
-    const payBtn = document.getElementById("pay-btn");
-    if (payBtn) payBtn.disabled = true;
-  } else if (req.expiresAt && Date.now() > req.expiresAt) {
-    document.getElementById("cust-out").textContent = "This payment request has expired. Ask the merchant for a new QR.";
-    const payBtn = document.getElementById("pay-btn");
-    if (payBtn) payBtn.disabled = true;
-  }
-  box.scrollIntoView({ behavior: "smooth" });
-  window.__thiqapayRequest = req;
-}
 function settlementOutcome(requestedAmount, paidAmount, mode) {
   const acceptPartial = String(mode || "").toLowerCase().indexOf("accept partial") === 0;
   if (Math.abs(paidAmount - requestedAmount) < 0.005) return "paid-in-full";
@@ -279,54 +230,9 @@ function settlementOutcome(requestedAmount, paidAmount, mode) {
   if (paidAmount < requestedAmount) return "underpay-refund";
   return "overpay-refund";
 }
-async function payRequest() {
-  const req = window.__thiqapayRequest;
-  if (!req) return;
-  const prior = historyList().find(function (e) { return e.id === req.id && e.settledAt; });
-  if (prior) {
-    document.getElementById("cust-out").textContent = "Already recorded on this device: " + prior.status + ". Create a new request to test again.";
-    return;
-  }
-  const payInput = document.getElementById("cust-amt");
-  const paidAmount = payInput ? Number(payInput.value) : Number(req.amount);
-  if (!Number.isFinite(paidAmount) || paidAmount <= 0) { alert("Enter the amount you are paying first."); return; }
-  if (req.expiresAt && Date.now() > req.expiresAt) {
-    document.getElementById("cust-out").textContent = "This payment request has expired. Ask the merchant for a new QR.";
-    return;
-  }
-  if (!THIQA_CONFIG.thiqaPayAddress) {
-    const requestedAmount = Number(req.amount);
-    const outcome = settlementOutcome(requestedAmount, paidAmount, req.mode);
-    const status = {
-      "paid-in-full": "Demo paid in full, settled to merchant, no real money",
-      "partial-accepted": "Demo partial accepted by merchant policy, settled to merchant, no real money",
-      "underpay-refund": "Demo underpayment refunded to payer by exact-only policy, no real money",
-      "overpay-refund": "Demo overpayment refunded to payer, no real money"
-    }[outcome];
-    saveHistory({
-      type: "Payment", amount: paidAmount, requestedAmount, paidAmount,
-      remainingAmount: Math.max(requestedAmount - paidAmount, 0),
-      currency: req.currency, use: req.use, mode: req.mode, id: req.id,
-      status, settledAt: Date.now()
-    });
-    document.getElementById("cust-out").innerHTML =
-      "Demo receipt: request <b>" + esc(req.id) + "</b>, requested <b>" + money(requestedAmount, req.currency) +
-      "</b>, paid <b>" + money(paidAmount, req.currency) + "</b>.<br>" + esc(status) + ". " +
-      "Live payment switches on after the testnet contract is deployed and its address is set here.";
-    const payBtn = document.getElementById("pay-btn");
-    if (payBtn) payBtn.disabled = true;
-    return;
-  }
-  document.getElementById("cust-out").textContent = "Contract set. Live confidentialTransferAndCall wiring is the next step.";
-}
-if (typeof document !== "undefined") document.addEventListener("DOMContentLoaded", loadCustomerScreen);
-
-// Live wiring, switched on only after deploy sets both addresses below.
-// Merchant: encrypt amount with Zama relayer SDK, call createRequest.
-// Customer: encrypt amount, call token confidentialTransferAndCall to ThiqaPay
-// with data abi.encode(requestId). Then public decrypt paidInFull and
-// finalizePayment with proof. SDK import and cUSDCMock address come from Zama
-// workshop 22 Dec, do not guess them here.
+// Live contract addresses, BNB testnet. Merchant create, decrypt and
+// finalize run from merchant.js in this main app. Customer mint and
+// pay run from pay.js on the separate pay.html screen.
 const THIQA_CONFIG = { thiqaPayAddress: "0xde701da6fb8cfbca1bd9ac42f49c72050f8a6f32", confidentialTokenAddress: "0xbD875FBC6048461f703691793049Da082CeF9e78", underlyingTokenAddress: "0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC", relayerUrl: "https://relayer.testnet.zama.org" };
 async function liveStatus() {
   if (!THIQA_CONFIG.thiqaPayAddress) return "Live testnet contract deployed, no real money moves.";
