@@ -75,8 +75,8 @@ test("scanner uses rear camera BarcodeDetector, stops tracks, paste fallback", (
   assert.match(paySrc, /never uploaded/);
   assert.doesNotMatch(paySrc, /fetch\(|XMLHttpRequest|sendBeacon/);
   // Honest fallback when scanning is unavailable or denied.
-  assert.match(paySrc, /This browser cannot scan QR codes here\. Paste the merchant pay link below instead/);
-  assert.match(paySrc, /Camera permission was denied\. Allow camera access to scan, or paste the merchant pay link below instead\./);
+  assert.match(paySrc, /This browser cannot scan QR codes here\. Paste the merchant pay link in the box at the top instead/);
+  assert.match(paySrc, /Camera permission was denied\. Allow camera access to scan, or paste the merchant pay link in the box at the top instead\./);
   assert.match(paySrc, /That QR code is not a ThiqaPay pay link/);
 });
 
@@ -98,7 +98,7 @@ test("scan box readable in dark mode and marker bumped", () => {
   assert.match(payHtml, /html\[data-theme="dark"\] \.scanbox\{background:#12181f;color:#eef4fa/);
   assert.match(payHtml, /html\[data-theme="dark"\] #scan-status\{color:#a9bccb\}/);
   assert.match(payHtml, /html\[data-theme="dark"\] #cust-out p\{background:#12181f;color:#eef4fa/);
-  assert.match(payHtml, /merchant-main-customer-pay-darklog-customer-qr-scan-amount-shown-horizontal-joined-one-app-2026-12-24/);
+  assert.match(payHtml, /merchant-main-customer-pay-darklog-customer-qr-scan-amount-shown-horizontal-joined-one-app-paste-first-customer-fixall-2026-12-24/);
   for (const src of [payHtml, paySrc, payLinkSrc]) {
     assert.doesNotMatch(src, /[\u2013\u2014]/);
   }
