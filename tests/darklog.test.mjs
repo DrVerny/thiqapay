@@ -64,7 +64,7 @@ test("seal redirect is readable in both themes and markers bumped", () => {
   assert.match(sealHtml, /body\{[^}]*background:#f4f8fc;color:#123A5A/);
   assert.match(sealHtml, /html\[data-theme="dark"\] body\{background:#101418;color:#eef4fa\}/);
   for (const html of [indexHtml, payHtml, sealHtml]) {
-    assert.match(html, /merchant-main-customer-pay-darklog-customer-qr-scan-amount-shown-horizontal-joined-one-app-paste-first-customer-fixall-2026-12-24/);
+    assert.match(html, /merchant-main-customer-pay-darklog-customer-qr-scan-amount-shown-horizontal-joined-one-app-paste-first-customer-fixall-link-encoding-2026-12-24/);
     assert.doesNotMatch(html, /[\u2013\u2014]/);
   }
 });
