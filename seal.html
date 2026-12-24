@@ -31,7 +31,10 @@ input:focus,select:focus{border-color:var(--blue);outline:none;box-shadow:0 0 0 
 #out{font-size:14.5px}
 #out p{margin:8px 0;padding:10px 12px;background:#f4f8fc;border-radius:12px}
 .footer{text-align:center;word-break:break-all}
-#out,input[type=number]{font-variant-numeric:tabular-nums}
+#out,input[type=number],#decrypt-balance-value{font-variant-numeric:tabular-nums}
+#decrypt-balance-value{font-size:34px;font-weight:900;color:var(--blue);margin:6px 0}
+html[data-theme="dark"] #decrypt-balance-value{color:#7db8f0}
+#decrypt-card.highlight{outline:3px solid var(--lemon);outline-offset:2px}
 .topactions{margin-left:auto;display:flex;align-items:center;gap:8px}
 .topactions .back{margin-left:0}
 .iconbtn{width:48px;min-width:48px;min-height:48px;padding:8px;margin:0;border-radius:50%;background:#fff;color:var(--blue);font-size:20px;line-height:1;box-shadow:0 2px 8px rgba(18,58,90,.08);flex:0 0 auto}
@@ -45,7 +48,7 @@ html[data-theme="dark"] .btn-soft{background:#22303d;color:#9fd0ff}
 html[data-theme="dark"] #out p{background:#12181f}
 html[data-theme="dark"] a{color:#7db8f0}
 </style></head>
-<body data-build="merchant-smooth-inter-darktoggle-connect-signin-finalize-retry-2026-12-24"><main>
+<body data-build="merchant-smooth-inter-darktoggle-connect-signin-finalize-retry-receive-decrypt-2026-12-24"><main>
 <header class="topbar"><div class="avatar" aria-hidden="true">ث</div>
 <div><div class="brand">ThiqaPay</div><div class="trust">ثقة · TRUST · BNB TESTNET</div></div>
 <div class="topactions"><button class="iconbtn" id="theme-btn" onclick="toggleTheme()" aria-label="Switch to dark mode" title="Dark or light mode">🌙</button><a class="back" href="index.html">Back to app</a></div></header>
@@ -62,6 +65,12 @@ html[data-theme="dark"] a{color:#7db8f0}
 <button class="btn-soft" onclick="newReference()">Generate new reference code</button>
 <label for="request">On-chain Request ID, auto-filled in step 1</label><input id="request" placeholder="Created in step 1" readonly>
 </section>
+
+<section class="card" id="decrypt-card"><h2>Decrypt my balance</h2>
+<p class="small">Merchant sealed takings, in cUSDCMock test token. Tap the button, Connect wallet and sign in first if asked, then sign the decrypt message that pops up in your wallet. Only you see your real number, it stays on this screen for this session only.</p>
+<div id="decrypt-balance-value" aria-live="polite">Sealed</div>
+<button class="btn-yellow" id="decrypt-btn" type="button" onclick="decryptTakings()">Decrypt my balance</button>
+<p id="decrypt-out" class="small" aria-live="polite">Not decrypted yet. 0.00 on the home screen is a placeholder before decrypt.</p></section>
 
 <section class="card"><h2><span class="stepnum">1</span>Merchant creates sealed request</h2>
 <p class="small">Use the merchant account first. Tap Connect wallet and sign the sign in message first. Encryption takes some seconds, your wallet pops up after encryption. Tap once and wait.</p>
