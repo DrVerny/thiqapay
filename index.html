@@ -183,7 +183,7 @@ html[data-pin-locked="1"] #pin-lock{display:flex}
 
 .balance,#balance-value,#receive-preview,#history,.receipt,.rates,#swapout,#billout,#cust-out,#aiout{font-variant-numeric:tabular-nums}
 </style></head>
-<body data-build="merchant-smooth-schools-exchange-vault-logo-verification-pin-2fa-inter-zero-vault-scrollfix-laser-assistant-connect-signin-pay-bill-wallet-popup-2026-12-24">
+<body data-build="merchant-smooth-schools-exchange-vault-logo-verification-pin-2fa-inter-zero-vault-scrollfix-laser-assistant-connect-signin-pay-bill-wallet-popup-default-laser-server-laser-timeout-retry-2026-12-24">
 <main id="home">
 <header class="topbar">
   <div class="brandwrap"><span class="avatarwrap"><button class="avatar" id="merchant-avatar" onclick="go('settings')" aria-label="Merchant logo, tap to change in Settings" title="Tap to change your logo">T</button><span class="verifybadge" id="verify-badge" title="Not verified yet" aria-label="Verification badge">✓</span></span>
@@ -328,14 +328,14 @@ html[data-pin-locked="1"] #pin-lock{display:flex}
 <div class="panelhead"><button class="backbtn" onclick="go('home')" aria-label="Back to home">‹</button><div><h2>Assistant</h2><p class="small">Plain words in, bill form prepared for you.</p></div></div>
 <section class="card" id="assistant">
   <h2>Thiqa assistant</h2>
-  <p class="small">Tell Thiqa what bill to prepare. It fills the form, you check and confirm before any payment. Laser Blue runs on the ThiqaPay server only. Until that server is connected, the on-device demo parser prepares the form and says so.</p>
+  <p class="small">Tell Thiqa what bill to prepare. Laser Blue fills the form first, you check and confirm before any payment. Laser Blue server is connected by default on every device. The key stays on that server, never here.</p>
   <label for="aiask">What bill?</label>
   <input id="aiask" placeholder="Example: Pay 5000 IKEDC electricity meter 1234567890">
-  <button class="btn-block" onclick="askAssistant()">Prepare bill</button>
+  <button class="btn-block" id="assistant-prepare-btn" onclick="askAssistant()">Prepare bill</button>
   <p id="aiout" class="receipt"></p>
-  <label for="assistant-server">Assistant server URL, optional</label>
-  <input id="assistant-server" placeholder="https://your-thiqapay-server.example" autocomplete="off" oninput="saveAssistantServer()">
-  <p id="assistant-server-status" class="small">No assistant server set. Demo parser on this device. Never paste any API key here.</p>
+  <label for="assistant-server">Assistant server URL, custom override optional</label>
+  <input id="assistant-server" placeholder="https://thiqapay-assistant.onrender.com" autocomplete="off" oninput="saveAssistantServer()">
+  <p id="assistant-server-status" class="small">Laser Blue server connected by default: https://thiqapay-assistant.onrender.com. Key stays on that server, never here. Clear a custom URL to return to this default. Never paste any API key here.</p>
 </section>
 </section>
 <section class="panel" id="panel-history" data-panel="history" aria-label="History">
@@ -621,20 +621,22 @@ if(typeof askAssistant==='function'){
   };
 }
 
+var DEFAULT_ASSISTANT_SERVER_URL='https://thiqapay-assistant.onrender.com';
 function saveAssistantServer(){
   var input=document.getElementById('assistant-server');
   var status=document.getElementById('assistant-server-status');
   var value=input.value.trim().replace(/\/$/,'');
+  var isCustom=!!value&&value!==DEFAULT_ASSISTANT_SERVER_URL;
   try{
-    if(value)localStorage.setItem('thiqapay-assistant-server',value);
+    if(isCustom)localStorage.setItem('thiqapay-assistant-server',value);
     else localStorage.removeItem('thiqapay-assistant-server');
   }catch(e){}
-  if(status)status.textContent=value?('Assistant server set on this device: '+value+'. Laser Blue key stays on that server, never here.'):'No assistant server set. Demo parser on this device. Never paste any API key here.';
+  if(status)status.textContent=isCustom?('Custom assistant server set on this device: '+value+'. Laser Blue key stays on that server, never here. Clear it to return to the default server.'):'Laser Blue server connected by default: '+DEFAULT_ASSISTANT_SERVER_URL+'. Key stays on that server, never here. Never paste any API key here.';
 }
 function loadAssistantServer(){
   var input=document.getElementById('assistant-server');
   if(!input)return;
-  try{input.value=localStorage.getItem('thiqapay-assistant-server')||'';}catch(e){input.value='';}
+  try{input.value=localStorage.getItem('thiqapay-assistant-server')||DEFAULT_ASSISTANT_SERVER_URL;}catch(e){input.value=DEFAULT_ASSISTANT_SERVER_URL;}
   saveAssistantServer();
 }
 loadAssistantServer();
