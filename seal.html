@@ -20,6 +20,7 @@ h1{font-size:26px;margin:8px 0 4px}
 .stepnum{display:inline-flex;width:28px;height:28px;border-radius:50%;background:var(--yellow);color:var(--blue);align-items:center;justify-content:center;font-weight:900;margin-right:8px;vertical-align:-6px}
 button{font:inherit;cursor:pointer;border:0;border-radius:14px;font-weight:700;min-height:52px;padding:13px 18px;background:var(--blue);color:#fff;width:100%;margin:8px 0 2px;transition:transform .12s ease}
 button:active{transform:scale(.98)}
+button:disabled{opacity:.55;cursor:wait;transform:none}
 button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--lemon);outline-offset:2px}
 .btn-yellow{background:var(--yellow);color:var(--blue);font-size:17px}
 .btn-soft{background:#eef6ff;color:var(--blue)}
@@ -44,7 +45,7 @@ html[data-theme="dark"] .btn-soft{background:#22303d;color:#9fd0ff}
 html[data-theme="dark"] #out p{background:#12181f}
 html[data-theme="dark"] a{color:#7db8f0}
 </style></head>
-<body data-build="merchant-smooth-inter-darktoggle-connect-signin-2026-12-24"><main>
+<body data-build="merchant-smooth-inter-darktoggle-connect-signin-finalize-retry-2026-12-24"><main>
 <header class="topbar"><div class="avatar" aria-hidden="true">ث</div>
 <div><div class="brand">ThiqaPay</div><div class="trust">ثقة · TRUST · BNB TESTNET</div></div>
 <div class="topactions"><button class="iconbtn" id="theme-btn" onclick="toggleTheme()" aria-label="Switch to dark mode" title="Dark or light mode">🌙</button><a class="back" href="index.html">Back to app</a></div></header>
@@ -75,8 +76,8 @@ html[data-theme="dark"] a{color:#7db8f0}
 <button onclick="paySealed()">Pay sealed amount</button></section>
 
 <section class="card"><h2><span class="stepnum">4</span>Finalize proof</h2>
-<p class="small">Only settle yes or no becomes public, Paid or Refunded. Amount stays sealed.</p>
-<button onclick="finalizeSealed()">Finalize payment</button></section>
+<p class="small">Only settle yes or no becomes public, Paid or Refunded. Amount stays sealed. If the Zama gateway needs more time, this page waits and retries for several minutes. Your payment stays escrowed and safe, do not create or pay again.</p>
+<button id="finalize-btn" onclick="finalizeSealed()">Finalize payment</button></section>
 
 <section class="card"><h2>Progress</h2><div id="out"></div></section>
 <p class="small footer">Built by Moshood Sodiq Olasunkanmi · ThiqaPay <a href="https://testnet.bscscan.com/address/0xde701da6fb8cfbca1bd9ac42f49c72050f8a6f32">0xde701da6fb8cfbca1bd9ac42f49c72050f8a6f32</a></p>
