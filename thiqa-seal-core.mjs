@@ -1,9 +1,9 @@
-// Shared ThiqaPay sealed payment core for the merchant main app bundle
-// (merchant-src.js) and the customer pay screen bundle (pay-src.js).
-// Merchant create, decrypt and finalize live in the main app. Customer
-// mint and pay live only on pay.html. This module carries the wallet
-// sign in, hide Connect wallet, and finalize proof logic both sides
-// share, so the two screens cannot drift apart.
+// Shared ThiqaPay sealed payment core for the merchant bundle
+// (merchant-src.js) and the customer pay bundle (pay-src.js), both in
+// the one joined app, index.html. Merchant create, decrypt and
+// finalize live in merchant mode. Customer mint and pay live in
+// customer pay mode. This module carries the wallet sign in, hide
+// Connect wallet, and finalize proof logic both sides share.
 import { ethers } from "ethers";
 import { ZamaSDK, bscTestnet } from "@zama-fhe/sdk";
 import { createConfig } from "@zama-fhe/sdk/ethers";
@@ -87,7 +87,7 @@ export function makeSdk() {
   return new ZamaSDK(config);
 }
 
-// Wallet session for a standalone screen, the customer pay screen.
+// Wallet session for customer pay mode in the joined app.
 // Connect wallet pops the sign in message, and once signed in the
 // Connect wallet button hides. It returns on disconnect, account
 // change, wrong chain, or declined sign in.
@@ -95,6 +95,7 @@ export function createWalletSession(options) {
   const log = options.log;
   const walletId = options.walletId || "wallet";
   const actionsId = options.actionsId || "wallet-actions";
+  const connectSelector = options.connectSelector || ".connect-wallet-btn";
   const state = {
     provider: undefined, signer: undefined, account: undefined,
     sdk: undefined, signedInAccount: null
@@ -108,7 +109,7 @@ export function createWalletSession(options) {
   }
   function updateConnectVisibility() {
     const signedIn = isSignedIn();
-    document.querySelectorAll(".connect-wallet-btn").forEach((btn) => {
+    document.querySelectorAll(connectSelector).forEach((btn) => {
       btn.style.display = signedIn ? "none" : "";
       btn.setAttribute("aria-hidden", signedIn ? "true" : "false");
     });
