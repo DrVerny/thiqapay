@@ -32,8 +32,8 @@ test("every Connect wallet button is tagged for hiding, exact text kept", () => 
   assert.match(payHtml, /id="cust-wallet-actions" style="display:none"/);
   assert.match(payHtml, /onclick="paySwitchWallet\(\)">Switch wallet<\/button>/);
   assert.match(payHtml, /onclick="payDisconnectWallet\(\)">Disconnect<\/button>/);
-  assert.match(indexHtml, /international-bills-connected-hide-connect-exact-amount-merchant-main-customer-pay-darklog-customer-qr-scan-amount-shown-horizontal-joined-one-app-2026-12-24/);
-  assert.match(payHtml, /connected-hide-connect-exact-amount-merchant-main-customer-pay-darklog-customer-qr-scan-amount-shown-horizontal-joined-one-app-2026-12-24/);
+  assert.match(indexHtml, /international-bills-connected-hide-connect-exact-amount-merchant-main-customer-pay-darklog-customer-qr-scan-amount-shown-horizontal-joined-one-app-paste-first-customer-fixall-2026-12-24/);
+  assert.match(payHtml, /connected-hide-connect-exact-amount-merchant-main-customer-pay-darklog-customer-qr-scan-amount-shown-horizontal-joined-one-app-paste-first-customer-fixall-2026-12-24/);
 });
 
 test("hide logic is signed-in only in main and customer pay, returns on exit paths", () => {
