@@ -34,6 +34,11 @@ input:focus,select:focus{border-color:var(--blue);outline:none;box-shadow:0 0 0 
 #out{font-size:14.5px;color:var(--ink)}
 #out p{margin:8px 0;padding:10px 12px;background:#f4f8fc;color:var(--ink);border:1px solid var(--line);border-radius:12px;word-break:break-word}
 #pay-status{color:var(--muted)}
+.scanbox{display:none;margin:10px 0 2px;padding:12px;background:#f4f8fc;color:var(--ink);border:1px solid var(--line);border-radius:14px}
+.scanbox.open{display:block}
+.scanbox video{width:100%;border-radius:12px;background:#101418;display:block;aspect-ratio:4/3;object-fit:cover}
+#scan-status{color:var(--muted);margin:10px 2px 0}
+.btn-stop{background:#fff;color:var(--blue);border:1.5px solid var(--line)}
 .footer{text-align:center;word-break:break-all}
 #out,input[type=number]{font-variant-numeric:tabular-nums}
 .topactions{margin-left:auto;display:flex;align-items:center;gap:8px}
@@ -49,13 +54,29 @@ html[data-theme="dark"] .btn-soft{background:#22303d;color:#9fd0ff}
 html[data-theme="dark"] #out{color:#eef4fa}
 html[data-theme="dark"] #out p{background:#12181f;color:#eef4fa;border-color:var(--line)}
 html[data-theme="dark"] a{color:#7db8f0}
+html[data-theme="dark"] .scanbox{background:#12181f;color:#eef4fa;border-color:var(--line)}
+html[data-theme="dark"] #scan-status{color:#a9bccb}
+html[data-theme="dark"] .btn-stop{background:#1b222b;color:var(--yellow);border-color:var(--line)}
 </style></head>
-<body data-build="customer-pay-connected-hide-connect-exact-amount-merchant-main-customer-pay-darklog-2026-12-24"><main>
+<body data-build="customer-pay-connected-hide-connect-exact-amount-merchant-main-customer-pay-darklog-customer-qr-scan-2026-12-24"><main>
 <header class="topbar"><div class="avatar" aria-hidden="true">ث</div>
 <div><div class="brand">ThiqaPay</div><div class="trust">ثقة · TRUST · BNB TESTNET</div></div>
 <div class="topactions"><button class="iconbtn" id="theme-btn" onclick="toggleTheme()" aria-label="Switch to dark mode" title="Dark or light mode">🌙</button></div></header>
 <h1>Customer pay</h1>
 <p class="small" id="pay-heading-detail" style="font-size:15px">Pay a merchant sealed request on BNB testnet. Test tokens only, no real money. Amount encrypted with Zama FHE, proof public. This link carries no amount, the merchant tells you the cUSDCMock amount to type below.</p>
+
+<section class="card"><h2>Scan or paste the merchant link</h2>
+<p class="small">Scan the merchant QR code with your camera, or paste the pay link the merchant sent you. The link and QR carry no amount, the merchant tells you the amount to type below. Camera video stays on this phone, it is never uploaded.</p>
+<button class="btn-yellow" id="scan-qr-btn" type="button" onclick="scanMerchantQr()">Scan merchant QR</button>
+<div class="scanbox" id="scan-box">
+<video id="scan-video" playsinline muted aria-label="Camera preview for scanning the merchant QR code"></video>
+<button class="btn-stop" id="scan-stop-btn" type="button" onclick="stopQrScan()">Stop camera</button>
+</div>
+<p id="scan-status" class="small" aria-live="polite"></p>
+<label for="paste-link">Paste pay link, or type the Request ID</label>
+<input id="paste-link" type="text" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Paste merchant pay link here">
+<button class="btn-soft" id="use-link-btn" type="button" onclick="usePastedLink()">Use this link</button>
+</section>
 
 <section class="card">
 <button class="btn-yellow connect-wallet-btn" id="pay-connect-btn" onclick="payConnect()">Connect wallet</button>
