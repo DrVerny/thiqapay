@@ -57,14 +57,14 @@ function setWalletStatus(text) {
   if (el) el.textContent = text;
   updateConnectWalletVisibility();
 }
-// Once connected and signed in, the Connect wallet button goes away
-// everywhere. It only comes back when signed out, disconnected, the
+// Once connected and signed in, the merchant Connect wallet buttons
+// go away. Customer pay has its own scoped Connect wallet button. It only comes back when signed out, disconnected, the
 // account changes, the chain is wrong, or sign in is declined. Merely
 // detecting an account on page load never hides it.
 function updateConnectWalletVisibility() {
   if (typeof document === "undefined" || !document.querySelectorAll) return isSignedIn();
   const signedIn = isSignedIn();
-  document.querySelectorAll(".connect-wallet-btn").forEach(function (btn) {
+  document.querySelectorAll('.connect-wallet-btn[data-connect-scope="merchant"]').forEach(function (btn) {
     btn.style.display = signedIn ? "none" : "";
     btn.setAttribute("aria-hidden", signedIn ? "true" : "false");
   });
@@ -205,9 +205,10 @@ if (typeof window !== "undefined" && window.ethereum && window.ethereum.on) {
   });
 }
 
-// Merchant create, decrypt and finalize live in merchant-src.js inside
-// this main app. Customer mint and pay live only on pay.html, linked
-// by Request ID and reference, never by an amount in the link.
+// Merchant create, decrypt and finalize live in merchant-src.js in
+// merchant mode. Customer mint and pay live in customer pay mode in
+// this same joined app, linked by Request ID, reference and the
+// amount to pay shown to the customer.
 const DEMO_RATES = { NGN: 1550, USD: 1, USDT: 1, BNB: 650 }; // per 1 USDT, demo only
 function toUsdt(amount, currency) {
   if (currency === "NGN") return amount / DEMO_RATES.NGN;
@@ -231,8 +232,8 @@ function settlementOutcome(requestedAmount, paidAmount, mode) {
   return "overpay-refund";
 }
 // Live contract addresses, BNB testnet. Merchant create, decrypt and
-// finalize run from merchant.js in this main app. Customer mint and
-// pay run from pay.js on the separate pay.html screen.
+// finalize run from merchant.js in merchant mode. Customer mint and
+// pay run from pay.js in customer pay mode, same joined app.
 const THIQA_CONFIG = { thiqaPayAddress: "0xde701da6fb8cfbca1bd9ac42f49c72050f8a6f32", confidentialTokenAddress: "0xbD875FBC6048461f703691793049Da082CeF9e78", underlyingTokenAddress: "0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC", relayerUrl: "https://relayer.testnet.zama.org" };
 async function liveStatus() {
   if (!THIQA_CONFIG.thiqaPayAddress) return "Live testnet contract deployed, no real money moves.";
