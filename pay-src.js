@@ -1,8 +1,9 @@
-// ThiqaPay customer pay screen bundle, pay.html.
-// Customer only: connect and sign in, mint and wrap the exact
-// amount, pay sealed, check status and finalize proof. Merchant
-// create and decrypt live in the main app, never on this screen.
-// The link and QR that brought the customer here carry no amount.
+// ThiqaPay customer pay bundle for customer pay mode in the one
+// joined app, index.html. Customer only here: connect and sign in,
+// mint and wrap the exact amount, pay sealed, check status and
+// finalize proof. Merchant create and decrypt live in merchant mode.
+// The merchant link and QR show the amount to pay. Anyone with
+// the link can see it, the amount stays sealed on chain.
 import { ethers } from "ethers";
 import {
   THIQA, CTOKEN, UTOKEN, thiqaAbi, tokenAbi, erc20Abi,
@@ -10,10 +11,10 @@ import {
 } from "./thiqa-seal-core.mjs";
 import { parsePayLink } from "./pay-link.mjs";
 
-const out = document.getElementById("out");
+const out = document.getElementById("cust-out");
 function log(msg) { out.innerHTML += "<p>" + msg + "</p>"; }
 
-const session = createWalletSession({ log });
+const session = createWalletSession({ log, walletId: "cust-wallet", actionsId: "cust-wallet-actions", connectSelector: '.connect-wallet-btn[data-connect-scope="customer"]' });
 const state = session.state;
 
 let requestId = "";
@@ -47,38 +48,71 @@ async function guardNotMerchant(rid) {
   return req;
 }
 
-// Fill Request ID and reference from a pasted link or a scanned
-// merchant QR code. The amount is never taken from the link or QR:
-// parsePayLink drops it, and the address bar is rewritten clean.
-function applyPayLink(text, sourceLabel) {
+// Show the amount to pay big at the top, and prefill the amount
+// input with the exact amount from the merchant link or QR. The
+// customer can still edit it, for example a partial payment where
+// the merchant policy allows it.
+function showAmountToPay(amount, currency, display) {
+  const valueEl = document.getElementById("amount-to-pay-value");
+  const detailEl = document.getElementById("amount-to-pay-detail");
+  const input = document.getElementById("amount");
+  if (amount) {
+    if (valueEl) valueEl.textContent = amount + " " + (currency || "cUSDCMock");
+    if (detailEl) {
+      detailEl.textContent = (display ? "Merchant amount: " + display + ". " : "") +
+        "This is the exact amount to mint and pay. Anyone with this link or QR can see the amount to pay, it stays sealed on chain and public proof is only Paid or Refunded.";
+    }
+    if (input) input.value = amount;
+  } else {
+    if (valueEl) valueEl.textContent = "Enter amount";
+    if (detailEl) detailEl.textContent = "No amount in this link. Enter the amount the merchant told you below.";
+    if (input) input.value = "";
+  }
+}
+
+// Fill Request ID, reference and amount to pay from a pasted link
+// or a scanned merchant QR code. The address bar keeps the amount,
+// so a refresh still shows the customer what to pay.
+function applyPayLink(text, sourceLabel, advance) {
   const parsed = parsePayLink(text);
   requestId = parsed.requestId;
   reference = parsed.reference;
   document.getElementById("request").value = requestId;
   document.getElementById("reference").value = reference;
-  const clean = "pay.html?request=" + encodeURIComponent(requestId) +
-    (reference ? "&reference=" + encodeURIComponent(reference) : "");
+  showAmountToPay(parsed.amount, parsed.currency, parsed.display);
+  if (typeof window.setMode === "function") window.setMode("customer");
+  const clean = "index.html?mode=customer&request=" + encodeURIComponent(requestId) +
+    (reference ? "&reference=" + encodeURIComponent(reference) : "") +
+    (parsed.amount ? "&amount=" + encodeURIComponent(parsed.amount) +
+      "&currency=" + encodeURIComponent(parsed.currency) +
+      (parsed.display ? "&display=" + encodeURIComponent(parsed.display) : "") : "");
   try { history.replaceState(null, "", clean); } catch (e) { /* file preview */ }
   const heading = document.getElementById("pay-heading-detail");
   if (heading) {
     heading.textContent = "Paying merchant request " + requestId +
       (reference ? ", reference " + reference : "") +
-      ". Amount is sealed, the merchant tells you the cUSDCMock amount to type below.";
+      (parsed.amount
+        ? ". Amount to pay: " + parsed.amount + " " + parsed.currency + ". Amount stays sealed on chain."
+        : ". No amount in this link, enter the amount the merchant told you below.");
   }
   setFinalizeButton(false);
   session.resetFinalize();
   log("<b>" + sourceLabel + " loaded: Request " + escHtml(requestId) +
     (reference ? ", reference " + escHtml(reference) : "") + ".</b>" +
-    (parsed.hadAmount ? " The link carried an amount, it was ignored. Type the amount the merchant told you." : "") +
-    " Now connect your customer wallet and type the amount.");
+    (parsed.amount
+      ? " Amount to pay: <b>" + escHtml(parsed.amount) + " " + escHtml(parsed.currency) + "</b>" +
+        (parsed.display ? " (" + escHtml(parsed.display) + ")" : "") + ", filled in below."
+      : " No amount in this link, enter the amount the merchant told you.") +
+    " Now connect your customer wallet, mint the exact amount and pay sealed.");
   window.checkPayStatus();
+  if (advance && typeof window.goPayPanel === "function") window.goPayPanel(1);
   return parsed;
 }
 
 window.usePastedLink = () => {
   const input = document.getElementById("paste-link");
   try {
-    applyPayLink(input.value, "Pasted link");
+    applyPayLink(input.value, "Pasted link", true);
     input.value = "";
   } catch (e) { log("Error: " + e.message); }
 };
@@ -161,7 +195,7 @@ window.scanMerchantQr = async () => {
         const raw = (code.rawValue || "").trim();
         if (!raw) continue;
         try {
-          applyPayLink(raw, "Merchant QR");
+          applyPayLink(raw, "Merchant QR", true);
           window.stopQrScan(true);
           setScanStatus("Merchant QR scanned. Request loaded below, now connect your customer wallet.");
           return;
@@ -196,6 +230,7 @@ window.getTestTokens = async () => {
     const ctoken = new ethers.Contract(CTOKEN, tokenAbi, state.signer);
     await session.waitTx(await ctoken.wrap(state.account, micro), "Wrap to cUSDCMock");
     log("<b>Exact amount ready in customer wallet: " + formatMicro(micro) + " cUSDCMock.</b> Now pay sealed request.");
+    if (typeof window.goPayPanel === "function") window.goPayPanel(2);
   } catch (e) { log("Error: " + (e.shortMessage || e.message)); }
 };
 
@@ -213,7 +248,7 @@ window.paySealed = async () => {
     await session.waitTx(tx, "Sealed payment to escrow");
     session.resetFinalize();
     setFinalizeButton(false);
-    log("<b>Payment escrowed, amount sealed.</b> Now finalize with public proof, or the merchant can finalize in the main app.");
+    log("<b>Payment escrowed, amount sealed.</b> Now finalize with public proof, or the merchant can finalize in merchant mode in this same app.");
     await window.checkPayStatus();
   } catch (e) { log("Error: " + (e.shortMessage || e.message)); }
 };
@@ -256,6 +291,14 @@ window.checkPayStatus = async () => {
   }
 };
 
+const amountInput = document.getElementById("amount");
+if (amountInput) {
+  amountInput.addEventListener("input", () => {
+    const valueEl = document.getElementById("amount-to-pay-value");
+    const value = amountInput.value.trim();
+    if (valueEl) valueEl.textContent = value ? value + " cUSDCMock" : "Enter amount";
+  });
+}
 const pasteInput = document.getElementById("paste-link");
 if (pasteInput) {
   pasteInput.addEventListener("keydown", (event) => {
@@ -263,12 +306,17 @@ if (pasteInput) {
   });
 }
 session.updateConnectVisibility();
-// The amount is never read from the link. The merchant tells the
-// customer the amount, the customer types it here, it stays sealed.
-// A link opened directly, pasted, or scanned all go through
-// parsePayLink, which drops any amount parameter.
+// The merchant link and QR show the amount to pay, prefilled
+// exact above. A link opened directly, pasted, or scanned all go
+// through parsePayLink, which validates the display amount.
 try {
-  applyPayLink(location.href, "Merchant link");
+  if (new URLSearchParams(location.search).get("request")) {
+    applyPayLink(location.href, "Merchant link");
+  } else {
+    const el = document.getElementById("pay-status");
+    if (el) el.textContent = "No Request ID yet. Scan the merchant QR code above, or paste the merchant pay link.";
+    log("Waiting for a merchant request. Scan the merchant QR code, or paste the pay link above.");
+  }
 } catch (e) {
   const el = document.getElementById("pay-status");
   if (el) el.textContent = "No Request ID yet. Scan the merchant QR code above, or paste the merchant pay link.";
