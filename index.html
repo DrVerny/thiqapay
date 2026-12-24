@@ -36,6 +36,9 @@ button:disabled{opacity:.55;cursor:not-allowed}
 .brand{font-size:19px;font-weight:900;color:var(--blue);line-height:1.15}
 .trust{color:var(--lemon);font-weight:800;font-size:12px;letter-spacing:.06em}
 .connectbtn{min-height:48px;padding:10px 14px;border-radius:999px;background:var(--yellow);color:var(--blue);font-size:14px;white-space:nowrap}
+.wallet-actions{display:none;gap:10px;justify-content:flex-end;margin-top:2px}
+.walletlink{background:none;color:var(--blue);min-height:32px;padding:4px 2px;font-size:12.5px;font-weight:700;text-decoration:underline;border-radius:8px}
+html[data-theme="dark"] .walletlink{color:#7db8f0}
 #wallet{font-size:12.5px;color:var(--muted);text-align:right;margin-top:4px;word-break:break-all}
 .hero{background:linear-gradient(135deg,#0B4F9C 0%,#0d63c2 70%,#1273d6 100%);color:#fff;border-radius:22px;padding:20px 18px 18px;margin:8px 0 14px;box-shadow:0 10px 24px rgba(11,79,156,.22);position:relative;overflow:hidden}
 .hero:after{content:"";position:absolute;right:-46px;top:-46px;width:150px;height:150px;border-radius:50%;background:rgba(255,217,61,.22)}
@@ -198,13 +201,13 @@ html[data-theme="dark"] .intl-estimate b{color:var(--yellow)}
 html[data-theme="dark"] .amountwrap .curcode{color:var(--yellow)}
 .balance,#balance-value,#receive-preview,#history,.receipt,.rates,#swapout,#billout,#cust-out,#aiout{font-variant-numeric:tabular-nums}
 </style></head>
-<body data-build="merchant-smooth-schools-exchange-vault-logo-verification-pin-2fa-inter-zero-vault-scrollfix-laser-assistant-connect-signin-pay-bill-wallet-popup-default-laser-server-laser-timeout-retry-receive-decrypt-navfix-international-bills-2026-12-24">
+<body data-build="merchant-smooth-schools-exchange-vault-logo-verification-pin-2fa-inter-zero-vault-scrollfix-laser-assistant-connect-signin-pay-bill-wallet-popup-default-laser-server-laser-timeout-retry-receive-decrypt-navfix-international-bills-connected-hide-connect-2026-12-24">
 <main id="home">
 <header class="topbar">
   <div class="brandwrap"><span class="avatarwrap"><button class="avatar" id="merchant-avatar" onclick="go('settings')" aria-label="Merchant logo, tap to change in Settings" title="Tap to change your logo">T</button><span class="verifybadge" id="verify-badge" title="Not verified yet" aria-label="Verification badge">✓</span></span>
     <div><div class="hello">Welcome, merchant</div><div class="brand">ThiqaPay</div><div class="trust">ثقة · TRUST · BNB TESTNET</div></div>
   </div>
-  <div><div class="topactions"><button class="iconbtn" id="theme-btn" onclick="toggleTheme()" aria-label="Switch to dark mode" title="Dark or light mode">🌙</button><button class="iconbtn" onclick="go('settings')" aria-label="Open settings" title="Settings">⚙</button><button class="connectbtn" onclick="connectWallet()">Connect wallet</button></div><div id="wallet">Not connected</div></div>
+  <div><div class="topactions"><button class="iconbtn" id="theme-btn" onclick="toggleTheme()" aria-label="Switch to dark mode" title="Dark or light mode">🌙</button><button class="iconbtn" onclick="go('settings')" aria-label="Open settings" title="Settings">⚙</button><button class="connectbtn connect-wallet-btn" onclick="connectWallet()">Connect wallet</button></div><div id="wallet">Not connected</div><div class="wallet-actions" id="wallet-actions" style="display:none"><button class="walletlink" type="button" onclick="switchWallet()">Switch wallet</button><button class="walletlink" type="button" onclick="disconnectWallet()">Disconnect</button></div></div>
 </header>
 <div class="viewport" id="viewport"><div class="track" id="track">
 <section class="panel" id="panel-home" data-panel="home" aria-label="Home">
@@ -276,7 +279,7 @@ html[data-theme="dark"] .amountwrap .curcode{color:var(--yellow)}
   <label for="cust-amt">Amount you pay, same currency as request</label>
   <input id="cust-amt" type="number" min="0" step="any">
   <p class="small">Merchant policy is shown above before you pay. Exact only refunds underpayment, accept partial settles it, overpayment always refunds.</p>
-  <button class="btn-soft btn-block" onclick="connectWallet()">Connect wallet</button>
+  <button class="btn-soft btn-block connect-wallet-btn" onclick="connectWallet()">Connect wallet</button>
   <button id="pay-btn" class="btn-yellow" style="margin-top:10px" onclick="payRequest()">Pay now, amount sealed</button>
   <p id="cust-out" class="receipt"></p>
 </section>
@@ -412,7 +415,7 @@ html[data-theme="dark"] .amountwrap .curcode{color:var(--yellow)}
     <span class="vicon" id="verify-icon">?</span>
     <div><b id="verify-status">Not verified yet</b><div class="small" id="verify-detail">Connect your merchant wallet to verify this device at Basic tier.</div></div>
   </div>
-  <button class="btn-soft btn-block" onclick="connectWallet()">Connect wallet</button>
+  <button class="btn-soft btn-block connect-wallet-btn" onclick="connectWallet()">Connect wallet</button>
   <h3 style="margin-top:18px">Business profile, this device only</h3>
   <p class="small">Saved in this browser only. Nothing is sent anywhere in this demo.</p>
   <label for="profile-name">Business name</label>
