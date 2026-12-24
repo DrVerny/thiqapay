@@ -4,9 +4,10 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 
 const indexHtml = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-const sealHtml = readFileSync(new URL("../seal.html", import.meta.url), "utf8");
+const payHtml = readFileSync(new URL("../pay.html", import.meta.url), "utf8");
 const appJs = readFileSync(new URL("../app.js", import.meta.url), "utf8");
-const sealSrc = readFileSync(new URL("../seal-src.js", import.meta.url), "utf8");
+const coreSrc = readFileSync(new URL("../thiqa-seal-core.mjs", import.meta.url), "utf8");
+const paySrc = readFileSync(new URL("../pay-src.js", import.meta.url), "utf8");
 
 const ADDRESS = "0x7E2aCC50d0eE6Ee27A26F7Ec8bEAf9072b853351";
 const OTHER = "0xd91B80749D7dE3225cB5e916694CC6E8C2066221";
@@ -23,19 +24,19 @@ function fakeEl() {
 
 test("every Connect wallet button is tagged for hiding, exact text kept", () => {
   const mainButtons = indexHtml.match(/<button[^>]*connect-wallet-btn[^>]*>Connect wallet<\/button>/g) || [];
-  assert.equal(mainButtons.length, 3);
+  assert.equal(mainButtons.length, 2);
   assert.match(indexHtml, /id="wallet-actions" style="display:none"/);
   assert.match(indexHtml, /onclick="switchWallet\(\)">Switch wallet<\/button>/);
   assert.match(indexHtml, /onclick="disconnectWallet\(\)">Disconnect<\/button>/);
-  assert.match(sealHtml, /class="btn-yellow connect-wallet-btn" id="seal-connect-btn" onclick="sealConnect\(\)">Connect wallet<\/button>/);
-  assert.match(sealHtml, /id="wallet-actions" style="display:none"/);
-  assert.match(sealHtml, /onclick="sealSwitchWallet\(\)">Switch wallet<\/button>/);
-  assert.match(sealHtml, /onclick="sealDisconnectWallet\(\)">Disconnect<\/button>/);
-  assert.match(indexHtml, /international-bills-connected-hide-connect-2026-12-24/);
-  assert.match(sealHtml, /receive-decrypt-connected-hide-connect-exact-amount-2026-12-24/);
+  assert.match(payHtml, /class="btn-yellow connect-wallet-btn" id="pay-connect-btn" onclick="payConnect\(\)">Connect wallet<\/button>/);
+  assert.match(payHtml, /id="wallet-actions" style="display:none"/);
+  assert.match(payHtml, /onclick="paySwitchWallet\(\)">Switch wallet<\/button>/);
+  assert.match(payHtml, /onclick="payDisconnectWallet\(\)">Disconnect<\/button>/);
+  assert.match(indexHtml, /international-bills-connected-hide-connect-exact-amount-merchant-main-customer-pay-2026-12-24/);
+  assert.match(payHtml, /customer-pay-connected-hide-connect-exact-amount-merchant-main-customer-pay-2026-12-24/);
 });
 
-test("hide logic is signed-in only in main and seal, returns on exit paths", () => {
+test("hide logic is signed-in only in main and customer pay, returns on exit paths", () => {
   assert.match(appJs, /function updateConnectWalletVisibility\(\)/);
   assert.match(appJs, /const signedIn = isSignedIn\(\);/);
   assert.match(appJs, /btn\.style\.display = signedIn \? "none" : "";/);
@@ -50,18 +51,18 @@ test("hide logic is signed-in only in main and seal, returns on exit paths", () 
   assert.match(auto.slice(0, 400), /Tap Connect wallet to sign in/);
   assert.doesNotMatch(auto.slice(0, 400), /connect-wallet-btn|updateConnectWalletVisibility/);
 
-  assert.match(sealSrc, /function updateSealConnectVisibility\(\)/);
-  assert.match(sealSrc, /const signedIn = isSealSignedIn\(\);/);
-  assert.match(sealSrc, /window\.sealDisconnectWallet/);
-  assert.match(sealSrc, /window\.sealSwitchWallet/);
-  assert.match(sealSrc, /"accountsChanged"/);
-  assert.match(sealSrc, /"chainChanged"/);
-  assert.match(sealSrc, /Wrong network\. Tap Connect wallet/);
-  assert.match(sealSrc, /Connected " \+ account \+ " on BNB testnet\. Signed in\.";\s*\n\s*updateSealConnectVisibility\(\);/);
+  assert.match(coreSrc, /function updateConnectVisibility\(\)/);
+  assert.match(coreSrc, /const signedIn = isSignedIn\(\);/);
+  assert.match(paySrc, /window\.payDisconnectWallet/);
+  assert.match(paySrc, /window\.paySwitchWallet/);
+  assert.match(coreSrc, /"accountsChanged"/);
+  assert.match(coreSrc, /"chainChanged"/);
+  assert.match(coreSrc, /Wrong network\. Tap Connect wallet/);
+  assert.match(coreSrc, /Connected " \+ state\.account \+ " on BNB testnet\. Signed in\.";\s*\n\s*updateConnectVisibility\(\);/);
 });
 
 test("main app hides all Connect buttons after sign in, shows again on disconnect, account and chain change, rejection", async () => {
-  const buttons = [fakeEl(), fakeEl(), fakeEl()];
+  const buttons = [fakeEl(), fakeEl()];
   const wallet = fakeEl(); wallet.textContent = "Not connected";
   const actions = fakeEl(); actions.style.display = "none";
   const handlers = {};
