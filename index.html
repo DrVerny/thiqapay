@@ -181,9 +181,24 @@ html[data-pin-locked="1"] #pin-lock{display:flex}
 .backupcodes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
 .backupcodes code{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center;font-family:ui-monospace,monospace;font-weight:800}
 
+.billsegment{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#eef6ff;border-radius:999px;padding:5px;margin:14px 0 4px}
+.billsegment button{min-height:50px;border-radius:999px;background:transparent;color:var(--blue);font-size:15px;padding:10px 8px}
+.billsegment button.active,.billsegment button[aria-pressed="true"]{background:var(--yellow);color:var(--blue);box-shadow:0 3px 10px rgba(11,79,156,.14)}
+html[data-theme="dark"] .billsegment{background:#12181f}
+html[data-theme="dark"] .billsegment button{color:#9fd0ff}
+html[data-theme="dark"] .billsegment button.active,html[data-theme="dark"] .billsegment button[aria-pressed="true"]{background:var(--yellow);color:var(--blue)}
+.intl-estimate{background:#f4fbf0;border:1px solid #d8efc2;border-radius:14px;padding:13px 14px;margin:14px 0;font-size:14.5px}
+.intl-estimate b{color:var(--blue)}
+html[data-theme="dark"] .intl-estimate{background:#1c2a14;border-color:#3c5a24}
+html[data-theme="dark"] .intl-estimate b{color:var(--yellow)}
+#intl-bill-out:empty{display:none}
+.amountwrap{display:flex;align-items:center;gap:10px}
+.amountwrap input{flex:1}
+.amountwrap .curcode{font-weight:900;color:var(--blue);min-width:44px}
+html[data-theme="dark"] .amountwrap .curcode{color:var(--yellow)}
 .balance,#balance-value,#receive-preview,#history,.receipt,.rates,#swapout,#billout,#cust-out,#aiout{font-variant-numeric:tabular-nums}
 </style></head>
-<body data-build="merchant-smooth-schools-exchange-vault-logo-verification-pin-2fa-inter-zero-vault-scrollfix-laser-assistant-connect-signin-pay-bill-wallet-popup-default-laser-server-laser-timeout-retry-receive-decrypt-navfix-2026-12-24">
+<body data-build="merchant-smooth-schools-exchange-vault-logo-verification-pin-2fa-inter-zero-vault-scrollfix-laser-assistant-connect-signin-pay-bill-wallet-popup-default-laser-server-laser-timeout-retry-receive-decrypt-navfix-international-bills-2026-12-24">
 <main id="home">
 <header class="topbar">
   <div class="brandwrap"><span class="avatarwrap"><button class="avatar" id="merchant-avatar" onclick="go('settings')" aria-label="Merchant logo, tap to change in Settings" title="Tap to change your logo">T</button><span class="verifybadge" id="verify-badge" title="Not verified yet" aria-label="Verification badge">✓</span></span>
@@ -304,6 +319,11 @@ html[data-pin-locked="1"] #pin-lock{display:flex}
 <section class="card" id="bills">
   <h2>Pay bills</h2>
   <p class="small">Pay bills from merchant takings. Demo mode, no real money until a licensed bill partner is connected.</p>
+  <div class="billsegment" role="group" aria-label="Bill region">
+    <button type="button" id="bills-region-nigeria" class="active" aria-pressed="true" onclick="setBillRegion('nigeria')">Nigeria bills</button>
+    <button type="button" id="bills-region-international" aria-pressed="false" onclick="setBillRegion('international')">International bills</button>
+  </div>
+  <div id="bills-nigeria">
   <label for="billtype">Bill type</label>
   <select id="billtype" onchange="updateProviders()"><option>Electricity</option><option>Airtime</option><option>Data</option><option>Cable TV</option><option>School fees</option><option>Transport</option><option>Shop rent</option><option>Supplier payment</option></select>
   <div id="school-kind-wrap" style="display:none">
@@ -322,6 +342,29 @@ html[data-pin-locked="1"] #pin-lock{display:flex}
   <button class="btn-yellow" id="pay-bill-btn" style="margin-top:14px" onclick="payBill()">Pay bill, amount sealed</button>
   <p class="small">Tap Pay bill and your wallet will pop up to confirm. Demo signature only, no real money moved.</p>
   <p id="billout" class="receipt"></p>
+  </div>
+  <div id="bills-international" style="display:none">
+  <p class="small">Pay a bill in another country with crypto, demo catalogue only, not live biller coverage. Demo only, no real money moved. Live version: a licensed partner converts crypto to local currency and pays the biller locally. The biller does not receive crypto. Settlement time is partner dependent, not guaranteed.</p>
+  <label for="intl-country">Country</label>
+  <select id="intl-country" onchange="updateIntlEstimate()"></select>
+  <label for="intl-category">Bill category</label>
+  <select id="intl-category" onchange="updateIntlBillers()"></select>
+  <label for="intl-biller-search">Search biller, demo catalogue</label>
+  <input id="intl-biller-search" placeholder="Type to search demo billers" oninput="filterIntlBillers()" autocomplete="off">
+  <label for="intl-biller">Biller name</label>
+  <select id="intl-biller" onchange="toggleIntlOther()"></select>
+  <input id="intl-biller-other" placeholder="Type biller name" style="display:none" aria-label="Type biller name">
+  <label for="intl-ref">Billing reference or account number</label>
+  <input id="intl-ref" placeholder="Enter reference, check carefully" autocomplete="off">
+  <div class="row2">
+    <div><label for="intl-amount">Amount in local currency</label><div class="amountwrap"><input id="intl-amount" type="number" value="100" min="0" step="any" oninput="updateIntlEstimate()"><span class="curcode" id="intl-currency-label">GHS</span></div></div>
+    <div><label for="intl-asset">Pay with</label><select id="intl-asset" onchange="updateIntlEstimate()"><option>USDT</option><option>USDC</option><option>BNB</option><option>BTC</option><option>ETH</option></select></div>
+  </div>
+  <div class="intl-estimate" id="intl-estimate">Enter country, amount and pay with asset to see the demo conversion estimate. Demo rate only, not a live quote.</div>
+  <button class="btn-yellow" id="pay-intl-bill-btn" onclick="payInternationalBill()">Pay international bill, demo</button>
+  <p class="small">Tap Pay international bill and your wallet will pop up to confirm. Demo signature only, no real money moved.</p>
+  <p id="intl-bill-out" class="receipt"></p>
+  </div>
 </section>
 </section>
 <section class="panel" id="panel-assistant" data-panel="assistant" aria-label="Assistant">
@@ -710,7 +753,7 @@ function filterProviders(){
 }
 function toggleOther(){document.getElementById('billto-other').style.display=document.getElementById('billto').value=='Other'?'block':'none';}
 document.addEventListener('change',e=>{if(e.target.id=='billto')toggleOther();});
-function presetBill(type){document.getElementById('billtype').value=type;updateProviders();go('bills');}
+function presetBill(type){if(typeof setBillRegion==='function')setBillRegion('nigeria');document.getElementById('billtype').value=type;updateProviders();go('bills');}
 
 function toggleExchangeOther(){document.getElementById('exsend-other').style.display=document.getElementById('exsend-exchange').value=='Other'?'block':'none';}
 function sendToExchange(){
