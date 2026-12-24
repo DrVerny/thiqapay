@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 
 const indexHtml = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-const payHtml = readFileSync(new URL("../pay.html", import.meta.url), "utf8");
+const payHtml = readFileSync(new URL("../index.html", import.meta.url), "utf8"); // customer pay mode, joined app
 const appJs = readFileSync(new URL("../app.js", import.meta.url), "utf8");
 const coreSrc = readFileSync(new URL("../thiqa-seal-core.mjs", import.meta.url), "utf8");
 const paySrc = readFileSync(new URL("../pay-src.js", import.meta.url), "utf8");
@@ -24,16 +24,16 @@ function fakeEl() {
 
 test("every Connect wallet button is tagged for hiding, exact text kept", () => {
   const mainButtons = indexHtml.match(/<button[^>]*connect-wallet-btn[^>]*>Connect wallet<\/button>/g) || [];
-  assert.equal(mainButtons.length, 2);
+  assert.equal(mainButtons.length, 3); // 2 merchant scoped, 1 customer scoped, one joined app
   assert.match(indexHtml, /id="wallet-actions" style="display:none"/);
   assert.match(indexHtml, /onclick="switchWallet\(\)">Switch wallet<\/button>/);
   assert.match(indexHtml, /onclick="disconnectWallet\(\)">Disconnect<\/button>/);
-  assert.match(payHtml, /class="btn-yellow connect-wallet-btn" id="pay-connect-btn" onclick="payConnect\(\)">Connect wallet<\/button>/);
-  assert.match(payHtml, /id="wallet-actions" style="display:none"/);
+  assert.match(payHtml, /class="btn-yellow connect-wallet-btn" data-connect-scope="customer" id="pay-connect-btn" onclick="payConnect\(\)">Connect wallet<\/button>/);
+  assert.match(payHtml, /id="cust-wallet-actions" style="display:none"/);
   assert.match(payHtml, /onclick="paySwitchWallet\(\)">Switch wallet<\/button>/);
   assert.match(payHtml, /onclick="payDisconnectWallet\(\)">Disconnect<\/button>/);
-  assert.match(indexHtml, /international-bills-connected-hide-connect-exact-amount-merchant-main-customer-pay-darklog-2026-12-24/);
-  assert.match(payHtml, /customer-pay-connected-hide-connect-exact-amount-merchant-main-customer-pay-darklog-customer-qr-scan-2026-12-24/);
+  assert.match(indexHtml, /international-bills-connected-hide-connect-exact-amount-merchant-main-customer-pay-darklog-customer-qr-scan-amount-shown-horizontal-joined-one-app-2026-12-24/);
+  assert.match(payHtml, /connected-hide-connect-exact-amount-merchant-main-customer-pay-darklog-customer-qr-scan-amount-shown-horizontal-joined-one-app-2026-12-24/);
 });
 
 test("hide logic is signed-in only in main and customer pay, returns on exit paths", () => {
@@ -69,7 +69,7 @@ test("main app hides all Connect buttons after sign in, shows again on disconnec
   let rejectSign = false;
   globalThis.document = {
     getElementById(id) { return id === "wallet" ? wallet : id === "wallet-actions" ? actions : null; },
-    querySelectorAll(sel) { return sel === ".connect-wallet-btn" ? buttons : []; },
+    querySelectorAll(sel) { return sel.includes("connect-wallet-btn") ? buttons : []; },
     addEventListener() {}
   };
   globalThis.window = {
