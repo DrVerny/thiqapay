@@ -183,7 +183,7 @@ html[data-pin-locked="1"] #pin-lock{display:flex}
 
 .balance,#balance-value,#receive-preview,#history,.receipt,.rates,#swapout,#billout,#cust-out,#aiout{font-variant-numeric:tabular-nums}
 </style></head>
-<body data-build="merchant-smooth-schools-exchange-vault-logo-verification-pin-2fa-inter-zero-vault-scrollfix-laser-assistant-connect-signin-2026-12-24">
+<body data-build="merchant-smooth-schools-exchange-vault-logo-verification-pin-2fa-inter-zero-vault-scrollfix-laser-assistant-connect-signin-pay-bill-wallet-popup-2026-12-24">
 <main id="home">
 <header class="topbar">
   <div class="brandwrap"><span class="avatarwrap"><button class="avatar" id="merchant-avatar" onclick="go('settings')" aria-label="Merchant logo, tap to change in Settings" title="Tap to change your logo">T</button><span class="verifybadge" id="verify-badge" title="Not verified yet" aria-label="Verification badge">✓</span></span>
@@ -319,7 +319,8 @@ html[data-pin-locked="1"] #pin-lock{display:flex}
     <div><label for="billamt">Amount</label><input id="billamt" type="number" value="5000" min="0" step="any"></div>
     <div><label for="billcur">Currency</label><select id="billcur"><option>NGN</option><option>USDT</option><option>USD</option><option>BNB</option></select></div>
   </div>
-  <button class="btn-yellow" style="margin-top:14px" onclick="payBill()">Pay bill, amount sealed</button>
+  <button class="btn-yellow" id="pay-bill-btn" style="margin-top:14px" onclick="payBill()">Pay bill, amount sealed</button>
+  <p class="small">Tap Pay bill and your wallet will pop up to confirm. Demo signature only, no real money moved.</p>
   <p id="billout" class="receipt"></p>
 </section>
 </section>
