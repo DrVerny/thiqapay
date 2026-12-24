@@ -84,6 +84,6 @@ test("dark and light readable customer cards and marker", () => {
   assert.match(indexHtml, /html\[data-theme="dark"\] \.amountcard\{background:#2a2410;color:#eef4fa/);
   assert.match(indexHtml, /html\[data-theme="dark"\] \.pastecard label\{color:var\(--yellow\)\}/);
   assert.match(indexHtml, /html\[data-theme="dark"\] input,html\[data-theme="dark"\] select\{background:#12181f/);
-  assert.match(indexHtml, /joined-one-app-paste-first-customer-fixall-2026-12-24/);
+  assert.match(indexHtml, /joined-one-app-paste-first-customer-fixall-link-encoding-2026-12-24/);
   assert.doesNotMatch(indexHtml + paySrc, /[\u2013\u2014]/);
 });
