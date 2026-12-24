@@ -24,6 +24,9 @@ button:disabled{opacity:.55;cursor:wait;transform:none}
 button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--lemon);outline-offset:2px}
 .btn-yellow{background:var(--yellow);color:var(--blue);font-size:17px}
 .btn-soft{background:#eef6ff;color:var(--blue)}
+.wallet-actions{display:none;gap:14px;justify-content:center;margin:2px 0 4px}
+.walletlink{background:none;color:var(--blue);width:auto;min-height:36px;padding:6px 4px;margin:0;font-size:13.5px;font-weight:700;text-decoration:underline;border-radius:8px}
+html[data-theme="dark"] .walletlink{color:#7db8f0}
 label{display:block;font-size:13.5px;font-weight:700;color:var(--muted);margin:12px 0 0}
 input,select{font-variant-numeric:tabular-nums;width:100%;min-height:52px;padding:13px 14px;border-radius:13px;border:1.5px solid var(--line);background:#fbfdff;color:var(--ink);margin:6px 0 2px;font-size:16px;font-family:inherit}
 input:focus,select:focus{border-color:var(--blue);outline:none;box-shadow:0 0 0 3px rgba(122,199,12,.28)}
@@ -48,7 +51,7 @@ html[data-theme="dark"] .btn-soft{background:#22303d;color:#9fd0ff}
 html[data-theme="dark"] #out p{background:#12181f}
 html[data-theme="dark"] a{color:#7db8f0}
 </style></head>
-<body data-build="merchant-smooth-inter-darktoggle-connect-signin-finalize-retry-receive-decrypt-2026-12-24"><main>
+<body data-build="merchant-smooth-inter-darktoggle-connect-signin-finalize-retry-receive-decrypt-connected-hide-connect-2026-12-24"><main>
 <header class="topbar"><div class="avatar" aria-hidden="true">ث</div>
 <div><div class="brand">ThiqaPay</div><div class="trust">ثقة · TRUST · BNB TESTNET</div></div>
 <div class="topactions"><button class="iconbtn" id="theme-btn" onclick="toggleTheme()" aria-label="Switch to dark mode" title="Dark or light mode">🌙</button><a class="back" href="index.html">Back to app</a></div></header>
@@ -56,8 +59,9 @@ html[data-theme="dark"] a{color:#7db8f0}
 <p class="small" style="font-size:15px">Live sealed payment on BNB testnet. Test tokens only, no real money. Amount encrypted with Zama FHE, proof public.</p>
 
 <section class="card">
-<button class="btn-yellow" onclick="sealConnect()">Connect wallet</button>
+<button class="btn-yellow connect-wallet-btn" id="seal-connect-btn" onclick="sealConnect()">Connect wallet</button>
 <p id="wallet" class="small">Not connected</p>
+<div class="wallet-actions" id="wallet-actions" style="display:none"><button class="walletlink" type="button" onclick="sealSwitchWallet()">Switch wallet</button><button class="walletlink" type="button" onclick="sealDisconnectWallet()">Disconnect</button></div>
 <label for="amount">Amount, cUSDCMock</label><input id="amount" type="number" value="1" step="0.000001" min="0">
 <label for="mode">Merchant policy, customer sees this before paying</label>
 <select id="mode"><option value="0">Exact only, refund if not exact</option><option value="1">Accept partial payment</option></select>
