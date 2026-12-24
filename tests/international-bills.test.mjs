@@ -205,7 +205,7 @@ test("honest demo and licensed partner copy is on the panel", () => {
   assert.match(indexHtml, /id="intl-biller-other" placeholder="Type biller name"/);
   assert.match(indexHtml, /Amount in local currency/);
   assert.match(indexHtml, /<option>USDT<\/option><option>USDC<\/option><option>BNB<\/option><option>BTC<\/option><option>ETH<\/option>/);
-  assert.match(indexHtml, /navfix-international-bills-2026-12-24/);
+  assert.match(indexHtml, /navfix-international-bills-connected-hide-connect-2026-12-24/);
   assert.match(indexHtml, />Connect wallet<\/button>/);
 });
 
