@@ -85,7 +85,7 @@ test("bottom nav, Receive and Decrypt buttons all call defined handlers", () => 
   assert.match(indexHtml, /function go\(id\)\{/);
   assert.match(indexHtml, /function showPanel\(index\)\{/);
   assert.match(indexHtml, /function decryptBalance\(\)\{/);
-  assert.match(indexHtml, /receive-decrypt-navfix-international-bills-connected-hide-connect-exact-amount-merchant-main-customer-pay-2026-12-24/);
+  assert.match(indexHtml, /receive-decrypt-navfix-international-bills-connected-hide-connect-exact-amount-merchant-main-customer-pay-darklog-2026-12-24/);
 });
 
 test("no em or en dashes in index.html", () => {
