@@ -10,6 +10,12 @@ export const FORTYTWO_DEFAULT_BASE = "https://api.fortytwo.network/v1";
 export const LASER_TIMEOUT_MS = 60000;
 export const LASER_MAX_ATTEMPTS = 2;
 export const LASER_RETRY_DELAY_MS = 1000;
+// Bill extraction is a short JSON task, not a reasoning task. Fortytwo
+// defaults reasoning_effort to medium and max tokens to the model max,
+// which can make Laser Blue think for a very long time. Turn reasoning
+// off and cap the reply so the answer comes back fast.
+export const LASER_REASONING_EFFORT = "none";
+export const LASER_MAX_TOKENS = 200;
 
 export const BILL_TYPES = [
   "Electricity", "Airtime", "Data", "Cable TV", "School fees",
@@ -203,18 +209,34 @@ export async function assistantParse(text, options) {
   // Laser Blue can be slow to answer. Give each try a full 60 seconds and
   // retry once only when the request times out or cannot be reached. The
   // demo parser below is used only after that real failure.
+  // The guard timer races the whole try, fetch plus reading the JSON body,
+  // and is only cleared after both finish. Even if the fetch or the body
+  // read ignores the abort signal and hangs, the guard still ends the try,
+  // so this function always answers: Laser Blue, or demo after both tries.
   for (let attempt = 1; attempt <= LASER_MAX_ATTEMPTS; attempt += 1) {
     attempts = attempt;
+    res = null;
+    data = null;
     const controller = new AbortController();
-    const timer = setTimeout(function () { controller.abort(); }, timeoutMs);
-    try {
-      res = await fetchImpl(laserEndpoint(env), {
+    let timer = null;
+    const guard = new Promise(function (resolve, reject) {
+      timer = setTimeout(function () {
+        controller.abort();
+        const error = new Error("Laser Blue try timed out");
+        error.name = "AbortError";
+        reject(error);
+      }, timeoutMs);
+    });
+    const work = (async function () {
+      const attemptRes = await fetchImpl(laserEndpoint(env), {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: "Bearer " + apiKey },
         signal: controller.signal,
         body: JSON.stringify({
           model,
           temperature: 0,
+          reasoning_effort: LASER_REASONING_EFFORT,
+          max_tokens: LASER_MAX_TOKENS,
           response_format: { type: "json_object" },
           messages: [
             { role: "system", content: LASER_SYSTEM },
@@ -222,12 +244,22 @@ export async function assistantParse(text, options) {
           ]
         })
       });
-      if (res && res.ok) {
-        data = await res.json().catch(function (e) {
+      let attemptData = null;
+      if (attemptRes && attemptRes.ok) {
+        attemptData = await attemptRes.json().catch(function (e) {
           if (controller.signal.aborted) throw e;
           return null;
         });
       }
+      return { res: attemptRes, data: attemptData };
+    })();
+    // If the guard wins, the hanging work may reject later. Swallow that
+    // late rejection so it never crashes the server.
+    work.catch(function () {});
+    try {
+      const outcome = await Promise.race([work, guard]);
+      res = outcome.res;
+      data = outcome.data;
       break;
     } catch (e) {
       if (attempt >= LASER_MAX_ATTEMPTS) {
