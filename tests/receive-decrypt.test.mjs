@@ -5,7 +5,9 @@ import { isZeroHandle, formatTakings, friendlyDecryptError, ZERO_HANDLE } from "
 
 const indexHtml = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const sealHtml = readFileSync(new URL("../seal.html", import.meta.url), "utf8");
-const sealSrc = readFileSync(new URL("../seal-src.js", import.meta.url), "utf8");
+const payHtml = readFileSync(new URL("../pay.html", import.meta.url), "utf8");
+const merchantSrc = readFileSync(new URL("../merchant-src.js", import.meta.url), "utf8");
+const coreSrc = readFileSync(new URL("../thiqa-seal-core.mjs", import.meta.url), "utf8");
 
 test("Receive payment button has id and slides to receive panel", () => {
   assert.match(indexHtml, /id="receive-payment-btn"[^>]*onclick="go\('receive'\)">Receive payment<\/button>/);
@@ -16,32 +18,33 @@ test("swipe tracking never starts from buttons or links and suppressClick resets
   assert.match(indexHtml, /suppressClick=false;\s*\n\s*if\(e\.target\.closest\('button,a,\[role="button"\],input,select,textarea,label'\)\)return;/);
 });
 
-test("Decrypt my balance button opens seal decrypt flow", () => {
+test("Decrypt my balance decrypts inside the main app, no seal trip", () => {
   assert.match(indexHtml, /id="decrypt-balance-btn"[^>]*onclick="decryptBalance\(\)">Decrypt my balance<\/button>/);
-  assert.match(indexHtml, /location\.href='seal\.html\?decrypt=1'/);
-  assert.doesNotMatch(indexHtml, /0\.00 is still a placeholder here/);
+  assert.match(indexHtml, /function decryptBalance\(\)\{[^}]*merchantDecryptTakings\(\)/);
+  assert.doesNotMatch(indexHtml, /seal\.html\?decrypt=1/);
+  assert.match(indexHtml, /<script src="merchant\.js" defer><\/script>/);
 });
 
 test("decrypted balance is session only, never localStorage", () => {
   assert.match(indexHtml, /sessionStorage\.getItem\('thiqapay-decrypted-balance'\)/);
-  assert.match(sealSrc, /sessionStorage\.setItem\("thiqapay-decrypted-balance"/);
-  assert.doesNotMatch(indexHtml + sealSrc, /localStorage\.(getItem|setItem)\(['"]thiqapay-decrypted-balance/);
+  assert.match(merchantSrc, /sessionStorage\.setItem\("thiqapay-decrypted-balance"/);
+  assert.doesNotMatch(indexHtml + merchantSrc, /localStorage\.(getItem|setItem)\(['"]thiqapay-decrypted-balance/);
   assert.match(indexHtml, /id="balance-value">0\.00</);
 });
 
-test("seal page has clear decrypt section and exact Connect wallet", () => {
-  assert.match(sealHtml, /id="decrypt-card"/);
-  assert.match(sealHtml, /id="decrypt-btn"[^>]*onclick="decryptTakings\(\)">Decrypt my balance<\/button>/);
-  assert.match(sealHtml, /onclick="sealConnect\(\)">Connect wallet<\/button>/);
-  assert.match(sealSrc, /qs\.get\("decrypt"\) === "1"/);
+test("no decrypt section on customer pay screen, seal.html redirects decrypt to Home", () => {
+  assert.doesNotMatch(payHtml, /decrypt-card|Decrypt my balance|decryptTakings/);
+  assert.match(payHtml, /onclick="payConnect\(\)">Connect wallet<\/button>/);
+  assert.match(sealHtml, /qs\.get\("decrypt"\) === "1"[\s\S]*?location\.replace\("index\.html#home"\)/);
 });
 
-test("decrypt uses myTakings handle and Zama SDK decryptValues", () => {
-  assert.match(sealSrc, /"function myTakings\(\) view returns \(bytes32\)"/);
-  assert.match(sealSrc, /await thiqa\.myTakings\(\)/);
-  assert.match(sealSrc, /sdk\.decryption\.decryptValues\(\[\{ encryptedValue: handle, contractAddress: THIQA \}\]\)/);
-  assert.match(sealSrc, /await ensure\(\);[\s\S]*?myTakings/);
-  assert.match(sealSrc, /isZeroHandle\(handle\)/);
+test("decrypt uses myTakings handle and Zama SDK decryptValues in merchant bundle", () => {
+  assert.match(coreSrc, /"function myTakings\(\) view returns \(bytes32\)"/);
+  assert.match(merchantSrc, /await thiqa\.myTakings\(\)/);
+  assert.match(merchantSrc, /sdk\.decryption\.decryptValues\(\[\{ encryptedValue: handle, contractAddress: THIQA \}\]\)/);
+  assert.match(merchantSrc, /await ensureMerchant\(\);[\s\S]*?myTakings/);
+  assert.match(merchantSrc, /isZeroHandle\(handle\)/);
+  assert.match(merchantSrc, /document\.getElementById\("balance-value"\)/);
 });
 
 test("formatTakings uses 6 decimals with at least 2 shown", () => {
@@ -65,5 +68,5 @@ test("friendly decrypt errors cover decline, ACL and gateway", () => {
 });
 
 test("no em or en dashes in changed files", () => {
-  for (const src of [indexHtml, sealHtml, sealSrc]) assert.doesNotMatch(src, /[—–]/);
+  for (const src of [indexHtml, sealHtml, payHtml, merchantSrc, coreSrc]) assert.doesNotMatch(src, /[—–]/);
 });
