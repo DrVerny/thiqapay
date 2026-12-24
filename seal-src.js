@@ -67,17 +67,71 @@ function buildSignInMessage(address) {
     "Nonce: " + signInNonce()
   ].join("\n");
 }
+
+// Once connected and signed in, the Connect wallet button goes away.
+// It returns on disconnect, account change, wrong chain, or declined
+// sign in. Detecting an account alone never hides it.
+function isSealSignedIn() {
+  return !!(account && signedInAccount && signedInAccount.toLowerCase() === account.toLowerCase());
+}
+function updateSealConnectVisibility() {
+  const signedIn = isSealSignedIn();
+  document.querySelectorAll(".connect-wallet-btn").forEach((btn) => {
+    btn.style.display = signedIn ? "none" : "";
+    btn.setAttribute("aria-hidden", signedIn ? "true" : "false");
+  });
+  const actions = document.getElementById("wallet-actions");
+  if (actions) actions.style.display = signedIn ? "flex" : "none";
+  return signedIn;
+}
+function clearSealSession(statusText) {
+  provider = undefined; signer = undefined; account = undefined; sdk = undefined;
+  signedInAccount = null;
+  const walletEl = document.getElementById("wallet");
+  if (walletEl && statusText) walletEl.textContent = statusText;
+  updateSealConnectVisibility();
+}
+window.sealDisconnectWallet = () => { clearSealSession("Not connected"); log("Disconnected from ThiqaPay on this page. Tap Connect wallet to sign in again."); };
+window.sealSwitchWallet = async () => {
+  clearSealSession("Not connected");
+  try {
+    await window.ethereum.request({ method: "wallet_requestPermissions", params: [{ eth_accounts: {} }] });
+  } catch (e) {
+    if (e && e.code === 4001) {
+      document.getElementById("wallet").textContent = "Not signed in. Wallet switch was declined. Tap Connect wallet to sign in.";
+      updateSealConnectVisibility();
+      return;
+    }
+  }
+  try { await connect(); } catch (e) { updateSealConnectVisibility(); log("Error: " + (e.shortMessage || e.message)); }
+};
+if (window.ethereum && window.ethereum.on) {
+  window.ethereum.on("accountsChanged", (accounts) => {
+    const next = accounts && accounts[0];
+    if (!next || !signedInAccount || next.toLowerCase() !== signedInAccount.toLowerCase()) {
+      clearSealSession(next ? "Wallet account changed. Tap Connect wallet to sign in with this account." : "Not connected");
+    }
+  });
+  window.ethereum.on("chainChanged", (chainId) => {
+    if (String(chainId).toLowerCase() !== "0x61") {
+      clearSealSession("Wrong network. Tap Connect wallet to switch to BNB testnet and sign in.");
+    } else {
+      updateSealConnectVisibility();
+    }
+  });
+}
 async function connect() {
   if (!window.ethereum) throw new Error("Install a wallet first, for example MetaMask");
   signedInAccount = null;
   const walletEl = document.getElementById("wallet");
   walletEl.textContent = "Connecting wallet...";
+  updateSealConnectVisibility();
   const accounts = await window.ethereum.request({ method: "eth_requestAccounts" });
   if (!accounts || !accounts[0]) throw new Error("No wallet account returned");
   try { await window.ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0x61" }] }); }
   catch (e) {
     if (e && e.code === 4001) {
-      walletEl.textContent = "Not signed in. BNB testnet switch was declined. Tap Connect wallet again.";
+      walletEl.textContent = "Not signed in. BNB testnet switch was declined. Tap Connect wallet again."; updateSealConnectVisibility();
       throw new Error("Not signed in. BNB testnet switch was declined. Tap Connect wallet again and accept the switch and sign in message.");
     }
     await window.ethereum.request({ method: "wallet_addEthereumChain", params: [{ chainId: "0x61", chainName: "BNB Smart Chain Testnet", rpcUrls: ["https://data-seed-prebsc-1-s1.binance.org:8545"], nativeCurrency: { name: "tBNB", symbol: "tBNB", decimals: 18 }, blockExplorerUrls: ["https://testnet.bscscan.com"] }] });
@@ -97,20 +151,21 @@ async function connect() {
     });
   } catch (e) {
     signedInAccount = null;
-    walletEl.textContent = "Not signed in. Tap Connect wallet again and sign the sign in message to continue.";
+    walletEl.textContent = "Not signed in. Tap Connect wallet again and sign the sign in message to continue."; updateSealConnectVisibility();
     if (e && e.code === 4001) throw new Error("Not signed in. You declined the wallet sign in message. Tap Connect wallet again to sign in.");
     throw e;
   }
   const recovered = ethers.verifyMessage(message, signature);
   if (!recovered || recovered.toLowerCase() !== account.toLowerCase()) {
     signedInAccount = null;
-    walletEl.textContent = "Not signed in. Signature did not match the connected address. Tap Connect wallet again.";
+    walletEl.textContent = "Not signed in. Signature did not match the connected address. Tap Connect wallet again."; updateSealConnectVisibility();
     throw new Error("Not signed in. Sign in signature does not match the connected address.");
   }
   signedInAccount = account;
   const config = createConfig({ chains: [bscTestnet], relayers: { [bscTestnet.id]: web() }, ethereum: window.ethereum });
   sdk = new ZamaSDK(config);
   walletEl.textContent = "Connected " + account + " on BNB testnet. Signed in.";
+  updateSealConnectVisibility();
   log("Connected <b>" + account + "</b>. Signed in. Good to go.");
   return account;
 }
@@ -120,7 +175,7 @@ async function ensure() {
   if (signer && account && signedInAccount && signedInAccount.toLowerCase() === account.toLowerCase()) {
     const current = await window.ethereum.request({ method: "eth_accounts" }).catch(() => []);
     if (current && current[0] && current[0].toLowerCase() === account.toLowerCase()) return;
-    log("Wallet account changed. Connect and sign in again with the new account.");
+    log("Wallet account changed. Connect and sign in again with the new account."); clearSealSession("Wallet account changed. Tap Connect wallet to sign in with this account.");
   }
   await connect();
 }
@@ -130,7 +185,7 @@ function amountMicro() {
   return BigInt(Math.round(v * 1000000));
 }
 
-window.sealConnect = async () => { try { await connect(); } catch (e) { log("Error: " + (e.shortMessage || e.message)); } };
+window.sealConnect = async () => { try { await connect(); } catch (e) { updateSealConnectVisibility(); log("Error: " + (e.shortMessage || e.message)); } };
 
 window.createSealed = async () => {
   try {
@@ -287,3 +342,5 @@ if (qs.get("decrypt") === "1") {
   if (card) { card.classList.add("highlight"); setTimeout(() => card.scrollIntoView({ behavior: "smooth", block: "start" }), 60); }
   if (statusEl) statusEl.textContent = "Tap Decrypt my balance. Connect wallet and sign in first, then sign the decrypt message in your wallet. Only you see your real number.";
 }
+
+updateSealConnectVisibility();
