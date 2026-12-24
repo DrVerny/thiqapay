@@ -8,7 +8,7 @@ import {
 } from "../seal-finalize-retry.mjs";
 
 const coreSrc = readFileSync(new URL("../thiqa-seal-core.mjs", import.meta.url), "utf8");
-const payHtml = readFileSync(new URL("../pay.html", import.meta.url), "utf8");
+const payHtml = readFileSync(new URL("../index.html", import.meta.url), "utf8"); // customer pay mode, joined app
 const indexHtml = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const merchantSrc = readFileSync(new URL("../merchant-src.js", import.meta.url), "utf8");
 
