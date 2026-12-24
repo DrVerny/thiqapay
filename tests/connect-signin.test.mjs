@@ -6,7 +6,7 @@ import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const app = require("../app.js");
 const indexHtml = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-const payHtml = readFileSync(new URL("../pay.html", import.meta.url), "utf8");
+const payHtml = readFileSync(new URL("../index.html", import.meta.url), "utf8"); // customer pay mode, joined app
 const appJs = readFileSync(new URL("../app.js", import.meta.url), "utf8");
 const coreSrc = readFileSync(new URL("../thiqa-seal-core.mjs", import.meta.url), "utf8");
 const paySrc = readFileSync(new URL("../pay-src.js", import.meta.url), "utf8");
