@@ -32,7 +32,7 @@ test("every Connect wallet button is tagged for hiding, exact text kept", () => 
   assert.match(sealHtml, /onclick="sealSwitchWallet\(\)">Switch wallet<\/button>/);
   assert.match(sealHtml, /onclick="sealDisconnectWallet\(\)">Disconnect<\/button>/);
   assert.match(indexHtml, /international-bills-connected-hide-connect-2026-12-24/);
-  assert.match(sealHtml, /receive-decrypt-connected-hide-connect-2026-12-24/);
+  assert.match(sealHtml, /receive-decrypt-connected-hide-connect-exact-amount-2026-12-24/);
 });
 
 test("hide logic is signed-in only in main and seal, returns on exit paths", () => {
