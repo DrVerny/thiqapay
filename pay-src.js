@@ -99,11 +99,16 @@ function applyPayLink(text, sourceLabel, advance) {
   document.getElementById("reference").value = reference;
   showAmountToPay(parsed.amount, parsed.currency, parsed.display);
   if (typeof window.setMode === "function") window.setMode("customer");
-  const clean = "index.html?mode=customer&request=" + encodeURIComponent(requestId) +
-    (reference ? "&reference=" + encodeURIComponent(reference) : "") +
-    (parsed.amount ? "&amount=" + encodeURIComponent(parsed.amount) +
-      "&currency=" + encodeURIComponent(parsed.currency) +
-      (parsed.display ? "&display=" + encodeURIComponent(parsed.display) : "") : "");
+  const cleanParams = new URLSearchParams();
+  cleanParams.set("mode", "customer");
+  cleanParams.set("request", requestId);
+  if (reference) cleanParams.set("reference", reference);
+  if (parsed.amount) {
+    cleanParams.set("amount", parsed.amount);
+    cleanParams.set("currency", parsed.currency);
+    if (parsed.display) cleanParams.set("display", parsed.display);
+  }
+  const clean = "index.html?" + cleanParams.toString();
   try { history.replaceState(null, "", clean); } catch (e) { /* file preview */ }
   const heading = document.getElementById("pay-heading-detail");
   if (heading) {
@@ -221,9 +226,18 @@ window.scanMerchantQr = async () => {
         const raw = (code.rawValue || "").trim();
         if (!raw) continue;
         try {
+          // Show the scanned link right away, fill the paste box,
+          // then auto-apply it: amount shows and the panel slides
+          // to Connect without another tap.
+          const pasteInput = document.getElementById("paste-link");
+          if (pasteInput) pasteInput.value = raw;
+          const scannedBox = document.getElementById("scanned-link-box");
+          const scannedText = document.getElementById("scanned-link-text");
+          if (scannedText) scannedText.textContent = raw;
+          if (scannedBox) scannedBox.classList.add("show");
           applyPayLink(raw, "Merchant QR", true);
           window.stopQrScan(true);
-          setScanStatus("Merchant QR scanned. Request loaded, now connect your customer wallet.");
+          setScanStatus("Merchant QR scanned. Link shown above and loaded, now connect your customer wallet.");
           return;
         } catch (err) {
           setScanStatus("That QR code is not a ThiqaPay pay link. Point at the merchant QR code, or stop and paste the link.");
