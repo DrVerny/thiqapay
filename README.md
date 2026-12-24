@@ -71,6 +71,8 @@ no real money.
 ## Merchant pay bills
 Merchant can pay electricity, airtime, data, cable TV, school fees, transport, shop rent and supplier bills from takings. Demo mode only until a licensed bill payment partner is connected, merchant balance is checked under FHE, and receipt is confirmed by provider. History stores only last 4 digits of meter or account number.
 
+Bills panel also has an International bills demo: country and local currency, bill category, searchable demo biller catalogue plus Other biller, amount in local currency, billing reference, and pay with USDT, USDC, BNB, BTC or ETH with a demo conversion estimate, demo fee and total crypto estimate. Demo catalogue only, not live biller coverage. Demo only, no real money moved. Live version: a licensed partner converts crypto to local currency and pays the biller locally, the biller does not receive crypto, and settlement time is partner dependent, not guaranteed. Wallet confirmation signature pops up like Nigeria bills, and history stores only the last 4 characters of the reference.
+
 ## Thiqa assistant, Laser Blue server side
 Merchant types bill request in plain words, assistant prepares bill form, merchant confirms before payment. The assistant never pays.
 
