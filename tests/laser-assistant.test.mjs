@@ -5,7 +5,9 @@ import {
   assistantParse,
   createServer,
   LASER_MAX_ATTEMPTS,
+  LASER_MAX_TOKENS,
   LASER_MODEL,
+  LASER_REASONING_EFFORT,
   LASER_TIMEOUT_MS
 } from "../server/bills-server.mjs";
 
@@ -41,6 +43,12 @@ test("Laser Blue success: strict JSON bill, key only in server header", async ()
   const sent = JSON.parse(seenOptions.body);
   assert.equal(sent.model, LASER_MODEL);
   assert.equal(sent.model, "fortytwo/laser-blue");
+  assert.equal(LASER_REASONING_EFFORT, "none");
+  assert.equal(sent.reasoning_effort, "none", "bill extraction turns reasoning off, not the medium default");
+  assert.equal(LASER_MAX_TOKENS, 200);
+  assert.equal(sent.max_tokens, 200, "reply capped, not the model max default");
+  assert.equal(sent.temperature, 0);
+  assert.deepEqual(sent.response_format, { type: "json_object" });
   assert.equal(result.source, "laser-blue-server");
   assert.equal(result.bill.billType, "Electricity");
   assert.equal(result.bill.provider, "IKEDC");
@@ -115,6 +123,53 @@ test("Laser Blue unreachable twice only then falls back to demo parser", async (
   assert.equal(result.reason, "laser-unreachable");
   assert.equal(result.attempts, 2);
   assert.equal(result.bill.provider, "IKEDC");
+});
+
+test("hanging Laser fetch ignoring abort still answers demo after both tries", async () => {
+  let calls = 0;
+  const fetchImpl = () => {
+    calls += 1;
+    return new Promise(() => {}); // never settles, ignores the abort signal
+  };
+  const started = Date.now();
+  const result = await assistantParse("Pay 5k IKEDC electricity meter 1234567890", {
+    env: { FORTYTWO_API_KEY: "test-server-key" },
+    fetchImpl,
+    laserTimeoutMs: 30,
+    laserRetryDelayMs: 0
+  });
+  assert.equal(calls, 2);
+  assert.equal(result.source, "local-demo-parser");
+  assert.equal(result.reason, "laser-unreachable");
+  assert.equal(result.attempts, 2);
+  assert.ok(Date.now() - started < 2000, "guard ends each hanging try, server always responds");
+});
+
+test("hanging Laser JSON body read is covered by the guard, retry can succeed", async () => {
+  let calls = 0;
+  const fetchImpl = async () => {
+    calls += 1;
+    if (calls === 1) {
+      return { ok: true, status: 200, json: () => new Promise(() => {}) };
+    }
+    return laserReply(JSON.stringify({
+      billType: "Electricity",
+      provider: "IKEDC",
+      amountNGN: 5000,
+      number: "1234567890",
+      schoolKind: "",
+      schoolName: ""
+    }));
+  };
+  const result = await assistantParse("Pay 5k IKEDC electricity meter 1234567890", {
+    env: { FORTYTWO_API_KEY: "test-server-key" },
+    fetchImpl,
+    laserTimeoutMs: 30,
+    laserRetryDelayMs: 0
+  });
+  assert.equal(calls, 2);
+  assert.equal(result.source, "laser-blue-server");
+  assert.equal(result.attempts, 2);
 });
 
 test("Laser Blue HTTP error does not retry", async () => {
