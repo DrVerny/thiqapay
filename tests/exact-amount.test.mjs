@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 const paySrc = readFileSync(new URL("../pay-src.js", import.meta.url), "utf8");
 const merchantSrc = readFileSync(new URL("../merchant-src.js", import.meta.url), "utf8");
 const coreSrc = readFileSync(new URL("../thiqa-seal-core.mjs", import.meta.url), "utf8");
-const payHtml = readFileSync(new URL("../pay.html", import.meta.url), "utf8");
+const payHtml = readFileSync(new URL("../index.html", import.meta.url), "utf8"); // customer pay mode, joined app
 const appJs = readFileSync(new URL("../app.js", import.meta.url), "utf8");
 const indexHtml = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 
@@ -47,6 +47,6 @@ test("no amount doubling anywhere in pay, merchant, core, app or index", () => {
 test("customer pay copy says exact amount and marker bumped", () => {
   assert.match(payHtml, /Mint and wrap exact amount/);
   assert.match(payHtml, /mint and wrap the exact amount above, nothing extra/);
-  assert.match(payHtml, /exact-amount-merchant-main-customer-pay-darklog-customer-qr-scan-2026-12-24/);
+  assert.match(payHtml, /exact-amount-merchant-main-customer-pay-darklog-customer-qr-scan-amount-shown-horizontal-joined-one-app-2026-12-24/);
   assert.doesNotMatch(payHtml + paySrc + merchantSrc + coreSrc, /[—–]/);
 });
