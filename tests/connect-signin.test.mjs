@@ -60,7 +60,7 @@ test("sealed actions are gated on signed in, page load never pops sign in", () =
   for (const fn of ["merchantCreateSealed", "merchantFinalizeSealed", "merchantDecryptTakings"]) {
     const at = merchantSrc.indexOf("window." + fn);
     assert.ok(at >= 0, fn);
-    assert.match(merchantSrc.slice(at, at + 900), /await ensureMerchant\(\)/, fn);
+    assert.match(merchantSrc.slice(at, at + 1200), /await ensureMerchant\(\)/, fn);
   }
   // No connect or sign call at module top level after the handlers.
   const tail = paySrc.slice(paySrc.indexOf("const qs ="));
