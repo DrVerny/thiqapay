@@ -53,7 +53,9 @@ and Settings panels moving horizontally. Receive creates the sealed
 request with amount, currency, use, merchant policy and an
 auto-generated alphanumeric reference, encrypts the amount with Zama
 FHE and calls createRequest. It then shows the Request ID, reference,
-customer pay link and QR. The link and QR open customer pay mode in
+customer pay link under the QR with a Copy link button. Each created
+request gets a fresh reference, and a fresh reference is ready for the
+next request. The link and QR open customer pay mode in
 this same app and carry Request ID, reference and the amount to pay,
 for example index.html?mode=customer&request=ID&reference=REF&amount=3.225806&currency=cUSDCMock&display=5000%20NGN,
 so the customer sees what to pay. Anyone with the link or QR can see the
@@ -64,7 +66,7 @@ mode for that tab session only. Merchant sign in is the merchant mode
 Connect wallet sign in, the merchant Connect wallet buttons hide once
 signed in.
 
-Customer pay mode opens on the paste box first, with Scan merchant QR below as the alternative. Customer pay mode moves horizontally like merchant mode: panel 1
+Customer pay mode opens on the paste box first, with Scan merchant QR below as the alternative. A successful scan shows the scanned link, fills the paste box, applies it automatically and slides to Connect. Customer pay mode moves horizontally like merchant mode: panel 1
 Paste link first, then Amount to pay, then Scan merchant QR, panel 2 Connect plus mint exact, panel
 3 Pay sealed plus finalize/status, with bottom step nav and vertical
 scroll inside each panel. Buttons and inputs do not start swipe
