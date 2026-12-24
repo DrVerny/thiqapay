@@ -32,8 +32,20 @@ function cleanDisplay(value) {
   return /^[A-Za-z0-9][A-Za-z0-9 .,_-]*$/.test(display) ? display : "";
 }
 
+// Links copied from a page that put the URL in HTML text without
+// escaping came out corrupted: &currency was read as the &curren
+// entity plus cy, giving amount=3.225806¤cy=cUSDCMock. Repair that
+// exact corruption so old copied links still load, amount and
+// display intact, currency back to cUSDCMock.
+function repairCorruptedCurrency(text) {
+  return String(text)
+    .replace(/¤cy=/g, "&currency=")
+    .replace(/&curren;?cy=/g, "&currency=")
+    .replace(/%C2%A4cy=/gi, "&currency=");
+}
+
 export function parsePayLink(text) {
-  const raw = String(text || "").trim();
+  const raw = repairCorruptedCurrency(String(text || "").trim());
   if (!raw) {
     throw new Error("Paste the merchant pay link first, or scan the merchant QR code.");
   }
@@ -64,7 +76,7 @@ export function parsePayLink(text) {
     requestId,
     reference: cleanReference(params.get("reference") || params.get("ref")),
     amount,
-    currency: cleanCurrency(params.get("currency")),
+    currency: cleanCurrency(params.get("currency") || params.get("¤cy")),
     display: cleanDisplay(params.get("display")),
     hadAmount: Boolean(amount)
   };
