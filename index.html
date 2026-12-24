@@ -5,7 +5,7 @@
 <meta name="description" content="ThiqaPay merchant payments on BNB testnet. Amounts sealed with Zama FHE, proof public.">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('thiqapay-theme')==='dark'?'dark':'light';if(localStorage.getItem('thiqapay-pin')||localStorage.getItem('thiqapay-2fa'))document.documentElement.dataset.pinLocked='1';}catch(e){document.documentElement.dataset.theme='light';}</script>
 <style>
-:root{--blue:#0B4F9C;--yellow:#FFD93D;--lemon:#7AC70C;--ink:#123A5A;--muted:#5b7a94;--line:#e3eef7;--bg:#f4f8fc;--card:#fff;--radius:18px}
+:root{--blue:#0B4F9C;--yellow:#FFD93D;--lemon:#7AC70C;--ink:#123A5A;--muted:#5b7a94;--line:#e3eef7;--bg:#f4f8fc;--card:#fff;--soft:#f4f8fc;--radius:18px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
 body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-feature-settings:"cv11","ss01";-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;margin:0;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.45;overflow:hidden}
@@ -70,11 +70,11 @@ input,select{font-variant-numeric:tabular-nums;width:100%;min-height:52px;paddin
 input:focus,select:focus{border-color:var(--blue);outline:none;box-shadow:0 0 0 3px rgba(122,199,12,.28)}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media(max-width:430px){.row2{grid-template-columns:1fr}}
-.confirm{background:#fffbea;border:1px solid #f3e3a1;border-radius:14px;padding:13px 14px;margin:14px 0;font-size:14.5px}
+.confirm{background:#fffbea;color:var(--ink);border:1px solid #f3e3a1;border-radius:14px;padding:13px 14px;margin:14px 0;font-size:14.5px}
 .confirm b{color:var(--blue)}
 #qr,#seal-qr{display:flex;justify-content:center;padding:14px 0 4px}
-#merchant-out{font-size:14.5px}
-#merchant-out p{margin:8px 0;padding:10px 12px;background:var(--soft,#f4f8fc);border-radius:12px;word-break:break-word}
+#merchant-out{font-size:14.5px;color:var(--ink)}
+#merchant-out p{margin:8px 0;padding:10px 12px;background:var(--soft);color:var(--ink);border:1px solid var(--line);border-radius:12px;word-break:break-word}
 #qr img,#seal-qr img{border-radius:10px}
 .qrnote{text-align:center}
 .services{padding:6px 18px}
@@ -83,13 +83,13 @@ input:focus,select:focus{border-color:var(--blue);outline:none;box-shadow:0 0 0 
 .svc .ic{width:44px;height:44px;border-radius:13px;background:#eef6ff;display:flex;align-items:center;justify-content:center;font-size:21px;flex:0 0 auto}
 .svc small{display:block;color:var(--muted);font-weight:500;font-size:13px}
 .svc .chev{margin-left:auto;color:var(--muted);font-size:20px}
-#history p{margin:0;padding:13px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+#history p{margin:0;padding:13px 0;border-bottom:1px solid var(--line);font-size:14.5px;color:var(--ink)}
 #history p:last-child{border-bottom:0}
-.receipt{background:#f4fbf0;border:1px solid #d8efc2;border-radius:14px;padding:13px 14px;margin-top:12px;font-size:14.5px}
+.receipt{background:#f4fbf0;color:var(--ink);border:1px solid #d8efc2;border-radius:14px;padding:13px 14px;margin-top:12px;font-size:14.5px}
 .receipt:empty{display:none}
 #out:empty,#swapout:empty,#aiout:empty,#billout:empty{display:none}
 .rates{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
-.rate{background:#f4f8fc;border-radius:14px;padding:12px}
+.rate{background:#f4f8fc;color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:12px}
 .rate b{display:block;font-size:16px;color:var(--blue)}
 .contractlink{word-break:break-all;font-size:14px}
 .bottomnav{flex:0 0 auto;z-index:30;background:#fff;border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(6,1fr);box-shadow:0 -4px 18px rgba(18,58,90,.07)}
@@ -98,7 +98,7 @@ input:focus,select:focus{border-color:var(--blue);outline:none;box-shadow:0 0 0 
 .bottomnav button.active{color:var(--blue)}
 .bottomnav button.active .nic{background:var(--yellow);border-radius:999px;padding:3px 10px}
 .footer{text-align:center;padding:8px 10px 4px}
-html[data-theme="dark"]{--bg:#101418;--card:#1b222b;--ink:#eef4fa;--muted:#a9bccb;--line:#2c3844}
+html[data-theme="dark"]{--bg:#101418;--card:#1b222b;--ink:#eef4fa;--muted:#a9bccb;--line:#2c3844;--soft:#12181f}
 html[data-theme="dark"] body{background:var(--bg)}
 html[data-theme="dark"] .topbar{background:rgba(16,20,24,.94)}
 html[data-theme="dark"] .brand{color:#7db8f0}
@@ -108,10 +108,12 @@ html[data-theme="dark"] .bottomnav button.active{color:#7db8f0}
 html[data-theme="dark"] .bottomnav button.active .nic{color:var(--blue)}
 html[data-theme="dark"] input,html[data-theme="dark"] select{background:#12181f;color:var(--ink);border-color:var(--line)}
 html[data-theme="dark"] .btn-soft{background:#22303d;color:#9fd0ff}
-html[data-theme="dark"] .confirm{background:#2a2410;border-color:#5c4d16}
+html[data-theme="dark"] .confirm{background:#2a2410;color:#eef4fa;border-color:#5c4d16}
 html[data-theme="dark"] .confirm b{color:var(--yellow)}
-html[data-theme="dark"] .receipt{background:#1c2a14;border-color:#3c5a24}
-html[data-theme="dark"] .rate{background:#12181f}
+html[data-theme="dark"] .receipt{background:#1c2a14;color:#eef4fa;border-color:#3c5a24}
+html[data-theme="dark"] #merchant-out,html[data-theme="dark"] #history p{color:#eef4fa}
+html[data-theme="dark"] #merchant-out p{background:#12181f;color:#eef4fa;border-color:var(--line)}
+html[data-theme="dark"] .rate{background:#12181f;color:#eef4fa}
 html[data-theme="dark"] .rate b{color:#7db8f0}
 html[data-theme="dark"] .svc .ic{background:#22303d}
 html[data-theme="dark"] .proof .paid{background:#243a12;color:#b9e986}
@@ -137,8 +139,8 @@ html[data-theme="dark"] .quick button:nth-child(3) .ic{background:#22303d}
 .vaultbadge{display:inline-flex;align-items:center;gap:10px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:7px 16px 7px 8px;font-size:15px;font-weight:800;position:relative;z-index:1}
 .vaulticon{width:46px;height:46px;flex:0 0 auto}
 .balance-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;position:relative;z-index:1}
-.warnbox{background:#fffbea;border:1px solid #f3e3a1;border-radius:14px;padding:13px 14px;margin:14px 0;font-size:14.5px}
-html[data-theme="dark"] .warnbox{background:#2a2410;border-color:#5c4d16}
+.warnbox{background:#fffbea;color:var(--ink);border:1px solid #f3e3a1;border-radius:14px;padding:13px 14px;margin:14px 0;font-size:14.5px}
+html[data-theme="dark"] .warnbox{background:#2a2410;color:#eef4fa;border-color:#5c4d16}
 .checkrow{display:flex;gap:10px;align-items:flex-start;margin:14px 0;font-size:14.5px;font-weight:600;color:var(--ink)}
 .checkrow input{width:26px;height:26px;min-height:26px;flex:0 0 auto;margin:0;accent-color:var(--lemon)}
 #exsend-out:empty{display:none}
@@ -155,8 +157,8 @@ html[data-theme="dark"] .warnbox{background:#2a2410;border-color:#5c4d16}
 .verifybadge.on{background:var(--lemon)}
 .logowrap{position:relative;flex:0 0 auto}
 .logowrap .verifybadge{width:26px;height:26px;font-size:15px;right:-2px;bottom:-2px;border-color:var(--card)}
-.verifystatus{display:flex;align-items:center;gap:10px;background:#f4f8fc;border-radius:14px;padding:13px 14px;margin:12px 0}
-html[data-theme="dark"] .verifystatus{background:#12181f}
+.verifystatus{display:flex;align-items:center;gap:10px;background:#f4f8fc;color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:13px 14px;margin:12px 0}
+html[data-theme="dark"] .verifystatus{background:#12181f;color:#eef4fa}
 .verifystatus .vicon{width:40px;height:40px;border-radius:50%;background:#dbe7f2;color:var(--blue);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;flex:0 0 auto}
 .verifystatus.on .vicon{background:#eaf7d6;color:#3f6d05}
 .tier{display:flex;gap:12px;padding:13px 0;border-bottom:1px solid var(--line)}
@@ -167,6 +169,8 @@ html[data-theme="dark"] .tier .tic{background:#22303d}
 .tier .tag{margin-left:auto;flex:0 0 auto;font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px;background:#eef6ff;color:var(--blue);height:fit-content}
 .tier .tag.on{background:#eaf7d6;color:#3f6d05}
 .tier .tag.later{background:#f0f0f0;color:#777}
+html[data-theme="dark"] .tier .tag{background:#22303d;color:#9fd0ff}
+html[data-theme="dark"] .tier .tag.on{background:#243a12;color:#b9e986}
 html[data-theme="dark"] .tier .tag.later{background:#22303d;color:var(--muted)}
 #pin-lock{display:none;position:fixed;inset:0;z-index:100;background:linear-gradient(160deg,#0B4F9C,#0d63c2);color:#fff;align-items:center;justify-content:center;padding:22px}
 html[data-pin-locked="1"] #pin-lock{display:flex}
@@ -182,9 +186,9 @@ html[data-pin-locked="1"] #pin-lock{display:flex}
 #totp-entry{text-align:center;font-size:24px;letter-spacing:.28em;font-weight:900;background:#fff;color:var(--blue);border:0;margin-top:10px}
 #totp-qr{display:flex;justify-content:center;background:#fff;padding:14px;border-radius:16px;margin:12px auto;width:fit-content}
 #totp-qr img,#totp-qr canvas{display:block}
-.secretcode{display:block;word-break:break-all;background:var(--soft);border:1px dashed var(--line);border-radius:12px;padding:12px;font-family:ui-monospace,monospace;font-weight:800;letter-spacing:.08em;text-align:center}
+.secretcode{display:block;word-break:break-all;background:var(--soft);color:var(--ink);border:1px dashed var(--line);border-radius:12px;padding:12px;font-family:ui-monospace,monospace;font-weight:800;letter-spacing:.08em;text-align:center}
 .backupcodes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
-.backupcodes code{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center;font-family:ui-monospace,monospace;font-weight:800}
+.backupcodes code{background:var(--soft);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center;font-family:ui-monospace,monospace;font-weight:800}
 
 .billsegment{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#eef6ff;border-radius:999px;padding:5px;margin:14px 0 4px}
 .billsegment button{min-height:50px;border-radius:999px;background:transparent;color:var(--blue);font-size:15px;padding:10px 8px}
@@ -192,18 +196,19 @@ html[data-pin-locked="1"] #pin-lock{display:flex}
 html[data-theme="dark"] .billsegment{background:#12181f}
 html[data-theme="dark"] .billsegment button{color:#9fd0ff}
 html[data-theme="dark"] .billsegment button.active,html[data-theme="dark"] .billsegment button[aria-pressed="true"]{background:var(--yellow);color:var(--blue)}
-.intl-estimate{background:#f4fbf0;border:1px solid #d8efc2;border-radius:14px;padding:13px 14px;margin:14px 0;font-size:14.5px}
+.intl-estimate{background:#f4fbf0;color:var(--ink);border:1px solid #d8efc2;border-radius:14px;padding:13px 14px;margin:14px 0;font-size:14.5px}
 .intl-estimate b{color:var(--blue)}
-html[data-theme="dark"] .intl-estimate{background:#1c2a14;border-color:#3c5a24}
+html[data-theme="dark"] .intl-estimate{background:#1c2a14;color:#eef4fa;border-color:#3c5a24}
 html[data-theme="dark"] .intl-estimate b{color:var(--yellow)}
 #intl-bill-out:empty{display:none}
 .amountwrap{display:flex;align-items:center;gap:10px}
 .amountwrap input{flex:1}
 .amountwrap .curcode{font-weight:900;color:var(--blue);min-width:44px}
 html[data-theme="dark"] .amountwrap .curcode{color:var(--yellow)}
+#assistant-server-status,#logo-status,#pin-status,#profile-status,#theme-status,#totp-status,#totp-setup-status,#verify-status{color:var(--muted)}
 .balance,#balance-value,#receive-preview,#history,.receipt,.rates,#swapout,#billout,#aiout{font-variant-numeric:tabular-nums}
 </style></head>
-<body data-build="merchant-smooth-schools-exchange-vault-logo-verification-pin-2fa-inter-zero-vault-scrollfix-laser-assistant-connect-signin-pay-bill-wallet-popup-default-laser-server-laser-timeout-retry-receive-decrypt-navfix-international-bills-connected-hide-connect-exact-amount-merchant-main-customer-pay-2026-12-24">
+<body data-build="merchant-smooth-schools-exchange-vault-logo-verification-pin-2fa-inter-zero-vault-scrollfix-laser-assistant-connect-signin-pay-bill-wallet-popup-default-laser-server-laser-timeout-retry-receive-decrypt-navfix-international-bills-connected-hide-connect-exact-amount-merchant-main-customer-pay-darklog-2026-12-24">
 <main id="home">
 <header class="topbar">
   <div class="brandwrap"><span class="avatarwrap"><button class="avatar" id="merchant-avatar" onclick="go('settings')" aria-label="Merchant logo, tap to change in Settings" title="Tap to change your logo">T</button><span class="verifybadge" id="verify-badge" title="Not verified yet" aria-label="Verification badge">✓</span></span>
