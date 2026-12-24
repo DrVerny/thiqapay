@@ -1,7 +1,8 @@
 // ThiqaPay merchant bundle for the main app, index.html.
 // Merchant create sealed request, finalize proof and decrypt balance
 // live inside the main app. The customer only gets the separate pay
-// screen, pay.html, with no amount in its link or QR.
+// screen, pay.html. The customer link and QR show the amount to
+// pay, anyone with the link can see it, amount sealed on chain.
 // Bundled with esbuild as an IIFE, merchant.js, so it adds no global
 // lexical declarations next to app.js and the inline script.
 import { ethers } from "ethers";
@@ -84,15 +85,23 @@ async function ensureMerchant() {
   return account;
 }
 
-function customerPayUrl(id, ref) {
-  // No amount in the customer link or QR, ever. Request ID and the
-  // public reference code only.
+function customerPayUrl(id, ref, sealedText, displayText) {
+  // The customer must see the amount to pay, so the link and QR
+  // carry amount and currency, plus the original display amount
+  // when known. Anyone with the link or QR can see the amount to
+  // pay. The amount still stays sealed on chain, public proof is
+  // only Paid or Refunded.
   const base = location.origin + location.pathname.replace(/index\.html$/, "");
-  return base + "pay.html?request=" + encodeURIComponent(id) + "&reference=" + encodeURIComponent(ref);
+  let url = base + "pay.html?request=" + encodeURIComponent(id) + "&reference=" + encodeURIComponent(ref);
+  if (sealedText && /^\d+(\.\d{1,6})?$/.test(sealedText)) {
+    url += "&amount=" + encodeURIComponent(sealedText) + "&currency=cUSDCMock";
+    if (displayText) url += "&display=" + encodeURIComponent(displayText);
+  }
+  return url;
 }
 
-function showCustomerLink(id, ref, sealedText) {
-  const link = customerPayUrl(id, ref);
+function showCustomerLink(id, ref, sealedText, displayText) {
+  const link = customerPayUrl(id, ref, sealedText, displayText);
   const linkEl = document.getElementById("customer-pay-link");
   if (linkEl) linkEl.innerHTML = '<a href="' + link + '">' + link + "</a>";
   const qrEl = document.getElementById("qr");
@@ -102,8 +111,9 @@ function showCustomerLink(id, ref, sealedText) {
   }
   const note = document.getElementById("customer-pay-note");
   if (note) {
-    note.textContent = "Customer scans this QR or opens the link on the separate pay screen. " +
-      "Tell the customer to pay " + sealedText + " cUSDCMock. The QR and link carry no amount.";
+    note.textContent = "Customer scans this QR or opens the link on the separate pay screen and sees Amount to pay: " +
+      sealedText + " cUSDCMock" + (displayText ? " (" + displayText + ")" : "") +
+      ". Anyone with the link or QR can see the amount to pay. The amount stays sealed on chain, public proof is only Paid or Refunded.";
   }
   return link;
 }
@@ -135,15 +145,20 @@ window.merchantCreateSealed = async () => {
     if (reqEl) reqEl.value = requestId;
     resetFinalizeButton();
     const sealedText = formatMicro(micro);
-    const link = showCustomerLink(requestId, reference, sealedText);
+    const displayText = amount + " " + cur;
+    try {
+      localStorage.setItem("thiqapay-seal-amount", sealedText);
+      localStorage.setItem("thiqapay-seal-display", displayText);
+    } catch (e) {}
+    const link = showCustomerLink(requestId, reference, sealedText, displayText);
     try {
       localStorage.setItem("thiqapay-receive-draft", JSON.stringify({
         currency: document.getElementById("cur").value, use, mode: modeEl.value
       }));
     } catch (e) {}
     log("<b>Sealed request created. Reference " + escHtml(reference) + ", on-chain Request ID " + requestId + ".</b> " +
-      "Customer pays " + sealedText + " cUSDCMock on the separate pay screen: " + escHtml(link) +
-      " The link and QR carry no amount. After the customer pays, tap Finalize payment here.");
+      "Customer sees Amount to pay " + sealedText + " cUSDCMock (" + escHtml(displayText) + ") on the separate pay screen: " + escHtml(link) +
+      " Anyone with the link or QR can see the amount to pay, it stays sealed on chain. After the customer pays, tap Finalize payment here.");
   } catch (e) {
     log("Error: " + (e.shortMessage || e.message));
   } finally {
@@ -230,7 +245,7 @@ window.merchantDecryptTakings = async () => {
       const clear = values[handle] != null ? values[handle] : values[String(handle).toLowerCase()];
       if (clear == null) throw new Error("Zama gateway returned no value. Wait 1 minute and tap Decrypt my balance again.");
       micro = BigInt(clear);
-      if (statusEl) statusEl.textContent = "Decrypted sealed takings for this session only, in cUSDCMock test token. Customers still see Paid or Refunded proof, never your amount.";
+      if (statusEl) statusEl.textContent = "Decrypted sealed takings for this session only, in cUSDCMock test token. Customers see the amount to pay for their own request and Paid or Refunded proof, never your total takings.";
     }
     const formatted = formatTakings(micro);
     if (valueEl) valueEl.textContent = formatted;
@@ -252,5 +267,7 @@ showReference();
 if (requestId) {
   const reqEl = document.getElementById("merchant-request");
   if (reqEl) reqEl.value = requestId;
-  showCustomerLink(requestId, reference, "the sealed amount the merchant told you");
+  showCustomerLink(requestId, reference,
+    localStorage.getItem("thiqapay-seal-amount") || "",
+    localStorage.getItem("thiqapay-seal-display") || "");
 }
