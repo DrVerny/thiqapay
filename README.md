@@ -40,39 +40,72 @@ On-chain conversion is not built yet, so do not claim it.
 ## Builder
 Moshood Sodiq Olasunkanmi, Lagos, Nigeria. THE LAST SIGNAL submitted Zama Season 5, December 13, 2026.
 
-## Screens, merchant main app and customer pay
-Merchant stays inside the main app, index.html. Receive panel creates the
-sealed request with amount, currency, use, merchant policy and an
-auto-generated alphanumeric reference, encrypts the amount with Zama FHE and
-calls createRequest. It then shows the Request ID, reference, customer pay
-link and QR. The link and QR carry Request ID and reference only, never an
-amount. Merchant finalize proof is also in Receive, and Decrypt my balance
-is on Home, decrypting sealed takings in the main app for that tab session
-only. Merchant sign in is the main app Connect wallet sign in, the button
-hides once signed in.
+## Screens, one joined app, merchant and customer pay
+ThiqaPay is one joined app, index.html, one download. First open with no
+saved mode and no pay link shows two big choices, I am a merchant and
+I am paying. The choice is saved on the device as thiqapay-mode and
+remembered next open. A Merchant and Customer pay toggle at the top
+switches mode any time, so the person slides between sides in the
+same app.
 
-Customer only gets the separate pay screen, pay.html?request=ID&reference=REF.
-The customer can also scan the merchant QR code with the rear camera
-(BarcodeDetector where the browser has it, video decoded on the device and
-never uploaded) or paste the pay link, or type the Request ID, on that
-screen. A pasted or scanned amount parameter is ignored and removed.
-There the customer connects and signs in, types the cUSDCMock amount the
-merchant told them, mints and wraps the exact amount, pays sealed, checks
-request status and can finalize proof. No merchant create or decrypt on
-that screen, and merchant cannot pay self. Old seal.html links redirect:
-customer links go to pay.html with any amount parameter removed, decrypt
-links go to index.html#home.
+Merchant mode has Home, Receive, Exchange, Bills, Assistant, History
+and Settings panels moving horizontally. Receive creates the sealed
+request with amount, currency, use, merchant policy and an
+auto-generated alphanumeric reference, encrypts the amount with Zama
+FHE and calls createRequest. It then shows the Request ID, reference,
+customer pay link and QR. The link and QR open customer pay mode in
+this same app and carry Request ID, reference and the amount to pay,
+for example index.html?mode=customer&request=ID&reference=REF&amount=3.225806&currency=cUSDCMock&display=5000%20NGN,
+so the customer sees what to pay. Anyone with the link or QR can see the
+amount to pay. The amount stays sealed on chain, public proof is only
+Paid or Refunded. Merchant finalize proof is also in Receive, and
+Decrypt my balance is on Home, decrypting sealed takings in merchant
+mode for that tab session only. Merchant sign in is the merchant mode
+Connect wallet sign in, the merchant Connect wallet buttons hide once
+signed in.
 
-Bundles, all esbuild IIFE: npm run build:merchant writes merchant.js from
-merchant-src.js, npm run build:pay writes pay.js from pay-src.js. Both share
-thiqa-seal-core.mjs for wallet sign in, hide Connect wallet and finalize
-retry. seal-src.js and seal.js stay in the repo for history.
+Customer pay mode moves horizontally like merchant mode: panel 1
+Scan/Paste plus Amount to pay, panel 2 Connect plus mint exact, panel
+3 Pay sealed plus finalize/status, with bottom step nav and vertical
+scroll inside each panel. Buttons and inputs do not start swipe
+tracking. Opening a merchant QR or link skips the role choice and
+opens customer pay mode with the amount shown.
+A big Amount to pay card at the top shows the exact cUSDCMock amount, with the original
+display amount when the merchant sent one, and the amount input is
+prefilled exact. The customer can still edit it, for example a
+partial payment where the merchant policy allows it. The customer can
+also scan the merchant QR code with the rear camera (BarcodeDetector
+where the browser has it, video decoded on the device and never
+uploaded) or paste the pay link, or type the Request ID. A pasted or
+scanned amount is validated as a positive decimal with maximum 6
+decimal places, shown and prefilled, and kept in the address bar.
+With no amount in the link, the screen says to enter the amount the
+merchant told them. There the customer connects and signs in, the
+customer Connect wallet button hides once signed in, mints and wraps
+the exact amount, pays sealed, checks request status and can finalize
+proof. No merchant create or decrypt in customer pay mode, and
+merchant cannot pay self. Merchant mode hides customer panels and
+nav, customer pay mode hides merchant panels and nav. Dark and light
+mode are interlinked across both modes.
+
+Old pay.html links redirect to index.html?mode=customer keeping
+request, reference and the amount to pay. Old seal.html customer
+links do the same, seal decrypt links go to merchant mode Home,
+index.html?mode=merchant#home.
+
+Bundles, all esbuild IIFE: npm run build:merchant writes merchant.js
+from merchant-src.js, npm run build:pay writes pay.js from
+pay-src.js. Both load in index.html and share thiqa-seal-core.mjs for
+wallet sign in, hide Connect wallet and finalize retry. seal-src.js
+and seal.js stay in the repo for history.
 
 ## Run prototype
-Open index.html in a browser. Wallet connect switches to BNB testnet
-chain 97 and pops the ThiqaPay sign in message. Create a sealed request in
-Receive, open the customer pay link in a second wallet account, mint and
-wrap the exact amount, pay sealed, then finalize in Receive or on pay.html.
+Open index.html in a browser, choose I am a merchant or I am paying.
+Wallet connect switches to BNB testnet chain 97 and pops the ThiqaPay
+sign in message. Create a sealed request in Receive in merchant mode,
+open the customer pay link in a second wallet account, it opens
+customer pay mode in the same app, mint and wrap the exact amount,
+pay sealed, then finalize in Receive or in customer pay mode.
 Test tokens only, no real money.
 
 ## Contract
@@ -93,7 +126,7 @@ chain after deploy, PaymentRequested, PaymentEscrowed, PaymentCompleted and
 PaymentRefunded events give public proof with sealed amounts. Merchant
 decrypts own takings privately.
 
-Demo settlement test: on the customer pay screen, change the amount to pay. Exact
+Demo settlement test: in customer pay mode, change the amount to pay. Exact
 amount settles to merchant. A lower amount settles only under AcceptPartial
 and refunds under ExactOnly. A higher amount always refunds. Demo mode moves
 no real money.
