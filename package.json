@@ -6,8 +6,9 @@
   "author": "Moshood Sodiq Olasunkanmi",
   "license": "MIT",
   "scripts": {
-    "test": "node --test tests/thiqapay.test.mjs",
-    "compile": "node scripts/compile.cjs"
+    "test": "node --test tests/*.test.mjs",
+    "compile": "node scripts/compile.cjs",
+    "build:seal": "esbuild seal-src.js --bundle --minify --format=iife --platform=browser --alias:node:url=./node-url-shim.js --outfile=seal.js"
   },
   "devDependencies": {
     "@fhevm/solidity": "0.14.9",
