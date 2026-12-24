@@ -183,7 +183,7 @@ html[data-pin-locked="1"] #pin-lock{display:flex}
 
 .balance,#balance-value,#receive-preview,#history,.receipt,.rates,#swapout,#billout,#cust-out,#aiout{font-variant-numeric:tabular-nums}
 </style></head>
-<body data-build="merchant-smooth-schools-exchange-vault-logo-verification-pin-2fa-inter-zero-vault-scrollfix-laser-assistant-2026-12-23">
+<body data-build="merchant-smooth-schools-exchange-vault-logo-verification-pin-2fa-inter-zero-vault-scrollfix-laser-assistant-connect-signin-2026-12-24">
 <main id="home">
 <header class="topbar">
   <div class="brandwrap"><span class="avatarwrap"><button class="avatar" id="merchant-avatar" onclick="go('settings')" aria-label="Merchant logo, tap to change in Settings" title="Tap to change your logo">T</button><span class="verifybadge" id="verify-badge" title="Not verified yet" aria-label="Verification badge">✓</span></span>
@@ -368,7 +368,7 @@ html[data-pin-locked="1"] #pin-lock{display:flex}
     <span class="vicon" id="verify-icon">?</span>
     <div><b id="verify-status">Not verified yet</b><div class="small" id="verify-detail">Connect your merchant wallet to verify this device at Basic tier.</div></div>
   </div>
-  <button class="btn-soft btn-block" onclick="connectWallet()">Connect wallet to verify</button>
+  <button class="btn-soft btn-block" onclick="connectWallet()">Connect wallet</button>
   <h3 style="margin-top:18px">Business profile, this device only</h3>
   <p class="small">Saved in this browser only. Nothing is sent anywhere in this demo.</p>
   <label for="profile-name">Business name</label>
@@ -657,7 +657,7 @@ function toggleTheme(){setTheme(document.documentElement.dataset.theme==='dark'?
 setTheme(document.documentElement.dataset.theme==='dark'?'dark':'light');
 var balanceHidden=false;
 function toggleBalance(){balanceHidden=!balanceHidden;var v=document.getElementById('balance-value');v.textContent=balanceHidden?'••••••':'0.00';document.getElementById('eye-btn').textContent=balanceHidden?'🙈':'👁';document.getElementById('balance-status').textContent=balanceHidden?'Balance hidden. Tap the eye to show it again.':'0.00 is a placeholder before decrypt, not your real balance. Decrypt with your merchant wallet to see your real sealed balance.';}
-function decryptBalance(){var s=document.getElementById('balance-status');if(!window.ethereum){s.textContent='Open this page in the MetaMask app browser, or connect MetaMask on PC, then decrypt your balance there. 0.00 stays a placeholder until you decrypt with your wallet.';return;}s.textContent='Connect your merchant wallet first. 0.00 is a placeholder before decrypt. Decryption happens with your own wallet signature, only you see your real number.';connectWallet();}
+function decryptBalance(){var s=document.getElementById('balance-status');if(!window.ethereum){s.textContent='Open this page in your wallet app browser, or connect your wallet on PC, then decrypt your balance there. 0.00 stays a placeholder until you decrypt with your wallet.';return;}if(window.thiqapaySignedInAccount){s.textContent='Signed in with your merchant wallet. 0.00 is still a placeholder here, your real sealed balance decrypts with your own wallet signature on the sealed flow, only you see your real number.';return;}s.textContent='Tap Connect wallet and sign the sign in message first. 0.00 is a placeholder before decrypt. Decryption happens with your own wallet signature, only you see your real number.';connectWallet();}
 function updateReceivePreview(){var amount=parseFloat(document.getElementById('amt').value);var cur=document.getElementById('cur').value.split(' ')[0];var use=document.getElementById('use').value;var mode=document.getElementById('mode').value;var out=document.getElementById('out');if(!amount||amount<=0){out.innerHTML='Enter an amount. Your policy: <b>'+mode+'</b>.';return;}var usdt=(typeof toUsdt==='function')?toUsdt(amount,cur):amount;out.innerHTML='Customer pays <b>'+amount.toLocaleString()+' '+cur+'</b> for <b>'+use+'</b>, about <b>'+usdt.toFixed(2)+' cUSDCMock</b> at the demo rate.<br>Policy: <b>'+mode+'</b>. Overpayment always refunds. Amount seals on chain, proof stays public.';}
 function goSealed(){var amount=parseFloat(document.getElementById('amt').value);if(!amount||amount<=0){alert('Enter an amount first.');document.getElementById('amt').focus();return;}try{localStorage.setItem('thiqapay-receive-draft',JSON.stringify({currency:document.getElementById('cur').value,use:document.getElementById('use').value,mode:document.getElementById('mode').value}));}catch(e){}location.href='seal.html';}
 const schoolProviders={
@@ -767,7 +767,7 @@ var walletVerified=false;
 function refreshVerification(){
   var w=document.getElementById('wallet');
   var txt=w?w.textContent:'';
-  walletVerified=/^Connected:/.test(txt)||/switch was declined/.test(txt);
+  walletVerified=/^Connected:/.test(txt)&&/Signed in\./.test(txt);
   var box=document.getElementById('verify-status-box');
   var profile=loadProfileData();
   var hasProfile=!!(profile.name||profile.phone||profile.email);
@@ -1063,7 +1063,7 @@ function syncPinLogo(){
 }
 loadLogo();syncPinLogo();loadProfile();refreshPinUi();refreshTotpUi();refreshVerification();
 new MutationObserver(refreshVerification).observe(document.getElementById('wallet'),{childList:true,characterData:true,subtree:true});
-if(window.ethereum&&window.ethereum.request){window.ethereum.request({method:'eth_accounts'}).then(function(a){if(a&&a[0]&&document.getElementById('wallet').textContent==='Not connected'){document.getElementById('wallet').textContent='Connected: '+a[0].slice(0,6)+'...'+a[0].slice(-4)+' on BNB testnet';}}).catch(function(){});}
+if(window.ethereum&&window.ethereum.request){window.ethereum.request({method:'eth_accounts'}).then(function(a){if(a&&a[0]&&document.getElementById('wallet').textContent==='Not connected'){document.getElementById('wallet').textContent='Wallet found: '+a[0].slice(0,6)+'...'+a[0].slice(-4)+'. Tap Connect wallet to sign in.';}}).catch(function(){});}
 function swap(){let v=+document.getElementById('pay').value;let r=document.getElementById('recv').value;let res=r=='USDT'?(v/1550).toFixed(2)+' USDT':r=='BNB'?(v/1007500).toFixed(5)+' BNB':r=='USD'?'$'+(v/1550).toFixed(2):'₦'+v.toLocaleString();document.getElementById('swapout').textContent='You receive about '+res+' before fees. Rate shown clear before you confirm.';}
 window.addEventListener('load',function(){updateProviders();updateReceivePreview();var startHash=(location.hash||'').replace('#','');if(new URLSearchParams(location.search).get('pay')){go('customer');}else if(panelNames.indexOf(startHash)>=0){showPanel(panelNames.indexOf(startHash));}else{showPanel(0);}var link=sealUrl();document.getElementById('seal-link').innerHTML='<a href="'+link+'">'+link+'</a>';if(window.QRCode){new QRCode(document.getElementById('seal-qr'),{text:link,width:200,height:200});new QRCode(document.getElementById('qr'),{text:link,width:200,height:200});}});
 </script></body></html>
