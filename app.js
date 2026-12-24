@@ -24,6 +24,26 @@ function buildSignInMessage(address, nonce, timestamp) {
     "Nonce: " + nonce
   ].join("\n");
 }
+function buildBillConfirmationMessage(bill, address, nonce, timestamp) {
+  const amount = Number(bill && bill.amount);
+  const amountText = Number.isFinite(amount)
+    ? amount.toLocaleString("en-US", { maximumFractionDigits: 2 })
+    : String((bill && bill.amount) || "");
+  return [
+    "ThiqaPay bill confirmation",
+    "",
+    "Bill: " + String((bill && bill.type) || ""),
+    "Provider: " + String((bill && bill.to) || ""),
+    "Amount: " + amountText + " " + String((bill && bill.currency) || "NGN"),
+    "Number ending: " + String((bill && bill.refLast4) || ""),
+    "Address: " + address,
+    "Network: BNB testnet (chain 97)",
+    "Demo only, no real money moved.",
+    "This signature does not move funds.",
+    "Timestamp: " + timestamp,
+    "Nonce: " + nonce
+  ].join("\n");
+}
 function utf8ToHex(text) {
   const bytes = new TextEncoder().encode(text);
   return "0x" + Array.from(bytes, function (b) { return b.toString(16).padStart(2, "0"); }).join("");
@@ -32,15 +52,9 @@ function setWalletStatus(text) {
   const el = typeof document !== "undefined" && document.getElementById("wallet");
   if (el) el.textContent = text;
 }
-async function signInWithWallet(address) {
-  const message = buildSignInMessage(address, signInNonce(), new Date().toISOString());
-  setWalletStatus("Wallet connected. Sign the ThiqaPay sign in message in your wallet to continue.");
-  const signature = await window.ethereum.request({
-    method: "personal_sign",
-    params: [utf8ToHex(message), address]
-  });
+function verifyWalletSignature(message, signature, address, label) {
   if (!/^0x[0-9a-fA-F]{130}$/.test(String(signature || ""))) {
-    throw new Error("Wallet returned an invalid sign in signature.");
+    throw new Error("Wallet returned an invalid " + label + " signature.");
   }
   // Verify locally when ethers is present on the page. The main app does
   // not bundle ethers, so there the signature shape check above applies
@@ -48,12 +62,30 @@ async function signInWithWallet(address) {
   if (typeof window !== "undefined" && window.ethers && window.ethers.verifyMessage) {
     const recovered = window.ethers.verifyMessage(message, signature);
     if (!recovered || recovered.toLowerCase() !== address.toLowerCase()) {
-      throw new Error("Sign in signature does not match the connected address.");
+      throw new Error(label + " signature does not match the connected address.");
     }
   }
+  return signature;
+}
+async function signInWithWallet(address) {
+  const message = buildSignInMessage(address, signInNonce(), new Date().toISOString());
+  setWalletStatus("Wallet connected. Sign the ThiqaPay sign in message in your wallet to continue.");
+  const signature = await window.ethereum.request({
+    method: "personal_sign",
+    params: [utf8ToHex(message), address]
+  });
+  verifyWalletSignature(message, signature, address, "sign in");
   signedInAccount = address;
   if (typeof window !== "undefined") window.thiqapaySignedInAccount = address;
   return signature;
+}
+async function confirmBillWithWallet(bill, address) {
+  const message = buildBillConfirmationMessage(bill, address, signInNonce(), new Date().toISOString());
+  const signature = await window.ethereum.request({
+    method: "personal_sign",
+    params: [utf8ToHex(message), address]
+  });
+  return verifyWalletSignature(message, signature, address, "bill confirmation");
 }
 
 async function connectWallet() {
@@ -86,6 +118,25 @@ async function connectWallet() {
 }
 function isSignedIn() {
   return !!(account && signedInAccount && signedInAccount.toLowerCase() === account.toLowerCase());
+}
+async function ensureSignedInForBill() {
+  if (!window.ethereum) return null;
+  if (isSignedIn()) {
+    try {
+      const accounts = await window.ethereum.request({ method: "eth_accounts" });
+      const current = accounts && accounts[0];
+      if (current && current.toLowerCase() === signedInAccount.toLowerCase()) {
+        account = current;
+        return account;
+      }
+    } catch (e) {
+      // Fall through to a fresh connect and sign in below.
+    }
+    account = null;
+    signedInAccount = null;
+    window.thiqapaySignedInAccount = null;
+  }
+  return connectWallet();
 }
 if (typeof window !== "undefined" && window.ethereum && window.ethereum.on) {
   window.ethereum.on("accountsChanged", function (accounts) {
@@ -274,20 +325,64 @@ if (typeof document !== "undefined") document.addEventListener("DOMContentLoaded
 
 // Merchant bill payment, demo until licensed bill partner API is connected.
 // Never store full meter or account number in history, only last 4 digits.
-function payBill() {
+// Tapping Pay bill always opens the wallet: sign in first if needed, then
+// a bill confirmation signature for this bill. No signature, no receipt.
+let payBillInFlight = false;
+async function payBill() {
+  if (payBillInFlight) return;
+  const out = document.getElementById("billout");
+  const btn = document.getElementById("pay-bill-btn");
   const type = document.getElementById("billtype").value;
   let to = document.getElementById("billto").value.trim(); if(to==="Other") to=document.getElementById("billto-other").value.trim();
   const ref = document.getElementById("billref").value.trim();
   const amount = parseFloat(document.getElementById("billamt").value);
   const currency = document.getElementById("billcur").value;
-  if (!to || !ref || !amount || amount <= 0) { alert("Enter provider, number and amount first."); return; }
-  if (currency !== "NGN") { alert("Bill partner settles in naira. Choose NGN for this demo, crypto conversion comes before live bills."); return; }
-  const id = "bill-" + Date.now().toString(36);
-  document.getElementById("billout").innerHTML =
-    "Demo bill receipt: <b>" + amount.toLocaleString() + " " + esc(currency) + "</b> for " + esc(type) +
-    " to " + esc(to) + ", number ending " + esc(ref.slice(-4)) +
-    ". No real money moved. Live bill payment needs licensed partner and merchant takings balance check.";
-  saveHistory({ type: "Bill payment", amount, currency, use: type + " to " + to + " ending " + ref.slice(-4), mode: "Merchant bills", id, status: "Demo paid, no real money" });
+  if (!to || !ref || !amount || amount <= 0) {
+    out.textContent = "Bill not paid. Enter provider, number and amount first.";
+    alert("Enter provider, number and amount first.");
+    return;
+  }
+  if (currency !== "NGN") {
+    out.textContent = "Bill not paid. Bill partner settles in naira. Choose NGN for this demo.";
+    alert("Bill partner settles in naira. Choose NGN for this demo, crypto conversion comes before live bills.");
+    return;
+  }
+  if (typeof window === "undefined" || !window.ethereum) {
+    out.textContent = "Bill not paid. No wallet found. Open this page in your wallet app browser, or install MetaMask on PC, then tap Pay bill again. No demo receipt was created.";
+    return;
+  }
+  payBillInFlight = true;
+  if (btn) btn.disabled = true;
+  try {
+    out.textContent = isSignedIn()
+      ? "Opening your wallet. Sign the ThiqaPay bill confirmation to continue. No receipt until you sign."
+      : "Opening your wallet. Connect, accept BNB testnet, and sign the ThiqaPay sign in message. Then sign the bill confirmation. No receipt until you sign.";
+    const signer = await ensureSignedInForBill();
+    if (!signer) {
+      out.textContent = "Bill not paid. Wallet sign in did not finish. Tap Pay bill again and sign the ThiqaPay sign in message in your wallet. No demo receipt was created.";
+      return;
+    }
+    out.textContent = "Opening your wallet. Sign the ThiqaPay bill confirmation for this bill. Demo only, this signature does not move funds.";
+    await confirmBillWithWallet(
+      { type: type, to: to, amount: amount, currency: currency, refLast4: ref.slice(-4) },
+      signer
+    );
+    const id = "bill-" + Date.now().toString(36);
+    out.innerHTML =
+      "Demo bill receipt: <b>" + amount.toLocaleString() + " " + esc(currency) + "</b> for " + esc(type) +
+      " to " + esc(to) + ", number ending " + esc(ref.slice(-4)) +
+      ". Wallet confirmed. No real money moved. Live bill payment needs licensed partner and merchant takings balance check.";
+    saveHistory({ type: "Bill payment", amount, currency, use: type + " to " + to + " ending " + ref.slice(-4), mode: "Merchant bills", id, status: "Demo paid, wallet confirmed, no real money" });
+  } catch (e) {
+    if (e && e.code === 4001) {
+      out.textContent = "Bill not paid. You declined the wallet confirmation. Tap Pay bill again and sign in your wallet to continue. No demo receipt was created.";
+    } else {
+      out.textContent = "Bill not paid. " + ((e && e.message) || "Wallet confirmation failed.") + " Tap Pay bill again. No demo receipt was created.";
+    }
+  } finally {
+    payBillInFlight = false;
+    if (btn) btn.disabled = false;
+  }
 }
 
 
@@ -404,4 +499,4 @@ async function askAssistant() {
   applyAssistantBill(parseAssistantLocal(text), "On-device demo parser prepared this. Laser Blue server is not connected yet.");
 }
 
-if (typeof module !== "undefined") module.exports = { settlementOutcome, toUsdt, parseAssistantLocal, buildSignInMessage, utf8ToHex };
+if (typeof module !== "undefined") module.exports = { settlementOutcome, toUsdt, parseAssistantLocal, buildSignInMessage, buildBillConfirmationMessage, utf8ToHex, payBill, connectWallet, isSignedIn };
