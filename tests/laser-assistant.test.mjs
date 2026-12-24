@@ -286,12 +286,14 @@ test("default Laser Blue server on every device, custom override, clear returns 
   const app = await readFile(new URL("../app.js", import.meta.url), "utf8");
   const url = "https://thiqapay-assistant.onrender.com";
   assert.match(app, new RegExp("DEFAULT_ASSISTANT_SERVER_URL = \"" + url.replaceAll(".", "\\.") + "\""));
-  assert.match(index, new RegExp("DEFAULT_ASSISTANT_SERVER_URL='" + url.replaceAll(".", "\\.") + "'"));
+  assert.match(index, new RegExp("assistantDefaultServerUrl='" + url.replaceAll(".", "\\.") + "'"));
+  assert.doesNotMatch(index, /(?:var|let|const|function)\s+DEFAULT_ASSISTANT_SERVER_URL/, "inline script must not redeclare the app.js const, that SyntaxError kills all navigation");
+  assert.match(index, /try\{if\(DEFAULT_ASSISTANT_SERVER_URL\)assistantDefaultServerUrl=DEFAULT_ASSISTANT_SERVER_URL;\}catch\(e\)\{\}/);
   assert.match(app, /saved.*return saved/s);
   assert.match(app, /configured \|\| DEFAULT_ASSISTANT_SERVER_URL/);
   assert.match(index, /isCustom.*localStorage\.setItem\('thiqapay-assistant-server',value\)/s);
   assert.match(index, /else localStorage\.removeItem\('thiqapay-assistant-server'\)/);
-  assert.match(index, /localStorage\.getItem\('thiqapay-assistant-server'\)\|\|DEFAULT_ASSISTANT_SERVER_URL/);
+  assert.match(index, /localStorage\.getItem\('thiqapay-assistant-server'\)\|\|assistantDefaultServerUrl/);
   assert.match(index, /Laser Blue server connected by default/);
   assert.match(index, /Clear it to return to the default server/);
   assert.equal(index.includes("Demo parser fallback"), false);
@@ -306,5 +308,5 @@ test("default Laser Blue server on every device, custom override, clear returns 
   assert.match(app, /Laser Blue could not be reached after retrying, so the on-device demo parser prepared this\./);
   assert.match(index, /id="assistant-prepare-btn" onclick="askAssistant\(\)">Prepare bill<\/button>/);
   assert.match(app, /default-laser-server|DEFAULT_ASSISTANT_SERVER_URL/);
-  assert.match(index, /default-laser-server-laser-timeout-retry-2026-12-24/);
+  assert.match(index, /default-laser-server-laser-timeout-retry-receive-decrypt-navfix-2026-12-24/);
 });
