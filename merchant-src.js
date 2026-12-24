@@ -14,8 +14,20 @@ import { retryPublicDecrypt, isGatewayNotReadyError } from "./seal-finalize-retr
 import { isZeroHandle, formatTakings, friendlyDecryptError } from "./seal-decrypt.mjs";
 
 let provider, signer, account, sdk;
+// reference is the NEXT request reference shown in the field. The
+// last created request is stored as one immutable snapshot, so its
+// link can never mix a new Request ID with an old reference or
+// amount after the field rotates or the page reloads.
 let reference = localStorage.getItem("thiqapay-seal-reference") || makeReference();
-let requestId = localStorage.getItem("thiqapay-seal-request") || "";
+let lastCreated = null;
+try {
+  const savedCreated = JSON.parse(localStorage.getItem("thiqapay-last-created-request") || "null");
+  if (savedCreated && /^\d+$/.test(String(savedCreated.requestId || "")) && savedCreated.reference) {
+    lastCreated = savedCreated;
+  }
+} catch (e) { lastCreated = null; }
+let requestId = lastCreated ? String(lastCreated.requestId)
+  : (localStorage.getItem("thiqapay-seal-request") || "");
 let finalizeRunning = false, finalizeDone = false, decryptRunning = false, createRunning = false;
 
 function outEl() { return document.getElementById("merchant-out"); }
@@ -24,7 +36,7 @@ function log(msg) {
   if (out) out.innerHTML += "<p>" + msg + "</p>";
 }
 function txLink(hash) {
-  return '<a href="https://testnet.bscscan.com/tx/' + hash + '">' + hash.slice(0, 10) + "...</a>";
+  return '<a href="https://testnet.bscscan.com/tx/' + escHtml(hash) + '">' + escHtml(hash.slice(0, 10)) + "...</a>";
 }
 async function waitTx(tx, label) {
   log(label + " sent " + txLink(tx.hash) + " waiting...");
@@ -37,11 +49,35 @@ function showReference() {
   const el = document.getElementById("merchant-reference");
   if (el) el.value = reference;
 }
-window.merchantNewReference = () => {
-  reference = makeReference();
+function freshReference(exclude) {
+  let next = makeReference();
+  while (next === exclude || next === reference ||
+    (lastCreated && next === lastCreated.reference)) {
+    next = makeReference();
+  }
+  return next;
+}
+function rotateReference(exclude) {
+  reference = freshReference(exclude);
   showReference();
+  return reference;
+}
+window.merchantNewReference = () => {
+  rotateReference(reference);
   log("New reference code <b>" + reference + "</b>");
 };
+// If the merchant changes amount or policy after a create and the
+// field somehow still shows that created reference, rotate it so
+// the next request never reuses it.
+for (const id of ["amt", "cur", "use", "mode"]) {
+  const field = document.getElementById(id);
+  if (!field) continue;
+  const onChange = () => {
+    if (lastCreated && reference === lastCreated.reference) rotateReference(reference);
+  };
+  field.addEventListener("input", onChange);
+  field.addEventListener("change", onChange);
+}
 function setFinalizeButton(disabled, label) {
   const btn = document.getElementById("merchant-finalize-btn");
   if (!btn) return;
@@ -92,18 +128,48 @@ function customerPayUrl(id, ref, sealedText, displayText) {
   // pay. The amount still stays sealed on chain, public proof is
   // only Paid or Refunded.
   const base = location.origin + location.pathname.replace(/index\.html$/, "");
-  let url = base + "index.html?mode=customer&request=" + encodeURIComponent(id) + "&reference=" + encodeURIComponent(ref);
+  const url = new URL(base + "index.html");
+  url.searchParams.set("mode", "customer");
+  url.searchParams.set("request", String(id));
+  url.searchParams.set("reference", String(ref));
   if (sealedText && /^\d+(\.\d{1,6})?$/.test(sealedText)) {
-    url += "&amount=" + encodeURIComponent(sealedText) + "&currency=cUSDCMock";
-    if (displayText) url += "&display=" + encodeURIComponent(displayText);
+    url.searchParams.set("amount", sealedText);
+    url.searchParams.set("currency", "cUSDCMock");
+    if (displayText) url.searchParams.set("display", displayText);
   }
-  return url;
+  return url.toString();
 }
+
+let shownCustomerLink = "";
+window.merchantCopyCustomerLink = async () => {
+  const status = document.getElementById("copy-customer-link-status");
+  if (!shownCustomerLink) {
+    if (status) status.textContent = "Create a sealed request first, then copy the customer link.";
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(shownCustomerLink);
+    if (status) status.textContent = "Customer link copied. Send it to the customer, it shows the amount to pay.";
+  } catch (e) {
+    if (status) status.textContent = "Copy did not work in this browser. Long press the link above to copy it.";
+  }
+};
 
 function showCustomerLink(id, ref, sealedText, displayText) {
   const link = customerPayUrl(id, ref, sealedText, displayText);
+  shownCustomerLink = link;
+  const copyBtn = document.getElementById("copy-customer-link-btn");
+  if (copyBtn) copyBtn.style.display = "block";
   const linkEl = document.getElementById("customer-pay-link");
-  if (linkEl) linkEl.innerHTML = '<a href="' + link + '">' + link + "</a>";
+  if (linkEl) {
+    // DOM anchor with textContent, never innerHTML: in HTML text
+    // the sequence &currency is read as the &curren entity plus
+    // cy, so a copied link came out with the currency sign in it.
+    const anchor = document.createElement("a");
+    anchor.href = link;
+    anchor.textContent = link;
+    linkEl.replaceChildren(anchor);
+  }
   const qrEl = document.getElementById("qr");
   if (qrEl) {
     qrEl.innerHTML = "";
@@ -132,12 +198,15 @@ window.merchantCreateSealed = async () => {
     const mode = modeEl.selectedIndex === 1 ? 1 : 0;
     const sealedValue = typeof window.toUsdt === "function" ? window.toUsdt(amount, cur) : amount;
     const micro = microFromValue(sealedValue);
+    // Capture this request reference now. The field rotates to a
+    // fresh reference after success, the created link keeps this one.
+    const createdReference = reference;
     await ensureMerchant();
     log("Encrypting amount with Zama FHE. Your wallet will pop up after encryption, please wait and tap once only...");
     const enc = await sdk.encrypt({ values: [{ value: micro, type: "euint64" }], contractAddress: THIQA, userAddress: account });
     const thiqa = new ethers.Contract(THIQA, thiqaAbi, signer);
     const before = await thiqa.nextRequestId();
-    const tx = await thiqa.createRequest(enc.encryptedValues[0], enc.inputProof, cur, reference, mode, 3600);
+    const tx = await thiqa.createRequest(enc.encryptedValues[0], enc.inputProof, cur, createdReference, mode, 3600);
     await waitTx(tx, "Sealed request");
     requestId = before.toString();
     localStorage.setItem("thiqapay-seal-request", requestId);
@@ -146,19 +215,27 @@ window.merchantCreateSealed = async () => {
     resetFinalizeButton();
     const sealedText = formatMicro(micro);
     const displayText = amount + " " + cur;
+    const link = showCustomerLink(requestId, createdReference, sealedText, displayText);
+    // Immutable snapshot of exactly this created request. Reloads
+    // restore this link as-is, never rebuilt from the next
+    // reference field or a later amount.
+    lastCreated = { requestId, reference: createdReference, sealedText, displayText, link };
     try {
+      localStorage.setItem("thiqapay-last-created-request", JSON.stringify(lastCreated));
       localStorage.setItem("thiqapay-seal-amount", sealedText);
       localStorage.setItem("thiqapay-seal-display", displayText);
     } catch (e) {}
-    const link = showCustomerLink(requestId, reference, sealedText, displayText);
+    // Fresh reference ready for the next request.
+    rotateReference(createdReference);
     try {
       localStorage.setItem("thiqapay-receive-draft", JSON.stringify({
         currency: document.getElementById("cur").value, use, mode: modeEl.value
       }));
     } catch (e) {}
-    log("<b>Sealed request created. Reference " + escHtml(reference) + ", on-chain Request ID " + requestId + ".</b> " +
+    log("<b>Sealed request created. Reference " + escHtml(createdReference) + ", on-chain Request ID " + requestId + ".</b> " +
       "Customer sees Amount to pay " + sealedText + " cUSDCMock (" + escHtml(displayText) + ") in customer pay mode in this same app: " + escHtml(link) +
-      " Anyone with the link or QR can see the amount to pay, it stays sealed on chain. After the customer pays, tap Finalize payment here.");
+      " Anyone with the link or QR can see the amount to pay, it stays sealed on chain. After the customer pays, tap Finalize payment here. " +
+      "A fresh reference " + escHtml(reference) + " is ready for your next request.");
   } catch (e) {
     log("Error: " + (e.shortMessage || e.message));
   } finally {
@@ -263,11 +340,26 @@ window.merchantDecryptTakings = async () => {
   }
 };
 
+// Restore the last created request exactly as created. Legacy
+// saves from before the snapshot existed are frozen into a
+// snapshot once, then the next reference rotates away from it.
+if (!lastCreated && requestId) {
+  lastCreated = {
+    requestId,
+    reference,
+    sealedText: localStorage.getItem("thiqapay-seal-amount") || "",
+    displayText: localStorage.getItem("thiqapay-seal-display") || ""
+  };
+  lastCreated.link = customerPayUrl(lastCreated.requestId, lastCreated.reference,
+    lastCreated.sealedText, lastCreated.displayText);
+  try { localStorage.setItem("thiqapay-last-created-request", JSON.stringify(lastCreated)); } catch (e) {}
+}
+if (lastCreated && reference === lastCreated.reference) rotateReference(reference);
 showReference();
-if (requestId) {
+if (lastCreated) {
+  requestId = String(lastCreated.requestId);
   const reqEl = document.getElementById("merchant-request");
   if (reqEl) reqEl.value = requestId;
-  showCustomerLink(requestId, reference,
-    localStorage.getItem("thiqapay-seal-amount") || "",
-    localStorage.getItem("thiqapay-seal-display") || "");
+  showCustomerLink(lastCreated.requestId, lastCreated.reference,
+    lastCreated.sealedText || "", lastCreated.displayText || "");
 }
