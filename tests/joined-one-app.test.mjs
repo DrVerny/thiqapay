@@ -120,7 +120,7 @@ test("mode toggle visible in both modes, each mode hides the other", () => {
   }
   assert.match(customerHtml, /id="amount-to-pay-card"/);
   assert.match(customerHtml, /Scan merchant QR/);
-  assert.match(customerHtml, /Paste pay link/);
+  assert.match(customerHtml, /Paste merchant pay link here/);
   assert.match(customerHtml, /Mint and wrap exact amount/);
   assert.match(customerHtml, /Pay sealed amount/);
   assert.doesNotMatch(customerHtml, /Create sealed request|Decrypt my balance|merchant-create/);
@@ -175,7 +175,7 @@ test("dark log readable in customer mode, markers, README, no long dashes", () =
   assert.match(indexHtml, /html\[data-theme="dark"\] #cust-out p\{background:#12181f;color:#eef4fa/);
   assert.match(indexHtml, /html\[data-theme="dark"\] \.mode-toggle\{background:#12181f\}/);
   for (const html of [indexHtml, payHtml, sealHtml]) {
-    assert.match(html, /amount-shown-horizontal-joined-one-app-2026-12-24/);
+    assert.match(html, /amount-shown-horizontal-joined-one-app-paste-first-customer-fixall-2026-12-24/);
   }
   assert.match(readme, /one joined app, index\.html, one download/);
   assert.match(readme, /I am a merchant and\nI am paying/);
