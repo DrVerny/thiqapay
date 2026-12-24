@@ -68,8 +68,8 @@ test("customer sees big Amount to pay card, prefilled exact, editable", () => {
   assert.match(paySrc, /const micro = amountMicro\(\); \/\/ Exact amount only, never double\./);
   assert.doesNotMatch(paySrc, /amountMicro\(\) \* 2/);
   // No amount in link wording.
-  assert.match(paySrc, /No amount in this link\. Enter the amount the merchant told you below\./);
-  assert.match(payHtml, /No amount in the link, enter the amount the merchant told you below/);
+  assert.match(paySrc, /No amount in this link\. Enter the amount the merchant told you on the Connect panel\./);
+  assert.match(payHtml, /No amount in the link, enter the amount the merchant told you on the Connect panel/);
   // Scan, paste and direct link all go through the amount parser,
   // and the address bar keeps the amount.
   assert.match(paySrc, /applyPayLink\(raw, "Merchant QR", true\)/);
@@ -83,9 +83,9 @@ test("seal redirect keeps amount, README honest, markers, no long dashes", () =>
   assert.doesNotMatch(sealHtml, /qs\.delete\("amount"\)/);
   assert.match(readme, /amount=3\.225806&currency=cUSDCMock/);
   assert.match(readme, /Anyone with the link or QR can see the\namount to pay\. The amount stays sealed on chain, public proof is only\nPaid or Refunded/);
-  assert.match(readme, /big Amount to pay card at the top/);
+  assert.match(readme, /big Amount to pay card under the paste box/);
   for (const html of [indexHtml, payHtml, sealHtml]) {
-    assert.match(html, /customer-qr-scan-amount-shown-horizontal-joined-one-app-2026-12-24/);
+    assert.match(html, /customer-qr-scan-amount-shown-horizontal-joined-one-app-paste-first-customer-fixall-2026-12-24/);
   }
   for (const src of [indexHtml, merchantSrc, payHtml, paySrc, payLinkSrc, sealHtml, readme]) {
     assert.doesNotMatch(src, /[\u2013\u2014]/);
