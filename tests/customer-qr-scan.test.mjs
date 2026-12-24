@@ -87,7 +87,7 @@ test("paste and scan fill fields, keep amount in address bar, check status", () 
   assert.match(paySrc, /document\.getElementById\("request"\)\.value = requestId;/);
   assert.match(paySrc, /document\.getElementById\("reference"\)\.value = reference;/);
   assert.match(paySrc, /history\.replaceState\(null, "", clean\)/);
-  assert.match(paySrc, /"&amount=" \+ encodeURIComponent\(parsed\.amount\)/);
+  assert.match(paySrc, /cleanParams\.set\("amount", parsed\.amount\);/);
   assert.match(paySrc, /Amount to pay:/);
   assert.match(paySrc, /applyPayLink\(location\.href, "Merchant link"\)/);
   assert.match(paySrc, /event\.key === "Enter"/);
@@ -98,7 +98,7 @@ test("scan box readable in dark mode and marker bumped", () => {
   assert.match(payHtml, /html\[data-theme="dark"\] \.scanbox\{background:#12181f;color:#eef4fa/);
   assert.match(payHtml, /html\[data-theme="dark"\] #scan-status\{color:#a9bccb\}/);
   assert.match(payHtml, /html\[data-theme="dark"\] #cust-out p\{background:#12181f;color:#eef4fa/);
-  assert.match(payHtml, /merchant-main-customer-pay-darklog-customer-qr-scan-amount-shown-horizontal-joined-one-app-paste-first-customer-fixall-2026-12-24/);
+  assert.match(payHtml, /merchant-main-customer-pay-darklog-customer-qr-scan-amount-shown-horizontal-joined-one-app-paste-first-customer-fixall-link-encoding-2026-12-24/);
   for (const src of [payHtml, paySrc, payLinkSrc]) {
     assert.doesNotMatch(src, /[\u2013\u2014]/);
   }
