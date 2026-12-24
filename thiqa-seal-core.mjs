@@ -221,7 +221,7 @@ export function createWalletSession(options) {
     await connect();
   }
   function txLink(hash) {
-    return '<a href="https://testnet.bscscan.com/tx/' + hash + '">' + hash.slice(0, 10) + "...</a>";
+    return '<a href="https://testnet.bscscan.com/tx/' + escHtml(hash) + '">' + escHtml(hash.slice(0, 10)) + "...</a>";
   }
   async function waitTx(tx, label) {
     log(label + " sent " + txLink(tx.hash) + " waiting...");
