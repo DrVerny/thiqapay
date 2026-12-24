@@ -7,7 +7,8 @@ const read = (name) => readFileSync(new URL("../" + name, import.meta.url), "utf
 const indexHtml = read("index.html");
 const appJs = read("app.js");
 const merchantSrc = read("merchant-src.js");
-const payHtml = read("pay.html");
+const payHtml = read("index.html"); // customer pay mode, joined app
+const customerHtml = payHtml.slice(payHtml.indexOf('id="customer-mode"'), payHtml.indexOf('id="pin-lock"'));
 const paySrc = read("pay-src.js");
 const coreSrc = read("thiqa-seal-core.mjs");
 const sealHtml = read("seal.html");
@@ -57,38 +58,39 @@ test("merchant bundle encrypts, creates on contract, reuses main sign in", () =>
   assert.doesNotMatch(merchantSrc, /localStorage\.setItem\("thiqapay-decrypted-balance"/);
 });
 
-test("customer link and QR carry Request ID and reference, never amount", () => {
-  assert.match(merchantSrc, /"pay\.html\?request=" \+ encodeURIComponent\(id\) \+ "&reference=" \+ encodeURIComponent\(ref\)/);
-  assert.doesNotMatch(merchantSrc, /pay\.html\?[^"]*amount/);
+test("customer link and QR carry Request ID, reference and amount to pay", () => {
+  assert.match(merchantSrc, /"index\.html\?mode=customer&request=" \+ encodeURIComponent\(id\) \+ "&reference=" \+ encodeURIComponent\(ref\)/);
+  assert.match(merchantSrc, /"&amount=" \+ encodeURIComponent\(sealedText\) \+ "&currency=cUSDCMock"/);
+  assert.match(merchantSrc, /"&display=" \+ encodeURIComponent\(displayText\)/);
   assert.match(merchantSrc, /new window\.QRCode\(qrEl, \{ text: link/);
-  assert.match(merchantSrc, /The link and QR carry no amount/);
+  assert.match(merchantSrc, /Anyone with the link or QR can see the amount to pay/);
   assert.match(indexHtml, /id="customer-pay-link"/);
   assert.match(indexHtml, /id="customer-pay-note"/);
-  assert.match(indexHtml, /No amount inside it/);
+  assert.match(indexHtml, /showing the amount to pay/);
   // Legacy amount-in-link demo flow is gone from the main app.
   assert.doesNotMatch(appJs, /makeRequest|loadCustomerScreen|payRequest|paymentLink/);
-  assert.doesNotMatch(indexHtml, /id="customer"|cust-amt|cust-out/);
-  // Customer screen never reads an amount from the link.
-  assert.doesNotMatch(paySrc, /qs\.get\("amount"\)/);
-  assert.match(paySrc, /amount is never read from the link/);
+  assert.doesNotMatch(indexHtml, /cust-amt/);
+  // Customer screen shows and prefills the amount from the link.
+  assert.match(paySrc, /showAmountToPay\(parsed\.amount, parsed\.currency, parsed\.display\)/);
+  assert.match(payHtml, /id="amount-to-pay-card"/);
 });
 
-test("customer pay screen is customer only, mint exact, pay, status, finalize", () => {
+test("customer pay mode is customer only, mint exact, pay, status, finalize", () => {
   assert.match(payHtml, /<h1>Customer pay<\/h1>/);
   assert.match(payHtml, /id="pay-connect-btn"[^>]*onclick="payConnect\(\)">Connect wallet<\/button>/);
   assert.match(payHtml, /id="reference" readonly/);
   assert.match(payHtml, /id="request" readonly/);
-  assert.match(payHtml, /id="amount"[^>]*placeholder="Merchant tells you this amount"/);
+  assert.match(payHtml, /id="amount"[^>]*placeholder="Amount from merchant link, or merchant tells you"/);
   assert.match(payHtml, /onclick="getTestTokens\(\)">Mint and wrap exact amount<\/button>/);
   assert.match(payHtml, /onclick="paySealed\(\)">Pay sealed amount<\/button>/);
   assert.match(payHtml, /onclick="checkPayStatus\(\)">Check request status<\/button>/);
   assert.match(payHtml, /id="pay-status"/);
   assert.match(payHtml, /id="finalize-btn" onclick="finalizeSealed\(\)">Finalize payment<\/button>/);
-  assert.match(payHtml, /<script src="pay\.js"><\/script>/);
+  assert.match(payHtml, /<script src="pay\.js" defer><\/script>/);
   assert.match(pkg.scripts["build:pay"], /esbuild pay-src\.js --bundle --minify --format=iife/);
   assert.ok(existsSync(new URL("../pay.js", import.meta.url)));
-  // No merchant create or decrypt on the customer screen.
-  assert.doesNotMatch(payHtml, /Create sealed request|Decrypt my balance|decrypt-card|merchant-create|merchant-finalize/);
+  // No merchant create or decrypt in customer pay mode.
+  assert.doesNotMatch(customerHtml, /Create sealed request|Decrypt my balance|decrypt-card|merchant-create|merchant-finalize/);
   assert.doesNotMatch(paySrc, /createRequest|myTakings|decryptValues|merchantCreateSealed|merchantDecryptTakings/);
   // Merchant cannot pay self, exact mint, sealed pay.
   assert.match(paySrc, /Merchant cannot pay self/);
@@ -101,7 +103,7 @@ test("customer pay screen is customer only, mint exact, pay, status, finalize", 
 
 test("hide Connect wallet after sign in on both screens", () => {
   const mainButtons = indexHtml.match(/<button[^>]*connect-wallet-btn[^>]*>Connect wallet<\/button>/g) || [];
-  assert.equal(mainButtons.length, 2);
+  assert.equal(mainButtons.length, 3); // 2 merchant scoped, 1 customer scoped
   assert.match(appJs, /btn\.style\.display = signedIn \? "none" : "";/);
   assert.match(payHtml, /class="btn-yellow connect-wallet-btn"/);
   assert.match(coreSrc, /btn\.style\.display = signedIn \? "none" : "";/);
@@ -110,9 +112,10 @@ test("hide Connect wallet after sign in on both screens", () => {
 });
 
 test("seal.html is a legacy redirect only", () => {
-  assert.match(sealHtml, /qs\.get\("decrypt"\) === "1"[\s\S]*?location\.replace\("index\.html#home"\)/);
-  assert.match(sealHtml, /qs\.delete\("amount"\)/);
-  assert.match(sealHtml, /location\.replace\("pay\.html"/);
+  assert.match(sealHtml, /qs\.get\("decrypt"\) === "1"[\s\S]*?location\.replace\("index\.html\?mode=merchant#home"\)/);
+  assert.doesNotMatch(sealHtml, /qs\.delete\("amount"\)/);
+  assert.match(sealHtml, /amount to pay, open customer pay mode in index\.html/);
+  assert.match(sealHtml, /qs\.set\("mode", "customer"\)[\s\S]*?location\.replace\("index\.html\?" \+ qs\.toString\(\)\)/);
   assert.doesNotMatch(sealHtml, /Create sealed request|Mint and wrap|Decrypt my balance|seal\.js/);
   // Old seal source and bundle stay in the repo for history.
   assert.ok(existsSync(new URL("../seal-src.js", import.meta.url)));
@@ -132,9 +135,9 @@ test("navfix audit still passes with merchant bundle as separate IIFE script", (
 });
 
 test("markers bumped and no em or en dashes in changed files", () => {
-  assert.match(indexHtml, /exact-amount-merchant-main-customer-pay-darklog-2026-12-24/);
-  assert.match(payHtml, /exact-amount-merchant-main-customer-pay-darklog-customer-qr-scan-2026-12-24/);
-  assert.match(sealHtml, /exact-amount-merchant-main-customer-pay-darklog-2026-12-24/);
+  assert.match(indexHtml, /exact-amount-merchant-main-customer-pay-darklog-customer-qr-scan-amount-shown-horizontal-joined-one-app-2026-12-24/);
+  assert.match(payHtml, /exact-amount-merchant-main-customer-pay-darklog-customer-qr-scan-amount-shown-horizontal-joined-one-app-2026-12-24/);
+  assert.match(sealHtml, /amount-shown-horizontal-joined-one-app-2026-12-24/);
   for (const src of [indexHtml, appJs, merchantSrc, payHtml, paySrc, coreSrc, sealHtml]) {
     assert.doesNotMatch(src, /[—–]/);
   }
