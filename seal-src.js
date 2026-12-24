@@ -215,13 +215,13 @@ window.getTestTokens = async () => {
       const req = await thiqa.getRequest(BigInt(rid));
       if (req[0].toLowerCase() === account.toLowerCase()) throw new Error("Switch your wallet to the customer account first, tap Connect wallet and sign in again, then mint and wrap. Merchant account cannot pay self.");
     }
-    const micro = amountMicro() * 2n;
+    const micro = amountMicro(); // Exact amount only, never double.
     const usdc = new ethers.Contract(UTOKEN, erc20Abi, signer);
     await waitTx(await usdc.mint(account, micro), "Mint USDCMock");
     await waitTx(await usdc.approve(CTOKEN, micro), "Approve wrap");
     const ctoken = new ethers.Contract(CTOKEN, tokenAbi, signer);
     await waitTx(await ctoken.wrap(account, micro), "Wrap to cUSDCMock");
-    log("<b>Test cUSDCMock ready in customer wallet.</b> Now pay sealed request.");
+    log("<b>Exact amount ready in customer wallet: " + (Number(micro) / 1000000) + " cUSDCMock.</b> Now pay sealed request.");
   } catch (e) { log("Error: " + (e.shortMessage || e.message)); }
 };
 
