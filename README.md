@@ -52,6 +52,10 @@ only. Merchant sign in is the main app Connect wallet sign in, the button
 hides once signed in.
 
 Customer only gets the separate pay screen, pay.html?request=ID&reference=REF.
+The customer can also scan the merchant QR code with the rear camera
+(BarcodeDetector where the browser has it, video decoded on the device and
+never uploaded) or paste the pay link, or type the Request ID, on that
+screen. A pasted or scanned amount parameter is ignored and removed.
 There the customer connects and signs in, types the cUSDCMock amount the
 merchant told them, mints and wraps the exact amount, pays sealed, checks
 request status and can finalize proof. No merchant create or decrypt on
