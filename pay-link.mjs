@@ -2,7 +2,8 @@
 // Accepts a full merchant pay link, a query string, or a plain
 // Request ID. The merchant link and QR carry the amount to pay so
 // the customer sees it before paying, for example
-// pay.html?request=6&reference=THQ-ABC123&amount=3.225806&currency=cUSDCMock&display=5000%20NGN
+// index.html?mode=customer&request=6&reference=THQ-ABC123&amount=3.225806&currency=cUSDCMock&display=5000%20NGN
+// Old pay.html links still parse, pay.html redirects into the joined app.
 // Anyone with the link or QR can see that amount to pay. The amount
 // still stays sealed on chain, public proof is only Paid or Refunded.
 
@@ -46,7 +47,7 @@ export function parsePayLink(text) {
     params = new URL(raw).searchParams;
   } catch (e) {
     // Relative link or bare query string, for example
-    // pay.html?request=6&reference=THQ-ABC123&amount=3.225806 or request=6.
+    // index.html?mode=customer&request=6&amount=3.225806, old pay.html links, or request=6.
     const qIndex = raw.indexOf("?");
     const query = qIndex >= 0 ? raw.slice(qIndex + 1) : raw;
     if (query.includes("=")) params = new URLSearchParams(query.split("#")[0]);
