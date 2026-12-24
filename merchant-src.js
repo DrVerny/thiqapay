@@ -1,7 +1,7 @@
-// ThiqaPay merchant bundle for the main app, index.html.
-// Merchant create sealed request, finalize proof and decrypt balance
-// live inside the main app. The customer only gets the separate pay
-// screen, pay.html. The customer link and QR show the amount to
+// ThiqaPay merchant bundle for merchant mode in the one joined app,
+// index.html. Merchant create sealed request, finalize proof and
+// decrypt balance live in merchant mode. The customer link and QR
+// open customer pay mode in this same app and show the amount to
 // pay, anyone with the link can see it, amount sealed on chain.
 // Bundled with esbuild as an IIFE, merchant.js, so it adds no global
 // lexical declarations next to app.js and the inline script.
@@ -92,7 +92,7 @@ function customerPayUrl(id, ref, sealedText, displayText) {
   // pay. The amount still stays sealed on chain, public proof is
   // only Paid or Refunded.
   const base = location.origin + location.pathname.replace(/index\.html$/, "");
-  let url = base + "pay.html?request=" + encodeURIComponent(id) + "&reference=" + encodeURIComponent(ref);
+  let url = base + "index.html?mode=customer&request=" + encodeURIComponent(id) + "&reference=" + encodeURIComponent(ref);
   if (sealedText && /^\d+(\.\d{1,6})?$/.test(sealedText)) {
     url += "&amount=" + encodeURIComponent(sealedText) + "&currency=cUSDCMock";
     if (displayText) url += "&display=" + encodeURIComponent(displayText);
@@ -111,7 +111,7 @@ function showCustomerLink(id, ref, sealedText, displayText) {
   }
   const note = document.getElementById("customer-pay-note");
   if (note) {
-    note.textContent = "Customer scans this QR or opens the link on the separate pay screen and sees Amount to pay: " +
+    note.textContent = "Customer scans this QR or opens the link into customer pay mode in this same ThiqaPay app and sees Amount to pay: " +
       sealedText + " cUSDCMock" + (displayText ? " (" + displayText + ")" : "") +
       ". Anyone with the link or QR can see the amount to pay. The amount stays sealed on chain, public proof is only Paid or Refunded.";
   }
@@ -157,7 +157,7 @@ window.merchantCreateSealed = async () => {
       }));
     } catch (e) {}
     log("<b>Sealed request created. Reference " + escHtml(reference) + ", on-chain Request ID " + requestId + ".</b> " +
-      "Customer sees Amount to pay " + sealedText + " cUSDCMock (" + escHtml(displayText) + ") on the separate pay screen: " + escHtml(link) +
+      "Customer sees Amount to pay " + sealedText + " cUSDCMock (" + escHtml(displayText) + ") in customer pay mode in this same app: " + escHtml(link) +
       " Anyone with the link or QR can see the amount to pay, it stays sealed on chain. After the customer pays, tap Finalize payment here.");
   } catch (e) {
     log("Error: " + (e.shortMessage || e.message));
