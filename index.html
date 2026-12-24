@@ -73,6 +73,8 @@ input:focus,select:focus{border-color:var(--blue);outline:none;box-shadow:0 0 0 
 .confirm{background:#fffbea;border:1px solid #f3e3a1;border-radius:14px;padding:13px 14px;margin:14px 0;font-size:14.5px}
 .confirm b{color:var(--blue)}
 #qr,#seal-qr{display:flex;justify-content:center;padding:14px 0 4px}
+#merchant-out{font-size:14.5px}
+#merchant-out p{margin:8px 0;padding:10px 12px;background:var(--soft,#f4f8fc);border-radius:12px;word-break:break-word}
 #qr img,#seal-qr img{border-radius:10px}
 .qrnote{text-align:center}
 .services{padding:6px 18px}
@@ -85,7 +87,7 @@ input:focus,select:focus{border-color:var(--blue);outline:none;box-shadow:0 0 0 
 #history p:last-child{border-bottom:0}
 .receipt{background:#f4fbf0;border:1px solid #d8efc2;border-radius:14px;padding:13px 14px;margin-top:12px;font-size:14.5px}
 .receipt:empty{display:none}
-#out:empty,#swapout:empty,#aiout:empty,#billout:empty,#cust-out:empty{display:none}
+#out:empty,#swapout:empty,#aiout:empty,#billout:empty{display:none}
 .rates{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
 .rate{background:#f4f8fc;border-radius:14px;padding:12px}
 .rate b{display:block;font-size:16px;color:var(--blue)}
@@ -199,9 +201,9 @@ html[data-theme="dark"] .intl-estimate b{color:var(--yellow)}
 .amountwrap input{flex:1}
 .amountwrap .curcode{font-weight:900;color:var(--blue);min-width:44px}
 html[data-theme="dark"] .amountwrap .curcode{color:var(--yellow)}
-.balance,#balance-value,#receive-preview,#history,.receipt,.rates,#swapout,#billout,#cust-out,#aiout{font-variant-numeric:tabular-nums}
+.balance,#balance-value,#receive-preview,#history,.receipt,.rates,#swapout,#billout,#aiout{font-variant-numeric:tabular-nums}
 </style></head>
-<body data-build="merchant-smooth-schools-exchange-vault-logo-verification-pin-2fa-inter-zero-vault-scrollfix-laser-assistant-connect-signin-pay-bill-wallet-popup-default-laser-server-laser-timeout-retry-receive-decrypt-navfix-international-bills-connected-hide-connect-2026-12-24">
+<body data-build="merchant-smooth-schools-exchange-vault-logo-verification-pin-2fa-inter-zero-vault-scrollfix-laser-assistant-connect-signin-pay-bill-wallet-popup-default-laser-server-laser-timeout-retry-receive-decrypt-navfix-international-bills-connected-hide-connect-exact-amount-merchant-main-customer-pay-2026-12-24">
 <main id="home">
 <header class="topbar">
   <div class="brandwrap"><span class="avatarwrap"><button class="avatar" id="merchant-avatar" onclick="go('settings')" aria-label="Merchant logo, tap to change in Settings" title="Tap to change your logo">T</button><span class="verifybadge" id="verify-badge" title="Not verified yet" aria-label="Verification badge">✓</span></span>
@@ -233,11 +235,11 @@ html[data-theme="dark"] .amountwrap .curcode{color:var(--yellow)}
   <h2>Live sealed payment</h2>
   <span class="paid">Paid · amount sealed</span>
   <p style="margin:4px 0">Proven on BNB testnet: Request 3, reference <b>THQ-PCWGN7</b>, status <b>Paid</b>.</p>
-  <p class="small">Merchant creates a sealed request, customer scans the QR, connects their own wallet, pays sealed cUSDCMock, and the finalize proof releases to the merchant or refunds the customer.</p>
-  <button class="btn-block" onclick="location.href='seal.html'">Open sealed merchant and customer flow</button>
+  <p class="small">Merchant creates a sealed request here in the main app, customer scans the QR to the separate pay screen, connects their own wallet, pays sealed cUSDCMock, and the finalize proof releases to the merchant or refunds the customer.</p>
+  <button class="btn-block" onclick="go('receive')">Create sealed request in Receive</button>
   <p id="seal-link" class="small" style="word-break:break-all"></p>
   <div id="seal-qr"></div>
-  <p class="small qrnote">Scan to open the sealed flow. The QR carries no amount.</p>
+  <p class="small qrnote">Customer pay screen link. A request QR from Receive carries the Request ID and reference only, no amount.</p>
 </section>
 <section class="card services" aria-label="Services">
   <h2 style="padding-top:12px">Services</h2>
@@ -259,7 +261,7 @@ html[data-theme="dark"] .amountwrap .curcode{color:var(--yellow)}
 <div class="panelhead"><button class="backbtn" onclick="go('home')" aria-label="Back to home">‹</button><div><h2>Receive</h2><p class="small">Slide back or tap Home to return.</p></div></div>
 <section class="card" id="receive">
   <h2>Receive payment</h2>
-  <p class="small">Set the amount and your policy, check the summary, then create the sealed request. The amount is encrypted in the sealed flow, it never sits inside the QR link.</p>
+  <p class="small">Merchant screen, inside the main app. Set the amount and your policy, check the summary, then create the sealed request here. Connect wallet and sign in first, the amount encrypts with Zama FHE and your wallet pops up after encryption. Tap once and wait. The amount never sits inside the customer QR link.</p>
   <label for="amt">Amount</label><input id="amt" type="number" value="5000" min="0" step="any" oninput="updateReceivePreview()">
   <div class="row2">
     <div><label for="cur">Currency</label><select id="cur" onchange="updateReceivePreview()"><option>NGN - Nigerian naira</option><option>USD - US dollar</option><option>USDT - Crypto dollar</option><option>BNB</option></select></div>
@@ -267,21 +269,21 @@ html[data-theme="dark"] .amountwrap .curcode{color:var(--yellow)}
   </div>
   <label for="mode">Merchant policy, customer sees this before paying</label>
   <select id="mode" onchange="updateReceivePreview()"><option>Exact only, refund if not exact</option><option>Accept partial payment</option></select>
+  <label for="merchant-reference">Reference code, auto-generated</label><input id="merchant-reference" readonly>
+  <button class="btn-soft" type="button" onclick="merchantNewReference()">Generate new reference code</button>
   <div class="confirm" id="out"></div>
-  <button class="btn-yellow" onclick="goSealed()">Create sealed request</button>
-  <p class="small" style="text-align:center">Next screen: connect merchant wallet, amount encrypts, MetaMask pops up after encryption. Tap once and wait.</p>
+  <button class="btn-yellow" id="merchant-create-btn" type="button" onclick="createSealedRequest()">Create sealed request</button>
+  <p class="small" style="text-align:center">Customer then pays on the separate pay screen. Tell the customer the cUSDCMock amount shown in the summary.</p>
+  <p id="customer-pay-link" class="small" style="word-break:break-all"></p>
   <div id="qr"></div>
-  <p class="small qrnote">Customer QR for the sealed flow. No amount inside it.</p>
+  <p class="small qrnote" id="customer-pay-note">Customer QR appears here after you create a sealed request. No amount inside it.</p>
 </section>
-<section class="card" id="customer" style="display:none">
-  <h2>Customer pay</h2>
-  <p id="cust-detail"></p>
-  <label for="cust-amt">Amount you pay, same currency as request</label>
-  <input id="cust-amt" type="number" min="0" step="any">
-  <p class="small">Merchant policy is shown above before you pay. Exact only refunds underpayment, accept partial settles it, overpayment always refunds.</p>
-  <button class="btn-soft btn-block connect-wallet-btn" onclick="connectWallet()">Connect wallet</button>
-  <button id="pay-btn" class="btn-yellow" style="margin-top:10px" onclick="payRequest()">Pay now, amount sealed</button>
-  <p id="cust-out" class="receipt"></p>
+<section class="card" id="merchant-finalize">
+  <h2>Finalize proof</h2>
+  <p class="small">After the customer pays on the separate pay screen, finalize here. Only settle yes or no becomes public, Paid or Refunded. Amount stays sealed. If the Zama gateway needs more time, this page waits and retries for several minutes. Payment stays escrowed and safe, do not create or pay again.</p>
+  <label for="merchant-request">On-chain Request ID, auto-filled when you create</label><input id="merchant-request" placeholder="Created above" readonly>
+  <button class="btn-yellow" id="merchant-finalize-btn" type="button" onclick="finalizeSealedRequest()">Finalize payment</button>
+  <div id="merchant-out" aria-live="polite"></div>
 </section>
 </section>
 <section class="panel" id="panel-exchange" data-panel="exchange" aria-label="Exchange">
@@ -532,12 +534,13 @@ html[data-theme="dark"] .amountwrap .curcode{color:var(--yellow)}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="app.js"></script>
+<script src="merchant.js" defer></script>
 <script>
-function sealUrl(){return location.origin+location.pathname.replace(/index\.html$/,'')+'seal.html';}
+function customerPayScreenUrl(){return location.origin+location.pathname.replace(/index\.html$/,'')+'pay.html';}
 var panelNames=['home','receive','exchange','bills','assistant','history','settings'];
 var currentPanel=0;
 function panelIndexFor(id){
-  if(id==='receive'||id==='customer')return 1;
+  if(id==='receive')return 1;
   if(id==='exchange')return 2;
   if(id==='bills')return 3;
   if(id==='assistant')return 4;
@@ -559,14 +562,7 @@ function showPanel(index){
   try{history.replaceState(null,'',location.pathname+location.search+'#'+panelNames[currentPanel]);}catch(e){}
 }
 function go(id){
-  if(id==='customer'){
-    var box=document.getElementById('customer');
-    if(box)box.style.display='block';
-    showPanel(1);
-    var panel=document.getElementById('panel-receive');
-    if(panel&&box)setTimeout(function(){panel.scrollTo({top:box.offsetTop-8,behavior:'smooth'});},480);
-    return;
-  }
+  if(id==='customer'){location.href='pay.html';return;}
   showPanel(panelIndexFor(id));
 }
 function goTop(){showPanel(0);var panel=document.getElementById('panel-home');if(panel)panel.scrollTo({top:0,behavior:'smooth'});}
@@ -711,9 +707,10 @@ function sessionDecryptedBalance(){try{var raw=sessionStorage.getItem('thiqapay-
 function showSessionBalance(){var data=sessionDecryptedBalance();if(!data||balanceHidden)return;document.getElementById('balance-value').textContent=data.value;document.getElementById('balance-status').textContent='Decrypted sealed takings for this session only, in cUSDCMock test token. Refresh or decrypt again any time. Customers still see Paid or Refunded proof, never your amount.';}
 function toggleBalance(){balanceHidden=!balanceHidden;var v=document.getElementById('balance-value');var data=sessionDecryptedBalance();v.textContent=balanceHidden?'••••••':(data?data.value:'0.00');document.getElementById('eye-btn').textContent=balanceHidden?'🙈':'👁';document.getElementById('balance-status').textContent=balanceHidden?'Balance hidden. Tap the eye to show it again.':(data?'Decrypted sealed takings for this session only, in cUSDCMock test token.':'0.00 is a placeholder before decrypt, not your real balance. Decrypt with your merchant wallet to see your real sealed balance.');}
 showSessionBalance();
-function decryptBalance(){var s=document.getElementById('balance-status');if(s)s.textContent='Opening sealed decrypt. Tap Connect wallet, sign in, then sign the decrypt message in your wallet. Only you see your real number.';location.href='seal.html?decrypt=1';}
+function decryptBalance(){var s=document.getElementById('balance-status');if(typeof merchantDecryptTakings==='function'){merchantDecryptTakings();return;}if(s)s.textContent='Merchant decrypt is still loading. Wait a moment, then tap Decrypt my balance again.';}
 function updateReceivePreview(){var amount=parseFloat(document.getElementById('amt').value);var cur=document.getElementById('cur').value.split(' ')[0];var use=document.getElementById('use').value;var mode=document.getElementById('mode').value;var out=document.getElementById('out');if(!amount||amount<=0){out.innerHTML='Enter an amount. Your policy: <b>'+mode+'</b>.';return;}var usdt=(typeof toUsdt==='function')?toUsdt(amount,cur):amount;out.innerHTML='Customer pays <b>'+amount.toLocaleString()+' '+cur+'</b> for <b>'+use+'</b>, about <b>'+usdt.toFixed(2)+' cUSDCMock</b> at the demo rate.<br>Policy: <b>'+mode+'</b>. Overpayment always refunds. Amount seals on chain, proof stays public.';}
-function goSealed(){var amount=parseFloat(document.getElementById('amt').value);if(!amount||amount<=0){alert('Enter an amount first.');document.getElementById('amt').focus();return;}try{localStorage.setItem('thiqapay-receive-draft',JSON.stringify({currency:document.getElementById('cur').value,use:document.getElementById('use').value,mode:document.getElementById('mode').value}));}catch(e){}location.href='seal.html';}
+function createSealedRequest(){if(typeof merchantCreateSealed==='function'){merchantCreateSealed();return;}alert('Merchant sealed request is still loading. Wait a moment, then tap Create sealed request again.');}
+function finalizeSealedRequest(){if(typeof merchantFinalizeSealed==='function'){merchantFinalizeSealed();return;}alert('Merchant finalize is still loading. Wait a moment, then tap Finalize payment again.');}
 const schoolProviders={
 University:['Ahmadu Bello University, Zaria (ABU)','University of Lagos (UNILAG)','University of Ibadan (UI)','Obafemi Awolowo University (OAU)','University of Nigeria, Nsukka (UNN)','University of Benin (UNIBEN)','University of Ilorin (UNILORIN)','Bayero University Kano (BUK)','Federal University of Technology, Minna (FUTMINNA)','Federal University of Technology, Akure (FUTA)','Ladoke Akintola University of Technology (LAUTECH)','University of Jos (UNIJOS)','University of Maiduguri (UNIMAID)','Usmanu Danfodiyo University, Sokoto (UDUS)','Abubakar Tafawa Balewa University (ATBU)','Federal University of Technology, Owerri (FUTO)','University of Port Harcourt (UNIPORT)','University of Calabar (UNICAL)','Lagos State University (LASU)','Covenant University','Babcock University','American University of Nigeria (AUN)','Nile University of Nigeria','Kaduna State University (KASU)','Federal University, Dutse','Federal University, Lokoja','Federal University, Oye-Ekiti (FUOYE)','Federal University, Lafia','Federal University, Kashere','Federal University, Birnin Kebbi','Federal University, Gusau','Federal University, Wukari','University of Abuja (UNIABUJA)','Nnamdi Azikiwe University (UNIZIK)','Michael Okpara University of Agriculture (MOUAU)','Federal University of Agriculture, Abeokuta (FUNAAB)','Joseph Sarwuan Tarka University, Makurdi','Modibbo Adama University, Yola','University of Uyo (UNIUYO)','Delta State University (DELSU)','Ekiti State University (EKSU)','Osun State University (UNIOSUN)','Olabisi Onabanjo University (OOU)','Adekunle Ajasin University (AAUA)','Ignatius Ajuru University of Education','Rivers State University (RSU)','Enugu State University of Science and Technology (ESUT)','Imo State University (IMSU)','Anambra State University (COOU)','Benue State University (BSU)','Kogi State University (KSU)','Nasarawa State University (NSUK)','Plateau State University','Taraba State University','Adamawa State University','Gombe State University','Bauchi State University','Yobe State University','Borno State University','Kebbi State University','Sokoto State University','Zamfara State University','Jigawa State University','Kano State University of Science and Technology','Northwest University Kano','Ibrahim Badamasi Babangida University (IBBU)','Kwara State University (KWASU)','Oyo State Technical University','Ondo State University of Science and Technology','Edo State University','Ambrose Alli University (AAU)','Niger Delta University (NDU)','Bayelsa Medical University','Cross River University of Technology (CRUTECH)','Akwa Ibom State University (AKSU)','Ebonyi State University (EBSU)','Abia State University (ABSU)','Alex Ekwueme Federal University, Ndufu-Alike','Federal University, Otuoke','Federal University, Ndifu-Alike','National Open University of Nigeria (NOUN)','Pan-Atlantic University','Lead City University','Bowen University','Redeemers University','Afe Babalola University (ABUAD)','Landmark University','Fountain University','Al-Hikmah University','Crescent University','Bells University of Technology','Caleb University','Chrisland University','Dominion University','Miva Open University','Other'],
 Polytechnic:['Kaduna Polytechnic (KADPOLY)','Yaba College of Technology (YABATECH)','Federal Polytechnic, Nekede','Federal Polytechnic, Ilaro','Federal Polytechnic, Bauchi','Federal Polytechnic, Bida','Federal Polytechnic, Damaturu','Federal Polytechnic, Ede','Federal Polytechnic, Idah','Federal Polytechnic, Mubi','Federal Polytechnic, Nasarawa','Federal Polytechnic, Offa','Federal Polytechnic, Oko','Federal Polytechnic, Ado-Ekiti','Federal Polytechnic, Bali','Federal Polytechnic, Daura','Federal Polytechnic, Kaltungo','Federal Polytechnic, Monguno','Federal Polytechnic, Ukana','Federal Polytechnic, Wannune','Federal Polytechnic, Ile-Oluji','Federal Polytechnic, Orogun','Auchi Polytechnic','The Polytechnic, Ibadan','Lagos State Polytechnic (LASPOTECH)','Rufus Giwa Polytechnic, Owo','Osun State Polytechnic, Iree','Kwara State Polytechnic','Kano State Polytechnic','Plateau State Polytechnic','Benue State Polytechnic','Delta State Polytechnic, Ogwashi-Uku','Delta State Polytechnic, Otefe-Oghara','Delta State Polytechnic, Ozoro','Edo State Polytechnic, Usen','Imo State Polytechnic','Abia State Polytechnic','Akanu Ibiam Federal Polytechnic, Unwana','Hussaini Adamu Federal Polytechnic, Kazaure','Waziri Umaru Federal Polytechnic, Birnin Kebbi','Federal College of Education (Technical), Akoka','Niger State Polytechnic, Zungeru','Kogi State Polytechnic','Nasarawa State Polytechnic, Lafia','Taraba State Polytechnic','Adamawa State Polytechnic','Gombe State Polytechnic','Bauchi State Polytechnic','Jigawa State Polytechnic','Katsina State Polytechnic','Zamfara State Polytechnic','Sokoto State Polytechnic','Kebbi State Polytechnic','Yobe State Polytechnic','Borno State Polytechnic','Cross River State Polytechnic','Akwa Ibom State Polytechnic','Rivers State Polytechnic, Bori','Bayelsa State Polytechnic','Ebonyi State Polytechnic','Anambra State Polytechnic','Enugu State Polytechnic','Ogun State Polytechnic, Ipokia','Oyo State Polytechnic','Ekiti State Polytechnic','Ondo State Polytechnic','Osun State College of Technology','Moshood Abiola Polytechnic (MAPOLY)','Gateway Polytechnic, Saapade','Abraham Adesanya Polytechnic','D.S. Adegbenro ICT Polytechnic','Covenant Polytechnic','Crown Polytechnic','Temple Gate Polytechnic','Wolex Polytechnic','Other'],
@@ -1119,5 +1116,5 @@ loadLogo();syncPinLogo();loadProfile();refreshPinUi();refreshTotpUi();refreshVer
 new MutationObserver(refreshVerification).observe(document.getElementById('wallet'),{childList:true,characterData:true,subtree:true});
 if(window.ethereum&&window.ethereum.request){window.ethereum.request({method:'eth_accounts'}).then(function(a){if(a&&a[0]&&document.getElementById('wallet').textContent==='Not connected'){document.getElementById('wallet').textContent='Wallet found: '+a[0].slice(0,6)+'...'+a[0].slice(-4)+'. Tap Connect wallet to sign in.';}}).catch(function(){});}
 function swap(){let v=+document.getElementById('pay').value;let r=document.getElementById('recv').value;let res=r=='USDT'?(v/1550).toFixed(2)+' USDT':r=='BNB'?(v/1007500).toFixed(5)+' BNB':r=='USD'?'$'+(v/1550).toFixed(2):'₦'+v.toLocaleString();document.getElementById('swapout').textContent='You receive about '+res+' before fees. Rate shown clear before you confirm.';}
-window.addEventListener('load',function(){updateProviders();updateReceivePreview();var startHash=(location.hash||'').replace('#','');if(new URLSearchParams(location.search).get('pay')){go('customer');}else if(panelNames.indexOf(startHash)>=0){showPanel(panelNames.indexOf(startHash));}else{showPanel(0);}var link=sealUrl();document.getElementById('seal-link').innerHTML='<a href="'+link+'">'+link+'</a>';if(window.QRCode){new QRCode(document.getElementById('seal-qr'),{text:link,width:200,height:200});new QRCode(document.getElementById('qr'),{text:link,width:200,height:200});}});
+window.addEventListener('load',function(){updateProviders();updateReceivePreview();var startHash=(location.hash||'').replace('#','');if(new URLSearchParams(location.search).get('pay')){location.replace('pay.html');return;}else if(panelNames.indexOf(startHash)>=0){showPanel(panelNames.indexOf(startHash));}else{showPanel(0);}var link=customerPayScreenUrl();document.getElementById('seal-link').innerHTML='Customer pay screen: <a href="'+link+'">'+link+'</a>';if(window.QRCode){new QRCode(document.getElementById('seal-qr'),{text:link,width:200,height:200});var qrBox=document.getElementById('qr');if(qrBox&&!qrBox.children.length){new QRCode(qrBox,{text:link,width:200,height:200});}}});
 </script></body></html>
