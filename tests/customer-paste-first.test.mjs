@@ -37,7 +37,8 @@ test("customer mode opens on Paste / Scan panel 0, saved hash cannot hide paste"
   assert.doesNotMatch(indexHtml, /var startIndex=payPanelNames\.indexOf\(startHash\);/);
   // Switching to customer with no request also returns to panel 0.
   assert.match(indexHtml, /if\(mode==='customer'&&!new URLSearchParams\(location\.search\)\.get\('request'\)&&typeof goPayPanel==='function'\)\{goPayPanel\(0\);\}/);
-  assert.match(indexHtml, /id="nav-scan"[^>]*onclick="goPayPanel\(0\)"><span class="nic">▦<\/span>Paste \/ Scan<\/button>/);
+  assert.match(indexHtml, /id="nav-scan"[^>]*onclick="goPayPanel\(0\)"><span class="nic"><svg viewBox="0 0 24 24"/);
+  assert.match(indexHtml, /Paste \/ Scan<\/button>/);
 });
 
 test("panel scrolls vertically and paste tap focus is not swallowed by swipe", () => {
@@ -51,7 +52,7 @@ test("panel scrolls vertically and paste tap focus is not swallowed by swipe", (
 
 test("paste-first markers bumped, no long dashes", () => {
   for (const html of [indexHtml, payHtml, sealHtml]) {
-    assert.match(html, /joined-one-app-paste-first-customer-fixall-2026-12-24/);
+    assert.match(html, /joined-one-app-paste-first-customer-fixall-link-encoding-2026-12-24/);
   }
   for (const src of [indexHtml, paySrc]) {
     assert.doesNotMatch(src, /[\u2013\u2014]/);
