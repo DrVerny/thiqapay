@@ -3,13 +3,14 @@ import { ZamaSDK, bscTestnet } from "@zama-fhe/sdk";
 import { createConfig } from "@zama-fhe/sdk/ethers";
 import { web } from "@zama-fhe/sdk/web";
 import { retryPublicDecrypt, isGatewayNotReadyError } from "./seal-finalize-retry.mjs";
+import { isZeroHandle, formatTakings, friendlyDecryptError } from "./seal-decrypt.mjs";
 
 const THIQA = "0xde701da6fb8cfbca1bd9ac42f49c72050f8a6f32";
 const CTOKEN = "0xbD875FBC6048461f703691793049Da082CeF9e78";
 const UTOKEN = "0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC";
 const out = document.getElementById("out");
 let provider, signer, account, sdk, signedInAccount = null, requestId = localStorage.getItem("thiqapay-seal-request") || "";
-let finalizeRunning = false, finalizeDone = false;
+let finalizeRunning = false, finalizeDone = false, decryptRunning = false;
 
 function makeReference(){const chars="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";const bytes=new Uint8Array(6);crypto.getRandomValues(bytes);return "THQ-"+Array.from(bytes,b=>chars[b%chars.length]).join("");}
 let reference=localStorage.getItem("thiqapay-seal-reference")||makeReference();
@@ -35,6 +36,7 @@ const thiqaAbi = [
   "function nextRequestId() view returns (uint256)",
   "function getRequest(uint256 id) view returns (address merchant, string currency, string purpose, uint8 status, address payer, uint256 createdAt, uint8 mode, uint256 expiresAt)",
   "function paymentProof(uint256 id) view returns (bytes32 settleToMerchant, bytes32 amountReceived)",
+  "function myTakings() view returns (bytes32)",
   "function finalizePayment(uint256 id, bool settleToMerchant, bytes decryptionProof)",
   "event PaymentRequested(uint256 indexed id, address indexed merchant, string currency, string purpose, uint8 mode)"
 ];
@@ -235,8 +237,53 @@ window.finalizeSealed = async () => {
   }
 };
 
+window.decryptTakings = async () => {
+  if (decryptRunning) return;
+  decryptRunning = true;
+  const btn = document.getElementById("decrypt-btn");
+  const valueEl = document.getElementById("decrypt-balance-value");
+  const statusEl = document.getElementById("decrypt-out");
+  if (btn) { btn.disabled = true; btn.textContent = "Decrypting, please wait..."; }
+  try {
+    if (statusEl) statusEl.textContent = "Connect wallet and sign in first if your wallet pops up.";
+    await ensure();
+    const thiqa = new ethers.Contract(THIQA, thiqaAbi, signer);
+    const handle = await thiqa.myTakings();
+    let micro = 0n;
+    if (isZeroHandle(handle)) {
+      if (statusEl) statusEl.textContent = "No sealed takings yet for this merchant wallet. Your balance is 0.00 cUSDCMock.";
+    } else {
+      if (statusEl) statusEl.textContent = "Sign the decrypt message in your wallet. It only lets you see your own takings, it moves no funds.";
+      const values = await sdk.decryption.decryptValues([{ encryptedValue: handle, contractAddress: THIQA }]);
+      const clear = values[handle] != null ? values[handle] : values[String(handle).toLowerCase()];
+      if (clear == null) throw new Error("Zama gateway returned no value. Wait 1 minute and tap Decrypt my balance again.");
+      micro = BigInt(clear);
+      if (statusEl) statusEl.textContent = "Decrypted sealed takings for " + account + ". Shown for this session only, never stored on this device. Back to app shows it until this tab session ends.";
+    }
+    const formatted = formatTakings(micro);
+    if (valueEl) valueEl.textContent = formatted + " cUSDCMock";
+    try { sessionStorage.setItem("thiqapay-decrypted-balance", JSON.stringify({ value: formatted, account: account, at: Date.now() })); } catch (e) {}
+    log("<b>Sealed takings decrypted: " + formatted + " cUSDCMock.</b> Only you see this number.");
+    if (btn) btn.textContent = "Decrypt again";
+  } catch (e) {
+    const friendly = friendlyDecryptError(e);
+    if (statusEl) statusEl.textContent = friendly;
+    log("Decrypt: " + friendly);
+    if (btn) btn.textContent = "Decrypt my balance";
+  } finally {
+    decryptRunning = false;
+    if (btn) btn.disabled = false;
+  }
+};
+
 const qs=new URLSearchParams(location.search);
 if(qs.get("reference")){reference=qs.get("reference");localStorage.setItem("thiqapay-seal-reference",reference);}
 if(qs.get("request")){requestId=qs.get("request");localStorage.setItem("thiqapay-seal-request",requestId);}
 if(qs.get("amount"))document.getElementById("amount").value=qs.get("amount");
 showReference(); if (requestId) document.getElementById("request").value = requestId;
+if (qs.get("decrypt") === "1") {
+  const card = document.getElementById("decrypt-card");
+  const statusEl = document.getElementById("decrypt-out");
+  if (card) { card.classList.add("highlight"); setTimeout(() => card.scrollIntoView({ behavior: "smooth", block: "start" }), 60); }
+  if (statusEl) statusEl.textContent = "Tap Decrypt my balance. Connect wallet and sign in first, then sign the decrypt message in your wallet. Only you see your real number.";
+}
