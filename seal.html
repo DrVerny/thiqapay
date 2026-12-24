@@ -7,18 +7,17 @@
 (function () {
   var qs = new URLSearchParams(location.search);
   if (qs.get("decrypt") === "1") {
-    // Merchant decrypt now lives on Home in the main app.
-    location.replace("index.html#home");
+    // Merchant decrypt lives on Home in merchant mode, one joined app.
+    location.replace("index.html?mode=merchant#home");
     return;
   }
-  // Customer pay moved to its own screen. Keep request and reference,
-  // never carry an amount into the customer link.
-  qs.delete("amount");
-  var query = qs.toString();
-  location.replace("pay.html" + (query ? "?" + query : ""));
+  // Customer pay joined the one ThiqaPay app. Keep request, reference
+  // and the amount to pay, open customer pay mode in index.html.
+  qs.set("mode", "customer");
+  location.replace("index.html?" + qs.toString());
 })();
 </script>
 </head>
-<body data-build="seal-redirect-exact-amount-merchant-main-customer-pay-darklog-2026-12-24">
-<p>ThiqaPay sealed payment moved. Customer pay is on <a href="pay.html">pay.html</a>, merchant create and decrypt are in the <a href="index.html#receive">main app</a>.</p>
+<body data-build="seal-redirect-exact-amount-merchant-main-customer-pay-darklog-customer-qr-scan-amount-shown-horizontal-joined-one-app-2026-12-24">
+<p>ThiqaPay is one joined app now. Customer pay is in <a href="index.html?mode=customer">customer pay mode</a>, merchant create and decrypt are in <a href="index.html?mode=merchant#receive">merchant mode</a>.</p>
 </body></html>
