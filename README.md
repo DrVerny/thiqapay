@@ -64,13 +64,13 @@ mode for that tab session only. Merchant sign in is the merchant mode
 Connect wallet sign in, the merchant Connect wallet buttons hide once
 signed in.
 
-Customer pay mode moves horizontally like merchant mode: panel 1
-Scan/Paste plus Amount to pay, panel 2 Connect plus mint exact, panel
+Customer pay mode opens on the paste box first, with Scan merchant QR below as the alternative. Customer pay mode moves horizontally like merchant mode: panel 1
+Paste link first, then Amount to pay, then Scan merchant QR, panel 2 Connect plus mint exact, panel
 3 Pay sealed plus finalize/status, with bottom step nav and vertical
 scroll inside each panel. Buttons and inputs do not start swipe
 tracking. Opening a merchant QR or link skips the role choice and
 opens customer pay mode with the amount shown.
-A big Amount to pay card at the top shows the exact cUSDCMock amount, with the original
+A big Amount to pay card under the paste box shows the exact cUSDCMock amount, with the original
 display amount when the merchant sent one, and the amount input is
 prefilled exact. The customer can still edit it, for example a
 partial payment where the merchant policy allows it. The customer can
