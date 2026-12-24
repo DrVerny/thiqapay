@@ -44,7 +44,7 @@ html[data-theme="dark"] .btn-soft{background:#22303d;color:#9fd0ff}
 html[data-theme="dark"] #out p{background:#12181f}
 html[data-theme="dark"] a{color:#7db8f0}
 </style></head>
-<body data-build="merchant-smooth-inter-darktoggle-2026-12-23"><main>
+<body data-build="merchant-smooth-inter-darktoggle-connect-signin-2026-12-24"><main>
 <header class="topbar"><div class="avatar" aria-hidden="true">ث</div>
 <div><div class="brand">ThiqaPay</div><div class="trust">ثقة · TRUST · BNB TESTNET</div></div>
 <div class="topactions"><button class="iconbtn" id="theme-btn" onclick="toggleTheme()" aria-label="Switch to dark mode" title="Dark or light mode">🌙</button><a class="back" href="index.html">Back to app</a></div></header>
@@ -52,7 +52,7 @@ html[data-theme="dark"] a{color:#7db8f0}
 <p class="small" style="font-size:15px">Live sealed payment on BNB testnet. Test tokens only, no real money. Amount encrypted with Zama FHE, proof public.</p>
 
 <section class="card">
-<button class="btn-yellow" onclick="sealConnect()">Connect MetaMask, BNB testnet</button>
+<button class="btn-yellow" onclick="sealConnect()">Connect wallet</button>
 <p id="wallet" class="small">Not connected</p>
 <label for="amount">Amount, cUSDCMock</label><input id="amount" type="number" value="1" step="0.000001" min="0">
 <label for="mode">Merchant policy, customer sees this before paying</label>
@@ -63,11 +63,11 @@ html[data-theme="dark"] a{color:#7db8f0}
 </section>
 
 <section class="card"><h2><span class="stepnum">1</span>Merchant creates sealed request</h2>
-<p class="small">Use the merchant account first. Encryption takes some seconds, MetaMask pops up after encryption. Tap once and wait.</p>
+<p class="small">Use the merchant account first. Tap Connect wallet and sign the sign in message first. Encryption takes some seconds, your wallet pops up after encryption. Tap once and wait.</p>
 <button onclick="createSealed()">Create sealed request</button></section>
 
 <section class="card"><h2><span class="stepnum">2</span>Customer gets test tokens</h2>
-<p class="small">Switch MetaMask to the customer account, connect again, then mint and wrap. Merchant cannot pay self.</p>
+<p class="small">Switch your wallet to the customer account, tap Connect wallet and sign in again, then mint and wrap. Merchant cannot pay self.</p>
 <button onclick="getTestTokens()">Mint and wrap test cUSDCMock</button></section>
 
 <section class="card"><h2><span class="stepnum">3</span>Customer pays sealed</h2>
