@@ -9,7 +9,7 @@ test("chosen ThiqaPay logo is in the app", () => {
   assert.match(html, /class="rolelogo" src="logo\.png"/);
   assert.doesNotMatch(html, /class="herologo"/);
   assert.match(html, /\.hero:before[^}]*background-image:url\("logo\.png"\)/);
-  assert.match(html, /body::before[^}]*background-image:url\("watermark\.png"\)[^}]*background-repeat:repeat/);
+  assert.match(html, /body::before[^}]*background-image:url\("watermark-light\.svg"\)[^}]*background-repeat:repeat/);
   assert.match(html, /html\[data-theme="dark"\] body::before/);
   assert.match(html, /Use ThiqaPay logo/);
   assert.match(html, /Add my own picture/);
