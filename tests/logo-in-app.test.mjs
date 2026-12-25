@@ -10,5 +10,8 @@ test("chosen ThiqaPay logo is in the app", () => {
   assert.match(html, /class="herologo" src="logo\.png"/);
   assert.match(html, /body::before[^}]*background-image:url\("logo\.png"\)[^}]*background-repeat:repeat/);
   assert.match(html, /html\[data-theme="dark"\] body::before/);
+  assert.match(html, /Use ThiqaPay logo/);
+  assert.match(html, /Add my own picture/);
+  assert.match(html, /thiqapay-profile-choice/);
   assert.match(html, /rel="icon" type="image\/png" href="logo\.png"/);
 });
