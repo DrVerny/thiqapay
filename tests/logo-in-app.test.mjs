@@ -1,0 +1,10 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, existsSync } from "node:fs";
+const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+test("chosen ThiqaPay logo is in the app", () => {
+  assert.equal(existsSync(new URL("../logo.png", import.meta.url)), true);
+  assert.match(html, /class="applogo" src="logo\.png"/);
+  assert.match(html, /class="rolelogo" src="logo\.png"/);
+  assert.match(html, /rel="icon" type="image\/png" href="logo\.png"/);
+});
