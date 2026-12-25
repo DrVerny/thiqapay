@@ -38,7 +38,8 @@ button:disabled{opacity:.55;cursor:not-allowed}
 body::before{content:"";position:fixed;inset:0;background-image:url("logo.png");background-size:190px 190px;background-repeat:repeat;opacity:.07;pointer-events:none;z-index:0}
 html[data-theme="dark"] body::before{opacity:.13}
 main{position:relative;z-index:1}
-.avatar{width:44px;height:44px;border-radius:50%;background:var(--blue);color:var(--yellow);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:19px;flex:0 0 auto}
+.avatar{width:52px;height:52px;border-radius:50%;background:var(--blue);color:var(--yellow);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:19px;flex:0 0 auto;padding:0;overflow:hidden;border:2px solid var(--yellow)}
+.avatar img{width:100%;height:100%;object-fit:cover;display:block}
 .hello{font-size:13px;color:var(--muted);line-height:1.2}
 .brand{font-size:19px;font-weight:900;color:var(--blue);line-height:1.15}
 .trust{color:var(--lemon);font-weight:800;font-size:12px;letter-spacing:.06em}
@@ -283,7 +284,7 @@ html[data-theme="dark"] #scanned-link-box{background:#12181f;color:#eef4fa}
 <body data-build="merchant-smooth-schools-exchange-vault-logo-verification-pin-2fa-inter-zero-vault-scrollfix-laser-assistant-connect-signin-pay-bill-wallet-popup-default-laser-server-laser-timeout-retry-receive-decrypt-navfix-international-bills-connected-hide-connect-exact-amount-merchant-main-customer-pay-darklog-customer-qr-scan-amount-shown-horizontal-joined-one-app-paste-first-customer-fixall-link-encoding-2026-12-24-not-open-guard-logo-in-app-2026-12-25">
 <main id="home">
 <header class="topbar">
-  <div class="brandwrap"><img class="applogo" src="logo.png" alt="ThiqaPay logo"><span class="avatarwrap"><button class="avatar" id="merchant-avatar" onclick="go('settings')" aria-label="Merchant logo, tap to change in Settings" title="Tap to change your logo">T</button><span class="verifybadge" id="verify-badge" title="Not verified yet" aria-label="Verification badge">✓</span></span>
+  <div class="brandwrap"><span class="avatarwrap"><button class="avatar" id="merchant-avatar" onclick="go('settings')" aria-label="Merchant logo, tap to change in Settings" title="Tap to change your logo"><img src="logo.png" alt="ThiqaPay logo"></button><span class="verifybadge" id="verify-badge" title="Not verified yet" aria-label="Verification badge">✓</span></span>
     <div><div class="hello" id="hello-text">Welcome, merchant</div><div class="brand">ThiqaPay</div><div class="trust">ثقة · TRUST · BNB TESTNET</div></div>
   </div>
   <div><div class="topactions"><button class="iconbtn" id="theme-btn" onclick="toggleTheme()" aria-label="Switch to dark mode" title="Dark or light mode">🌙</button><button class="iconbtn merchant-only" onclick="go('settings')" aria-label="Open settings" title="Settings">⚙</button><button class="connectbtn connect-wallet-btn merchant-only" data-connect-scope="merchant" onclick="connectWallet()">Connect wallet</button></div><div id="wallet" class="merchant-only">Not connected</div><div class="wallet-actions merchant-only" id="wallet-actions" style="display:none"><button class="walletlink" type="button" onclick="switchWallet()">Switch wallet</button><button class="walletlink" type="button" onclick="disconnectWallet()">Disconnect</button></div></div>
@@ -492,7 +493,7 @@ html[data-theme="dark"] #scanned-link-box{background:#12181f;color:#eef4fa}
   <h2>Merchant logo</h2>
   <p class="small">Put your own shop logo or profile picture. It shows at the top and is saved on this device only, each merchant keeps their own.</p>
   <div class="logorow">
-    <div class="logowrap"><div class="logopreview" id="logo-preview">T</div><span class="verifybadge" id="logo-verify-badge" title="Not verified yet" aria-label="Verification badge">✓</span></div>
+    <div class="logowrap"><div class="logopreview" id="logo-preview"><img src="logo.png" alt="ThiqaPay logo preview"></div><span class="verifybadge" id="logo-verify-badge" title="Not verified yet" aria-label="Verification badge">✓</span></div>
     <div class="logobtns">
       <button class="btn-yellow" onclick="document.getElementById('logo-file').click()">Upload logo or picture</button>
       <button class="btn-soft" onclick="removeLogo()">Remove, back to T</button>
@@ -1079,8 +1080,8 @@ function applyLogo(dataUrl){
     prev.innerHTML='<img src="'+dataUrl+'" alt="Merchant logo preview">';
     if(status)status.textContent='Your logo is saved on this device. Tap the top logo any time to change it.';
   }else{
-    top.textContent='T';prev.textContent='T';
-    if(status)status.textContent='Default ThiqaPay T logo.';
+    top.innerHTML='<img src="logo.png" alt="ThiqaPay logo">';prev.innerHTML='<img src="logo.png" alt="ThiqaPay logo preview">';
+    if(status)status.textContent='ThiqaPay logo is your profile picture. Upload your own picture any time to replace it.';
   }
 }
 function loadLogo(){try{applyLogo(localStorage.getItem('thiqapay-merchant-logo')||'');}catch(e){applyLogo('');}if(typeof syncPinLogo==='function')syncPinLogo();}
