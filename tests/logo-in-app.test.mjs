@@ -6,5 +6,6 @@ test("chosen ThiqaPay logo is in the app", () => {
   assert.equal(existsSync(new URL("../logo.png", import.meta.url)), true);
   assert.match(html, /class="applogo" src="logo\.png"/);
   assert.match(html, /class="rolelogo" src="logo\.png"/);
+  assert.match(html, /class="herologo" src="logo\.png"/);
   assert.match(html, /rel="icon" type="image\/png" href="logo\.png"/);
 });
