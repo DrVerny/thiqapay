@@ -60,6 +60,14 @@ function currentRequestId() {
 
 async function guardNotMerchant(rid) {
   const req = await session.readRequest(rid);
+  const statusNum = Number(req[3]);
+  if (statusNum !== 0) {
+    const status = REQUEST_STATUSES[statusNum] || String(statusNum);
+    throw new Error("Request " + rid + " is " + status + ", not Open, so it cannot be paid again. Do not retry this link. Merchant should create a fresh sealed request and send the new link or QR.");
+  }
+  if (Number(req[7]) > 0 && Number(req[7]) * 1000 < Date.now()) {
+    throw new Error("Request " + rid + " has expired, so it cannot be paid. Merchant should create a fresh sealed request and send the new link or QR.");
+  }
   if (req[0].toLowerCase() === state.account.toLowerCase()) {
     throw new Error("This is the merchant wallet for this request. Switch your wallet to the customer account, tap Connect wallet and sign in again. Merchant cannot pay self.");
   }
