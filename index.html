@@ -490,17 +490,18 @@ html[data-theme="dark"] #scanned-link-box{background:#12181f;color:#eef4fa}
 <section class="panel" id="panel-settings" data-panel="settings" aria-label="Settings">
 <div class="panelhead"><button class="backbtn" onclick="go('home')" aria-label="Back to home">‹</button><div><h2>Settings</h2><p class="small">Profile, verification, PIN, authenticator and appearance.</p></div></div>
 <section class="card" id="logo-card">
-  <h2>Merchant logo</h2>
-  <p class="small">Put your own shop logo or profile picture. It shows at the top and is saved on this device only, each merchant keeps their own.</p>
+  <h2>Profile picture</h2>
+  <p class="small">Choose ThiqaPay logo as your profile picture, or add your own picture yourself. Saved on this device only.</p>
   <div class="logorow">
     <div class="logowrap"><div class="logopreview" id="logo-preview"><img src="logo.png" alt="ThiqaPay logo preview"></div><span class="verifybadge" id="logo-verify-badge" title="Not verified yet" aria-label="Verification badge">✓</span></div>
     <div class="logobtns">
-      <button class="btn-yellow" onclick="document.getElementById('logo-file').click()">Upload logo or picture</button>
-      <button class="btn-soft" onclick="removeLogo()">Remove, back to T</button>
+      <button class="btn-yellow" onclick="useThiqaLogo()">Use ThiqaPay logo</button>
+      <button class="btn-ghost" onclick="document.getElementById('logo-file').click()">Add my own picture</button>
+      <button class="btn-soft" onclick="removeLogo()">Remove my picture</button>
     </div>
   </div>
   <input id="logo-file" type="file" accept="image/*" style="display:none" onchange="uploadLogo(this)" aria-label="Upload merchant logo">
-  <p class="small" id="logo-status">Default ThiqaPay T logo.</p>
+  <p class="small" id="logo-status">ThiqaPay logo is your profile picture.</p>
 </section>
 
 <section class="card" id="verification-card">
@@ -1078,14 +1079,15 @@ function applyLogo(dataUrl){
   if(dataUrl){
     top.innerHTML='<img src="'+dataUrl+'" alt="Merchant logo">';
     prev.innerHTML='<img src="'+dataUrl+'" alt="Merchant logo preview">';
-    if(status)status.textContent='Your logo is saved on this device. Tap the top logo any time to change it.';
+    if(status)status.textContent='Your own picture is your profile picture on this device. Choose Use ThiqaPay logo any time to switch back.';
   }else{
     top.innerHTML='<img src="logo.png" alt="ThiqaPay logo">';prev.innerHTML='<img src="logo.png" alt="ThiqaPay logo preview">';
     if(status)status.textContent='ThiqaPay logo is your profile picture. Upload your own picture any time to replace it.';
   }
 }
-function loadLogo(){try{applyLogo(localStorage.getItem('thiqapay-merchant-logo')||'');}catch(e){applyLogo('');}if(typeof syncPinLogo==='function')syncPinLogo();}
-function removeLogo(){try{localStorage.removeItem('thiqapay-merchant-logo');}catch(e){}applyLogo('');}
+function loadLogo(){try{var choice=localStorage.getItem('thiqapay-profile-choice');applyLogo(choice==='custom'?(localStorage.getItem('thiqapay-merchant-logo')||''):'' );}catch(e){applyLogo('');}if(typeof syncPinLogo==='function')syncPinLogo();}
+function useThiqaLogo(){try{localStorage.setItem('thiqapay-profile-choice','thiqa');}catch(e){}applyLogo('');}
+function removeLogo(){try{localStorage.removeItem('thiqapay-merchant-logo');localStorage.setItem('thiqapay-profile-choice','thiqa');}catch(e){}applyLogo('');}
 function uploadLogo(input){
   var file=input.files&&input.files[0];
   if(!file)return;
@@ -1099,7 +1101,7 @@ function uploadLogo(input){
       var side=Math.min(img.width,img.height);
       ctx.drawImage(img,(img.width-side)/2,(img.height-side)/2,side,side,0,0,size,size);
       var dataUrl=canvas.toDataURL('image/png');
-      try{localStorage.setItem('thiqapay-merchant-logo',dataUrl);}catch(e){alert('Image too large to save on this device. Try a smaller picture.');return;}
+      try{localStorage.setItem('thiqapay-merchant-logo',dataUrl);localStorage.setItem('thiqapay-profile-choice','custom');}catch(e){alert('Image too large to save on this device. Try a smaller picture.');return;}
       applyLogo(dataUrl);
       input.value='';
     };
