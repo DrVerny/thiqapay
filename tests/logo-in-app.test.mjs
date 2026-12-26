@@ -16,3 +16,8 @@ test("chosen ThiqaPay logo is in the app", () => {
   assert.match(html, /thiqapay-profile-choice/);
   assert.match(html, /rel="icon" type="image\/png" href="logo\.png"/);
 });
+
+test("ThiqaPay credit says Built by Verny", () => {
+  assert.match(html, /Built by Verny/);
+  assert.doesNotMatch(html, /Built by Moshood Sodiq Olasunkanmi/);
+});
