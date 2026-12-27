@@ -17,14 +17,14 @@ test("merchant link and QR include display amount and original display", () => {
   assert.match(merchantSrc, /url\.searchParams\.set\("amount", sealedText\);/);
   assert.match(merchantSrc, /url\.searchParams\.set\("currency", "cUSDCMock"\);/);
   assert.match(merchantSrc, /url\.searchParams\.set\("display", displayText\);/);
-  assert.match(merchantSrc, /const displayText = amount \+ " " \+ cur;/);
+  assert.match(merchantSrc, /const displayText = amountText \+ " " \+ cur;/);
   assert.match(merchantSrc, /showCustomerLink\(requestId, createdReference, sealedText, displayText\)/);
   assert.match(merchantSrc, /new window\.QRCode\(qrEl, \{ text: link/);
   // Honest copy in merchant UI and summary.
   assert.match(merchantSrc, /Anyone with the link or QR can see the amount to pay\. The amount stays sealed on chain, public proof is only Paid or Refunded\./);
   assert.match(indexHtml, /customer QR link shows the amount to pay, anyone with the link or QR can see it, the amount stays sealed on chain and public proof is only Paid or Refunded/);
   assert.match(indexHtml, /Customer sees this amount to pay in your QR and link/);
-  assert.match(indexHtml, /usdt\.toFixed\(6\)/);
+  assert.match(indexHtml, /formatSealedMicro\(micro\)/);
   assert.doesNotMatch(indexHtml + merchantSrc, /carry no amount|No amount inside it|never sits inside the customer QR/);
 });
 

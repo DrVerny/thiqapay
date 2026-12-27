@@ -32,7 +32,7 @@ test("create and pay use exact micro amount", () => {
   assert.match(pay, /const micro = amountMicro\(\);/);
   assert.doesNotMatch(pay, /amountMicro\(\)\s*\*/);
   const create = bodyOf("merchantCreateSealed", merchantSrc);
-  assert.match(create, /const micro = microFromValue\(sealedValue\);/);
+  assert.match(create, /const micro = window\.sealedMicroFromAmount\(amountText, cur\);/);
   assert.doesNotMatch(create, /microFromValue\([^)]*\)\s*\*/);
   assert.match(coreSrc, /export function microFromValue/);
 });
