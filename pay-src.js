@@ -324,6 +324,8 @@ function showStatus(status, req) {
   let text = "Request " + requestId + " status: " + status + ". Amount stays sealed.";
   if (req) {
     const mode = Number(req[6]) === 1 ? "Accept partial payment" : "Exact only, refund if not exact";
+    const merchantWallet = String(req[0] || "");
+    if (merchantWallet) text += " Paying to merchant wallet " + merchantWallet.slice(0, 6) + "..." + merchantWallet.slice(-4) + ", the wallet that created this request. That recipient cannot be changed by switching customer wallet.";
     text += " Merchant policy: " + mode + ". Currency: " + req[1] + ".";
     if (req[2]) text += " Reference: " + req[2] + ".";
   }
