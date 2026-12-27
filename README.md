@@ -51,7 +51,7 @@ same app.
 Merchant mode has Home, Receive, Exchange, Bills, Assistant, History
 and Settings panels moving horizontally. Receive creates the sealed
 request with amount, currency, use, merchant policy and an
-auto-generated alphanumeric reference, encrypts the amount with Zama
+auto-generated alphanumeric reference, converts the amount with exact decimal arithmetic, rejects sealed requests above 1,000,000 cUSDCMock before wallet or chain, encrypts the amount with Zama
 FHE and calls createRequest. It then shows the Request ID, reference,
 customer pay link under the QR with a Copy link button. Each created
 request gets a fresh reference, and a fresh reference is ready for the

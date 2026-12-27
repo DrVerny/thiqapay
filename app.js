@@ -215,6 +215,39 @@ function toUsdt(amount, currency) {
   if (currency === "BNB") return amount * DEMO_RATES.BNB;
   return amount;
 }
+const MAX_SEALED_MICRO = 1000000000000n; // 1,000,000 cUSDCMock test limit
+function sealedMicroFromAmount(amountText, currency) {
+  const text = String(amountText == null ? "" : amountText).trim().replace(/,/g, "");
+  if (!/^\d+(\.\d+)?$/.test(text)) throw new Error("Enter a valid amount first.");
+  const parts = text.split(".");
+  const whole = parts[0].replace(/^0+(?=\d)/, "");
+  const frac = parts[1] || "";
+  if (whole.length > 15 || frac.length > 12) {
+    throw new Error("Amount is too large. Maximum sealed request is 1,000,000 cUSDCMock.");
+  }
+  const scale = 10n ** BigInt(frac.length);
+  const scaled = BigInt(whole) * scale + BigInt(frac || "0");
+  if (scaled <= 0n) throw new Error("Enter an amount first.");
+  let numerator = scaled * 1000000n;
+  let denominator = scale;
+  if (currency === "NGN") denominator *= 1550n;
+  else if (currency === "BNB") numerator *= 650n;
+  else if (currency !== "USD" && currency !== "USDT") throw new Error("Choose a supported currency.");
+  let micro = numerator / denominator;
+  const remainder = numerator % denominator;
+  if (remainder + remainder >= denominator) micro += 1n;
+  if (micro <= 0n) throw new Error("Amount is too small. It rounds below 0.000001 cUSDCMock.");
+  if (micro > MAX_SEALED_MICRO) {
+    throw new Error("Amount is too large. Maximum sealed request is 1,000,000 cUSDCMock. Reduce the amount and try again.");
+  }
+  return micro;
+}
+function formatSealedMicro(micro) {
+  const value = BigInt(micro);
+  const whole = value / 1000000n;
+  const frac = String(value % 1000000n).padStart(6, "0").replace(/0+$/, "");
+  return whole.toString() + (frac ? "." + frac : "");
+}
 function esc(value) {
   return String(value == null ? "" : value).replace(/[&<>"']/g, function (c) {
     return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
@@ -946,4 +979,4 @@ async function askAssistant() {
   }
 }
 
-if (typeof module !== "undefined") module.exports = { settlementOutcome, toUsdt, parseAssistantLocal, applyAssistantBill, askAssistant, buildSignInMessage, buildBillConfirmationMessage, utf8ToHex, payBill, connectWallet, isSignedIn, updateConnectWalletVisibility, disconnectWallet, switchWallet, DEFAULT_ASSISTANT_SERVER_URL, ASSISTANT_FETCH_TIMEOUT_MS, ASSISTANT_WAKING_MESSAGE_MS, ASSISTANT_STILL_PREPARING_MESSAGE_MS, assistantServerUrl, assistantDemoLabel, INTL_BILL_COUNTRIES, INTL_BILL_CATEGORIES, INTL_BILLERS, INTL_BILL_ASSETS, INTL_BILL_DEMO_FEE_RATE, intlCountryByName, estimateIntlBill, formatCryptoAmount, validateIntlBillInput, setBillRegion, initIntlBills, updateIntlBillers, filterIntlBillers, updateIntlEstimate, payInternationalBill };
+if (typeof module !== "undefined") module.exports = { settlementOutcome, toUsdt, parseAssistantLocal, applyAssistantBill, askAssistant, sealedMicroFromAmount, formatSealedMicro, buildSignInMessage, buildBillConfirmationMessage, utf8ToHex, payBill, connectWallet, isSignedIn, updateConnectWalletVisibility, disconnectWallet, switchWallet, DEFAULT_ASSISTANT_SERVER_URL, ASSISTANT_FETCH_TIMEOUT_MS, ASSISTANT_WAKING_MESSAGE_MS, ASSISTANT_STILL_PREPARING_MESSAGE_MS, assistantServerUrl, assistantDemoLabel, INTL_BILL_COUNTRIES, INTL_BILL_CATEGORIES, INTL_BILLERS, INTL_BILL_ASSETS, INTL_BILL_DEMO_FEE_RATE, intlCountryByName, estimateIntlBill, formatCryptoAmount, validateIntlBillInput, setBillRegion, initIntlBills, updateIntlBillers, filterIntlBillers, updateIntlEstimate, payInternationalBill };

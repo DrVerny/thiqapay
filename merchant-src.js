@@ -48,6 +48,12 @@ function showReference() {
   localStorage.setItem("thiqapay-seal-reference", reference);
   const el = document.getElementById("merchant-reference");
   if (el) el.value = reference;
+  const label = document.getElementById("merchant-reference-label");
+  if (label) {
+    label.textContent = lastCreated && reference !== lastCreated.reference
+      ? "Next reference code, auto-generated"
+      : "Reference code, auto-generated";
+  }
 }
 function freshReference(exclude) {
   let next = makeReference();
@@ -87,7 +93,8 @@ function setFinalizeButton(disabled, label) {
 }
 function resetFinalizeButton() {
   finalizeDone = false;
-  if (!finalizeRunning) setFinalizeButton(false);
+  finalizeRunning = false;
+  setFinalizeButton(false);
 }
 
 // Merchant sign in is the main app sign in. Connect wallet in the top
@@ -190,14 +197,15 @@ window.merchantCreateSealed = async () => {
   const btn = document.getElementById("merchant-create-btn");
   if (btn) { btn.disabled = true; btn.textContent = "Creating, please wait..."; }
   try {
-    const amount = parseFloat(document.getElementById("amt").value);
-    if (!amount || amount <= 0) throw new Error("Enter an amount first.");
+    const amountText = document.getElementById("amt").value;
     const cur = document.getElementById("cur").value.split(" ")[0];
     const use = document.getElementById("use").value;
     const modeEl = document.getElementById("mode");
     const mode = modeEl.selectedIndex === 1 ? 1 : 0;
-    const sealedValue = typeof window.toUsdt === "function" ? window.toUsdt(amount, cur) : amount;
-    const micro = microFromValue(sealedValue);
+    if (typeof window.sealedMicroFromAmount !== "function") {
+      throw new Error("Amount checker is still loading. Wait a moment and try again.");
+    }
+    const micro = window.sealedMicroFromAmount(amountText, cur);
     // Capture this request reference now. The field rotates to a
     // fresh reference after success, the created link keeps this one.
     const createdReference = reference;
@@ -214,7 +222,7 @@ window.merchantCreateSealed = async () => {
     if (reqEl) reqEl.value = requestId;
     resetFinalizeButton();
     const sealedText = formatMicro(micro);
-    const displayText = amount + " " + cur;
+    const displayText = amountText + " " + cur;
     const link = showCustomerLink(requestId, createdReference, sealedText, displayText);
     // Immutable snapshot of exactly this created request. Reloads
     // restore this link as-is, never rebuilt from the next

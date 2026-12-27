@@ -14,7 +14,7 @@ main{max-width:520px;margin:0 auto;padding:0;height:100dvh;min-height:0;display:
 .viewport{flex:1 1 auto;min-height:0;overflow:hidden;position:relative;touch-action:pan-y}
 .track{display:flex;height:100%;min-height:0;transition:transform .45s cubic-bezier(.32,.72,.24,1);will-change:transform}
 .track.dragging{transition:none}
-.panel{flex:0 0 100%;width:100%;height:100%;max-height:100%;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;touch-action:pan-y;padding:12px 14px 22px;position:relative;scrollbar-width:thin;scrollbar-color:#0B4F9C transparent}
+.panel{flex:0 0 100%;width:100%;height:100%;max-height:100%;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;touch-action:pan-y;padding:12px 14px 22px;position:relative;isolation:isolate;transform:translateZ(0);scrollbar-width:thin;scrollbar-color:#0B4F9C transparent}
 .panel::-webkit-scrollbar{width:6px}.panel::-webkit-scrollbar-track{background:transparent}.panel::-webkit-scrollbar-thumb{background:#0B4F9C;border-radius:999px}
 .panelhead{display:flex;align-items:center;gap:10px;margin:2px 0 12px}
 .panelhead h2{font-size:20px;margin:0;color:var(--blue)}
@@ -73,7 +73,7 @@ html[data-theme="dark"] .walletlink{color:#7db8f0}
 .quick button:nth-child(2) .ic{background:#eaf7d6}
 .quick button:nth-child(3) .ic{background:#e3f0ff}
 .quick button:nth-child(4) .ic{background:#fff3bf}
-.card{background:var(--card);border-radius:var(--radius);padding:18px;margin:0 0 14px;box-shadow:0 2px 10px rgba(18,58,90,.05);scroll-margin-top:84px}
+.card{position:relative;z-index:1;background:var(--card);border-radius:var(--radius);padding:18px;margin:0 0 14px;box-shadow:0 2px 10px rgba(18,58,90,.05);scroll-margin-top:84px}
 .card h2{font-size:18px;margin:0 0 6px;color:var(--ink)}
 .card h3{font-size:15px;margin:0 0 4px}
 .sectionhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 2px 10px}
@@ -90,7 +90,9 @@ input:focus,select:focus{border-color:var(--blue);outline:none;box-shadow:0 0 0 
 #qr,#seal-qr{display:flex;justify-content:center;padding:14px 0 4px}
 #merchant-out{font-size:14.5px;color:var(--ink)}
 #merchant-out p{margin:8px 0;padding:10px 12px;background:var(--soft);color:var(--ink);border:1px solid var(--line);border-radius:12px;word-break:break-word}
-#qr img,#seal-qr img{border-radius:10px}
+#qr img,#seal-qr img{border-radius:10px;width:220px;height:220px;max-width:100%;object-fit:contain;background:#fff}
+#qr:has(img) canvas,#qr:has(img) table,#seal-qr:has(img) canvas,#seal-qr:has(img) table{display:none!important}
+#qr canvas,#seal-qr canvas{width:220px;height:220px;max-width:100%}
 .qrnote{text-align:center}
 .services{padding:6px 18px}
 .svc{display:flex;align-items:center;gap:13px;width:100%;background:none;color:var(--ink);text-align:left;min-height:64px;padding:12px 0;border-radius:0;border-bottom:1px solid var(--line);font-weight:700}
@@ -288,13 +290,13 @@ html[data-theme="dark"] #scanned-link-box{background:#12181f;color:#eef4fa}
 #customer-mode .wallet-actions{justify-content:center}
 #customer-mode .walletlink{width:auto}
 </style></head>
-<body data-build="merchant-smooth-schools-exchange-vault-logo-verification-pin-2fa-inter-zero-vault-scrollfix-laser-assistant-connect-signin-pay-bill-wallet-popup-default-laser-server-laser-timeout-retry-receive-decrypt-navfix-international-bills-connected-hide-connect-exact-amount-merchant-main-customer-pay-darklog-customer-qr-scan-amount-shown-horizontal-joined-one-app-paste-first-customer-fixall-link-encoding-2026-12-24-not-open-guard-logo-in-app-2026-12-25-assistant-international-2026-12-27-standard-icons-eye-hide-show-freely-onchain-proof-labels">
+<body data-build="merchant-smooth-schools-exchange-vault-logo-verification-pin-2fa-inter-zero-vault-scrollfix-laser-assistant-connect-signin-pay-bill-wallet-popup-default-laser-server-laser-timeout-retry-receive-decrypt-navfix-international-bills-connected-hide-connect-exact-amount-merchant-main-customer-pay-darklog-customer-qr-scan-amount-shown-horizontal-joined-one-app-paste-first-customer-fixall-link-encoding-2026-12-24-not-open-guard-logo-in-app-2026-12-25-assistant-international-2026-12-27-standard-icons-eye-hide-show-freely-onchain-proof-labels-receive-exact-amount-limit">
 <main id="home">
 <header class="topbar">
   <div class="brandwrap"><span class="avatarwrap"><button class="avatar" id="merchant-avatar" onclick="go('settings')" aria-label="Merchant logo, tap to change in Settings" title="Tap to change your logo"><img src="logo.png" alt="ThiqaPay logo"></button><span class="verifybadge" id="verify-badge" title="Not verified yet" aria-label="Verification badge"><svg class="stdicon checkicon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span></span>
     <div><div class="hello" id="hello-text">Welcome, merchant</div><div class="brand">ThiqaPay</div><div class="trust">ثقة · TRUST · BNB TESTNET</div></div>
   </div>
-  <div><div class="topactions"><button class="iconbtn" id="theme-btn" onclick="toggleTheme()" aria-label="Switch to dark mode" title="Dark or light mode"><svg class="stdicon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z"/></svg></button><button class="iconbtn merchant-only" onclick="go('settings')" aria-label="Open settings" title="Settings"><svg class="stdicon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg></button><button class="connectbtn connect-wallet-btn merchant-only" data-connect-scope="merchant" onclick="connectWallet()">Connect wallet</button></div><div id="wallet" class="merchant-only">Not connected</div><div class="wallet-actions merchant-only" id="wallet-actions" style="display:none"><button class="walletlink" type="button" onclick="switchWallet()">Switch wallet</button><button class="walletlink" type="button" onclick="disconnectWallet()">Disconnect</button></div></div>
+  <div><div class="topactions"><button class="iconbtn" id="theme-btn" onclick="toggleTheme()" aria-label="Switch to dark mode" title="Dark or light mode"><svg class="stdicon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z"/></svg></button><button class="iconbtn merchant-only" onclick="go('settings')" aria-label="Open settings" title="Settings"><svg class="stdicon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg></button><button class="connectbtn connect-wallet-btn merchant-only" data-connect-scope="merchant" onclick="connectWallet()">Connect wallet</button></div><div id="wallet" class="merchant-only">Not connected</div><div class="wallet-actions merchant-only" id="wallet-actions" style="display:none"><button class="walletlink" type="button" onclick="switchWallet()">Switch wallet</button><button class="walletlink" type="button" onclick="disconnectWallet()">Disconnect</button></div></div>
 </header>
 <nav class="mode-toggle" id="mode-toggle" aria-label="Merchant or customer pay mode">
 <button id="mode-merchant-btn" type="button" aria-pressed="false" onclick="setMode('merchant')">Merchant</button>
@@ -359,14 +361,14 @@ html[data-theme="dark"] #scanned-link-box{background:#12181f;color:#eef4fa}
 <section class="card" id="receive">
   <h2>Receive payment</h2>
   <p class="small">Merchant mode, inside the one ThiqaPay app. Set the amount and your policy, check the summary, then create the sealed request here. Connect wallet and sign in first, the amount encrypts with Zama FHE and your wallet pops up after encryption. Tap once and wait. The customer QR link shows the amount to pay, anyone with the link or QR can see it, the amount stays sealed on chain and public proof is only Paid or Refunded.</p>
-  <label for="amt">Amount</label><input id="amt" type="number" value="5000" min="0" step="any" oninput="updateReceivePreview()">
+  <label for="amt">Amount</label><input id="amt" type="number" value="5000" min="0" step="any" inputmode="decimal" oninput="updateReceivePreview()">
   <div class="row2">
     <div><label for="cur">Currency</label><select id="cur" onchange="updateReceivePreview()"><option>NGN - Nigerian naira</option><option>USD - US dollar</option><option>USDT - Crypto dollar</option><option>BNB</option></select></div>
     <div><label for="use">For</label><select id="use" onchange="updateReceivePreview()"><option>Transport fare</option><option>E-book store</option><option>Market goods</option><option>Shop payment</option><option>Freelance payment</option></select></div>
   </div>
   <label for="mode">Merchant policy, customer sees this before paying</label>
   <select id="mode" onchange="updateReceivePreview()"><option>Exact only, refund if not exact</option><option>Accept partial payment</option></select>
-  <label for="merchant-reference">Reference code, auto-generated</label><input id="merchant-reference" readonly>
+  <label for="merchant-reference" id="merchant-reference-label">Reference code, auto-generated</label><input id="merchant-reference" readonly>
   <button class="btn-soft" type="button" onclick="merchantNewReference()">Generate new reference code</button>
   <div class="confirm" id="out"></div>
   <button class="btn-yellow" id="merchant-create-btn" type="button" onclick="createSealedRequest()">Create sealed request</button>
@@ -1019,7 +1021,7 @@ function showSessionBalance(){var data=sessionDecryptedBalance();if(!data||balan
 function toggleBalance(){balanceHidden=!balanceHidden;var data=sessionDecryptedBalance();var v=document.getElementById('balance-value');if(v)v.textContent=balanceHidden?'••••••':(data?data.value:'0.00');var status=document.getElementById('balance-status');if(status)status.textContent=balanceHidden?'Balance hidden on screen. It remains encrypted on BNB chain. Tap the eye to show it again.':(data?'Decrypted from on-chain handle for this session only, in cUSDCMock test token. Tap the eye to hide or show it freely.':'0.00 is a placeholder before decrypt, not your real balance. Decrypt with your merchant wallet to see your real sealed balance.');updateBalancePrivacyControls();updateBalanceChainProof(data);}
 showSessionBalance();
 function decryptBalance(){balanceHidden=false;updateBalancePrivacyControls();var s=document.getElementById('balance-status');if(typeof merchantDecryptTakings==='function'){merchantDecryptTakings();return;}if(s)s.textContent='Merchant decrypt is still loading. Wait a moment, then tap Decrypt my balance again.';}
-function updateReceivePreview(){var amount=parseFloat(document.getElementById('amt').value);var cur=document.getElementById('cur').value.split(' ')[0];var use=document.getElementById('use').value;var mode=document.getElementById('mode').value;var out=document.getElementById('out');if(!amount||amount<=0){out.innerHTML='Enter an amount. Your policy: <b>'+mode+'</b>.';return;}var usdt=(typeof toUsdt==='function')?toUsdt(amount,cur):amount;out.innerHTML='Customer pays <b>'+amount.toLocaleString()+' '+cur+'</b> for <b>'+use+'</b>, exactly <b>'+usdt.toFixed(6)+' cUSDCMock</b> at the demo rate. Customer sees this amount to pay in your QR and link, anyone with the link can see it.<br>Policy: <b>'+mode+'</b>. Overpayment always refunds. Amount seals on chain, public proof is only Paid or Refunded.';}
+function updateReceivePreview(){var amountText=document.getElementById('amt').value;var cur=document.getElementById('cur').value.split(' ')[0];var use=document.getElementById('use').value;var mode=document.getElementById('mode').value;var out=document.getElementById('out');var createBtn=document.getElementById('merchant-create-btn');try{var micro=sealedMicroFromAmount(amountText,cur);var sealed=formatSealedMicro(micro);if(createBtn)createBtn.disabled=false;out.innerHTML='Customer pays <b>'+esc(amountText)+' '+cur+'</b> for <b>'+esc(use)+'</b>, exactly <b>'+sealed+' cUSDCMock</b> at the demo rate. Customer sees this amount to pay in your QR and link, anyone with the link can see it.<br>Policy: <b>'+esc(mode)+'</b>. Overpayment always refunds. Amount seals on chain, public proof is only Paid or Refunded.';}catch(e){if(createBtn)createBtn.disabled=true;out.innerHTML='<b>'+esc(e.message)+'</b><br>Policy: <b>'+esc(mode)+'</b>.';}}
 function createSealedRequest(){if(typeof merchantCreateSealed==='function'){merchantCreateSealed();return;}alert('Merchant sealed request is still loading. Wait a moment, then tap Create sealed request again.');}
 function finalizeSealedRequest(){if(typeof merchantFinalizeSealed==='function'){merchantFinalizeSealed();return;}alert('Merchant finalize is still loading. Wait a moment, then tap Finalize payment again.');}
 const schoolProviders={
