@@ -687,13 +687,77 @@ const ASSISTANT_FETCH_TIMEOUT_MS = 150000;
 const ASSISTANT_WAKING_MESSAGE_MS = 4000;
 const ASSISTANT_STILL_PREPARING_MESSAGE_MS = 45000;
 function parseAssistantLocal(text) {
-  const numbers = text.match(/\d{6,}/g) || [];
-  const refNumber = numbers.length ? numbers[numbers.length - 1] : "";
-  // Remove meter or phone number first, so it is never read as the amount.
-  const withoutRef = refNumber ? text.replace(refNumber, " ") : text;
+  const raw = String(text || "").trim();
+  const lower = raw.toLowerCase();
+  const refMatch = raw.match(/\b(?:reference|ref|account|meter|phone|number)\s*(?:is|:)?\s*([A-Za-z0-9][A-Za-z0-9-]{5,})\b/i);
+  const longTokens = raw.match(/\b(?=[A-Za-z0-9-]*\d)[A-Za-z0-9-]{6,}\b/g) || [];
+  const refNumber = refMatch ? refMatch[1] : (longTokens.length ? longTokens[longTokens.length - 1] : "");
+  const withoutRef = refNumber ? raw.replace(refNumber, " ") : raw;
   const amountMatch = withoutRef.replace(/,/g, "").match(/(\d+(?:\.\d+)?)\s*(k)?/i);
   const parsedAmount = amountMatch ? Number(amountMatch[1]) * (amountMatch[2] ? 1000 : 1) : null;
-  const lower = text.toLowerCase();
+
+  const aliases = {
+    "usa": "United States", "u.s.a": "United States", "america": "United States",
+    "uk": "United Kingdom", "u.k": "United Kingdom", "britain": "United Kingdom",
+    "uae": "United Arab Emirates", "emirates": "United Arab Emirates",
+    "korea": "South Korea", "saudi": "Saudi Arabia", "south africa": "South Africa"
+  };
+  let country = "";
+  const aliasKey = Object.keys(aliases).sort((a, b) => b.length - a.length)
+    .find(k => new RegExp("(^|[^a-z])" + k.replace(/\./g, "\\.") + "([^a-z]|$)", "i").test(lower));
+  if (aliasKey) country = aliases[aliasKey];
+  if (!country) {
+    const foundCountry = INTL_BILL_COUNTRIES
+      .slice()
+      .sort((a, b) => b.name.length - a.name.length)
+      .find(c => lower.includes(c.name.toLowerCase()));
+    if (foundCountry) country = foundCountry.name;
+  }
+  const currencyCountry = INTL_BILL_COUNTRIES.find(c => c.currency !== "NGN" &&
+    new RegExp("\\b" + c.currency + "\\b", "i").test(raw));
+  if (!country && currencyCountry) country = currencyCountry.name;
+  const international = /\b(international|foreign|abroad|another country|outside nigeria)\b/i.test(raw) ||
+    (!!country && country !== "Nigeria");
+
+  if (international) {
+    let category = "Other";
+    if (/electric|power/.test(lower)) category = "Electricity";
+    else if (/water/.test(lower)) category = "Water";
+    else if (/internet|broadband|fibre|fiber|wifi/.test(lower)) category = "Internet";
+    else if (/mobile|airtime|data|phone bill/.test(lower)) category = "Mobile";
+    else if (/dstv|gotv|cable|satellite/.test(lower)) category = "Cable TV";
+    else if (/school|university|college|education|tuition/.test(lower)) category = "Education";
+    else if (/insurance|health cover/.test(lower)) category = "Insurance";
+    else if (/government|tax|council|permit|licen[cs]e/.test(lower)) category = "Government fees";
+    else if (/credit card|card bill/.test(lower)) category = "Credit card";
+    const assetMatch = raw.match(/\b(?:pay with|using|in)\s+(USDT|USDC|BNB|BTC|ETH)\b/i) ||
+      raw.match(/\b(USDT|USDC|BTC|ETH)\b/i);
+    const asset = assetMatch ? assetMatch[1].toUpperCase() : "USDT";
+    let biller = "";
+    for (const list of Object.values(INTL_BILLERS)) {
+      const hit = list.find(x => x !== "Other biller" && lower.includes(x.toLowerCase()));
+      if (hit) { biller = hit; break; }
+    }
+    const countryInfo = country ? intlCountryByName(country) : null;
+    return {
+      region: "international",
+      billType: category,
+      type: category,
+      category,
+      country,
+      currency: countryInfo ? countryInfo.currency : "",
+      biller,
+      provider: biller,
+      amount: parsedAmount,
+      amountNGN: null,
+      asset,
+      number: refNumber,
+      ref: refNumber,
+      reference: refNumber,
+      needsConfirm: true
+    };
+  }
+
   let type = "Electricity";
   if (lower.includes("airtime")) type = "Airtime";
   else if (lower.includes("data")) type = "Data";
@@ -714,7 +778,7 @@ function parseAssistantLocal(text) {
     else if (lower.includes("primary")) schoolKind = "Primary school";
     provider = "";
   }
-  return { billType: type, type: type, provider: provider, amountNGN: parsedAmount, amount: parsedAmount, number: refNumber, ref: refNumber, schoolKind: schoolKind, schoolName: "", needsConfirm: true };
+  return { region: "nigeria", billType: type, type: type, provider: provider, amountNGN: parsedAmount, amount: parsedAmount, currency: "NGN", number: refNumber, ref: refNumber, reference: refNumber, schoolKind: schoolKind, schoolName: "", needsConfirm: true };
 }
 function assistantServerUrl() {
   try {
@@ -725,11 +789,71 @@ function assistantServerUrl() {
   return configured || DEFAULT_ASSISTANT_SERVER_URL;
 }
 function applyAssistantBill(bill, sourceLabel) {
-  if (typeof setBillRegion === "function") setBillRegion("nigeria");
   const out = document.getElementById("aiout");
+  if (bill && bill.region === "international") {
+    if (typeof setBillRegion === "function") setBillRegion("international");
+    if (typeof initIntlBills === "function") initIntlBills();
+    const category = INTL_BILL_CATEGORIES.includes(bill.category || bill.billType)
+      ? (bill.category || bill.billType) : "Other";
+    const country = bill.country && intlCountryByName(bill.country) ? bill.country : "";
+    const countryEl = document.getElementById("intl-country");
+    const categoryEl = document.getElementById("intl-category");
+    const billerEl = document.getElementById("intl-biller");
+    const otherEl = document.getElementById("intl-biller-other");
+    const refEl = document.getElementById("intl-ref");
+    const amountEl = document.getElementById("intl-amount");
+    const assetEl = document.getElementById("intl-asset");
+    if (country && countryEl) countryEl.value = country;
+    if (categoryEl) categoryEl.value = category;
+    if (typeof updateIntlBillers === "function") updateIntlBillers();
+    const wantedBiller = String(bill.biller || bill.provider || "").trim();
+    if (billerEl) {
+      const options = [...(billerEl.options || [])];
+      const match = wantedBiller && options.find(o => o.value.toLowerCase() === wantedBiller.toLowerCase());
+      if (match) {
+        billerEl.value = match.value;
+        if (otherEl) otherEl.style.display = "none";
+      } else {
+        billerEl.value = "Other biller";
+        if (otherEl) {
+          otherEl.value = wantedBiller;
+          otherEl.style.display = "block";
+        }
+      }
+    }
+    const reference = bill.reference || bill.number || bill.ref || "";
+    if (reference && refEl) refEl.value = reference;
+    const amount = bill.amount != null ? bill.amount : null;
+    if (amount && amountEl) amountEl.value = amount;
+    const asset = ["USDT", "USDC", "BNB", "BTC", "ETH"].includes(String(bill.asset || "").toUpperCase())
+      ? String(bill.asset).toUpperCase() : "USDT";
+    if (assetEl) assetEl.value = asset;
+    if (typeof updateIntlEstimate === "function") updateIntlEstimate();
+    const countryInfo = country ? intlCountryByName(country) : null;
+    const missing = [];
+    if (!country) missing.push("country");
+    if (!wantedBiller) missing.push("biller");
+    if (!reference) missing.push("billing reference");
+    if (!amount) missing.push("amount");
+    const message = sourceLabel + " Opened <b>International bills</b>" +
+      (country ? " for <b>" + esc(country) + "</b>" : "") +
+      ", category <b>" + esc(category) + "</b>" +
+      (wantedBiller ? ", biller <b>" + esc(wantedBiller) + "</b>" : "") +
+      (amount ? ", amount <b>" + Number(amount).toLocaleString() + (countryInfo ? " " + esc(countryInfo.currency) : "") + "</b>" : "") +
+      ", pay with <b>" + esc(asset) + "</b>." +
+      (missing.length ? " Choose or enter " + missing.join(", ") + ", then check carefully." : " Check reference carefully.") +
+      " Tap Pay international bill only when ready. I will not pay without your confirm.";
+    if (out) out.innerHTML = message;
+    const intlOut = document.getElementById("intl-bill-out");
+    if (intlOut) intlOut.innerHTML = message;
+    if (typeof go === "function") go("bills");
+    return;
+  }
+
+  if (typeof setBillRegion === "function") setBillRegion("nigeria");
   const type = bill.billType || bill.type || "Electricity";
   const amount = bill.amountNGN != null ? bill.amountNGN : bill.amount;
-  const refNumber = bill.number || bill.ref || "";
+  const refNumber = bill.number || bill.ref || bill.reference || "";
   document.getElementById("billtype").value = type;
   if (type === "School fees" && bill.schoolKind) {
     const kindEl = document.getElementById("school-kind");
@@ -755,9 +879,13 @@ function applyAssistantBill(bill, sourceLabel) {
   const curEl = document.getElementById("billcur");
   if (curEl) curEl.value = "NGN";
   if (refNumber) document.getElementById("billref").value = refNumber;
-  out.innerHTML = sourceLabel + " Prepared <b>" + esc(type) + "</b>" + (wanted ? " to <b>" + esc(wanted) + "</b>" : "") +
+  const message = sourceLabel + " Opened <b>Nigeria bills</b>. Prepared <b>" + esc(type) + "</b>" + (wanted ? " to <b>" + esc(wanted) + "</b>" : "") +
     (amount ? ", amount <b>" + Number(amount).toLocaleString() + " NGN</b>" : "") +
     ". Check number carefully, then tap Pay bill. I will not pay without your confirm.";
+  if (out) out.innerHTML = message;
+  const billOut = document.getElementById("billout");
+  if (billOut) billOut.innerHTML = message;
+  if (typeof go === "function") go("bills");
 }
 function assistantDemoLabel(reason) {
   if (reason === "no-server-key") {
@@ -818,4 +946,4 @@ async function askAssistant() {
   }
 }
 
-if (typeof module !== "undefined") module.exports = { settlementOutcome, toUsdt, parseAssistantLocal, buildSignInMessage, buildBillConfirmationMessage, utf8ToHex, payBill, connectWallet, isSignedIn, updateConnectWalletVisibility, disconnectWallet, switchWallet, DEFAULT_ASSISTANT_SERVER_URL, ASSISTANT_FETCH_TIMEOUT_MS, ASSISTANT_WAKING_MESSAGE_MS, ASSISTANT_STILL_PREPARING_MESSAGE_MS, assistantServerUrl, assistantDemoLabel, INTL_BILL_COUNTRIES, INTL_BILL_CATEGORIES, INTL_BILLERS, INTL_BILL_ASSETS, INTL_BILL_DEMO_FEE_RATE, intlCountryByName, estimateIntlBill, formatCryptoAmount, validateIntlBillInput, setBillRegion, initIntlBills, updateIntlBillers, filterIntlBillers, updateIntlEstimate, payInternationalBill };
+if (typeof module !== "undefined") module.exports = { settlementOutcome, toUsdt, parseAssistantLocal, applyAssistantBill, askAssistant, buildSignInMessage, buildBillConfirmationMessage, utf8ToHex, payBill, connectWallet, isSignedIn, updateConnectWalletVisibility, disconnectWallet, switchWallet, DEFAULT_ASSISTANT_SERVER_URL, ASSISTANT_FETCH_TIMEOUT_MS, ASSISTANT_WAKING_MESSAGE_MS, ASSISTANT_STILL_PREPARING_MESSAGE_MS, assistantServerUrl, assistantDemoLabel, INTL_BILL_COUNTRIES, INTL_BILL_CATEGORIES, INTL_BILLERS, INTL_BILL_ASSETS, INTL_BILL_DEMO_FEE_RATE, intlCountryByName, estimateIntlBill, formatCryptoAmount, validateIntlBillInput, setBillRegion, initIntlBills, updateIntlBillers, filterIntlBillers, updateIntlEstimate, payInternationalBill };
