@@ -331,6 +331,7 @@ window.merchantDecryptTakings = async () => {
         JSON.stringify({ value: formatted, account, at: Date.now() }));
     } catch (e) {}
     if (btn) btn.textContent = "Decrypt again";
+    if (typeof updateBalancePrivacyControls === "function") updateBalancePrivacyControls();
   } catch (e) {
     if (statusEl) statusEl.textContent = friendlyDecryptError(e);
     if (btn) btn.textContent = "Decrypt my balance";

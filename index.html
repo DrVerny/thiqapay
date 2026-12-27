@@ -53,7 +53,14 @@ html[data-theme="dark"] .walletlink{color:#7db8f0}
 .hero>*{position:relative;z-index:1}
 .hero .labelrow{display:flex;align-items:center;gap:8px;position:relative;z-index:1}
 .hero .label{font-size:13.5px;opacity:.92;font-weight:600}
-.eye{background:rgba(255,255,255,.16);color:#fff;min-height:48px;min-width:48px;padding:8px;border-radius:50%;font-size:18px;line-height:1}
+.eye{background:rgba(255,255,255,.16);color:#fff;min-height:48px;min-width:48px;padding:8px;border-radius:50%;font-size:18px;line-height:1;display:flex;align-items:center;justify-content:center}
+.stdicon{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+.iconbtn,.eye{display:inline-flex;align-items:center;justify-content:center}
+.quick .ic .stdicon,.svc .ic .stdicon,.tier .tic .stdicon{width:25px;height:25px}
+.verifybadge .stdicon{width:14px;height:14px;stroke-width:2.6}
+.vicon .stdicon{width:22px;height:22px}
+.themechoice .stdicon{width:20px;height:20px;vertical-align:-4px;margin-right:6px}
+#seal-balance-btn .stdicon{width:19px;height:19px;vertical-align:-4px;margin-right:6px}
 .balance{font-variant-numeric:tabular-nums;font-size:38px;font-weight:900;letter-spacing:-.02em;margin:4px 0 2px;position:relative;z-index:1}
 .balance-note{font-size:13.5px;opacity:.92;position:relative;z-index:1;max-width:92%}
 .hero-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px;position:relative;z-index:1}
@@ -282,13 +289,13 @@ html[data-theme="dark"] #scanned-link-box{background:#12181f;color:#eef4fa}
 #customer-mode .wallet-actions{justify-content:center}
 #customer-mode .walletlink{width:auto}
 </style></head>
-<body data-build="merchant-smooth-schools-exchange-vault-logo-verification-pin-2fa-inter-zero-vault-scrollfix-laser-assistant-connect-signin-pay-bill-wallet-popup-default-laser-server-laser-timeout-retry-receive-decrypt-navfix-international-bills-connected-hide-connect-exact-amount-merchant-main-customer-pay-darklog-customer-qr-scan-amount-shown-horizontal-joined-one-app-paste-first-customer-fixall-link-encoding-2026-12-24-not-open-guard-logo-in-app-2026-12-25-assistant-international-2026-12-27">
+<body data-build="merchant-smooth-schools-exchange-vault-logo-verification-pin-2fa-inter-zero-vault-scrollfix-laser-assistant-connect-signin-pay-bill-wallet-popup-default-laser-server-laser-timeout-retry-receive-decrypt-navfix-international-bills-connected-hide-connect-exact-amount-merchant-main-customer-pay-darklog-customer-qr-scan-amount-shown-horizontal-joined-one-app-paste-first-customer-fixall-link-encoding-2026-12-24-not-open-guard-logo-in-app-2026-12-25-assistant-international-2026-12-27-standard-icons-seal-balance-again">
 <main id="home">
 <header class="topbar">
-  <div class="brandwrap"><span class="avatarwrap"><button class="avatar" id="merchant-avatar" onclick="go('settings')" aria-label="Merchant logo, tap to change in Settings" title="Tap to change your logo"><img src="logo.png" alt="ThiqaPay logo"></button><span class="verifybadge" id="verify-badge" title="Not verified yet" aria-label="Verification badge">✓</span></span>
+  <div class="brandwrap"><span class="avatarwrap"><button class="avatar" id="merchant-avatar" onclick="go('settings')" aria-label="Merchant logo, tap to change in Settings" title="Tap to change your logo"><img src="logo.png" alt="ThiqaPay logo"></button><span class="verifybadge" id="verify-badge" title="Not verified yet" aria-label="Verification badge"><svg class="stdicon checkicon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span></span>
     <div><div class="hello" id="hello-text">Welcome, merchant</div><div class="brand">ThiqaPay</div><div class="trust">ثقة · TRUST · BNB TESTNET</div></div>
   </div>
-  <div><div class="topactions"><button class="iconbtn" id="theme-btn" onclick="toggleTheme()" aria-label="Switch to dark mode" title="Dark or light mode">🌙</button><button class="iconbtn merchant-only" onclick="go('settings')" aria-label="Open settings" title="Settings">⚙</button><button class="connectbtn connect-wallet-btn merchant-only" data-connect-scope="merchant" onclick="connectWallet()">Connect wallet</button></div><div id="wallet" class="merchant-only">Not connected</div><div class="wallet-actions merchant-only" id="wallet-actions" style="display:none"><button class="walletlink" type="button" onclick="switchWallet()">Switch wallet</button><button class="walletlink" type="button" onclick="disconnectWallet()">Disconnect</button></div></div>
+  <div><div class="topactions"><button class="iconbtn" id="theme-btn" onclick="toggleTheme()" aria-label="Switch to dark mode" title="Dark or light mode"><svg class="stdicon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z"/></svg></button><button class="iconbtn merchant-only" onclick="go('settings')" aria-label="Open settings" title="Settings"><svg class="stdicon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg></button><button class="connectbtn connect-wallet-btn merchant-only" data-connect-scope="merchant" onclick="connectWallet()">Connect wallet</button></div><div id="wallet" class="merchant-only">Not connected</div><div class="wallet-actions merchant-only" id="wallet-actions" style="display:none"><button class="walletlink" type="button" onclick="switchWallet()">Switch wallet</button><button class="walletlink" type="button" onclick="disconnectWallet()">Disconnect</button></div></div>
 </header>
 <nav class="mode-toggle" id="mode-toggle" aria-label="Merchant or customer pay mode">
 <button id="mode-merchant-btn" type="button" aria-pressed="false" onclick="setMode('merchant')">Merchant</button>
@@ -305,21 +312,22 @@ html[data-theme="dark"] #scanned-link-box{background:#12181f;color:#eef4fa}
 <section class="panel" id="panel-home" data-panel="home" aria-label="Home">
 <section class="hero" aria-label="Merchant balance">
   <div class="labelrow"><span class="label">My balance · sealed takings</span>
-    <button class="eye" id="eye-btn" onclick="toggleBalance()" aria-label="Show or hide balance" title="Show or hide balance">👁</button></div>
+    <button class="eye" id="eye-btn" onclick="toggleBalance()" aria-label="Show or hide balance" title="Seal balance again"><svg class="stdicon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
   <div class="balance-row"><div class="balance" id="balance-value">0.00</div><span class="vaultbadge"><svg class="vaulticon" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="#FFD93D" stroke-width="3"/><circle cx="20" cy="20" r="10" fill="none" stroke="#fff" stroke-width="2.5"/><circle cx="20" cy="20" r="3" fill="#7AC70C"/><path d="M20 10v7M20 23v7M10 20h7M23 20h7" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg>Sealed vault</span></div>
   <div class="balance-note">Your takings stay encrypted on chain. Only you, the merchant, can decrypt your balance. Customers see the amount to pay for their own request and Paid or Refunded proof, never your total takings.</div>
   <div class="hero-actions">
     <button class="btn-yellow" id="receive-payment-btn" type="button" onclick="go('receive')">Receive payment</button>
     <button class="btn-ghost" id="decrypt-balance-btn" type="button" onclick="decryptBalance()">Decrypt my balance</button>
+    <button class="btn-ghost" id="seal-balance-btn" type="button" onclick="sealBalanceAgain()" style="display:none"><svg class="stdicon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/><circle cx="12" cy="15.5" r="1.3" fill="currentColor" stroke="none"/></svg>Seal balance again</button>
   </div>
   <p id="balance-status">0.00 is a placeholder before decrypt, not your real balance. Connect your merchant wallet, then decrypt to see your real sealed balance.</p>
 </section>
 
 <nav class="quick" aria-label="Quick actions">
-  <button onclick="go('receive')"><span class="ic">▦</span>Receive</button>
-  <button onclick="go('exchange')"><span class="ic">⇄</span>Exchange</button>
-  <button onclick="go('bills')"><span class="ic">🧾</span>Pay bills</button>
-  <button onclick="go('assistant')"><span class="ic">✦</span>Assistant</button>
+  <button onclick="go('receive')"><span class="ic"><svg class="stdicon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16"/><path d="M8 8h3v3H8zM13.5 8H16v2.5h-2.5zM8 13.5h2.5V16H8zM13.5 13.5H16V16h-2.5z"/></svg></span>Receive</button>
+  <button onclick="go('exchange')"><span class="ic"><svg class="stdicon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h13"/><path d="m14 4 3 3-3 3"/><path d="M20 17H7"/><path d="m10 14-3 3 3 3"/></svg></span>Exchange</button>
+  <button onclick="go('bills')"><span class="ic"><svg class="stdicon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 3.5h10V20l-2.5-1.6L12 20l-2.5-1.6L7 20z"/><path d="M9.5 8h5M9.5 12h5"/></svg></span>Pay bills</button>
+  <button onclick="go('assistant')"><span class="ic"><svg class="stdicon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4l1.7 4.6L18 10l-4.3 1.4L12 16l-1.7-4.6L6 10l4.3-1.4z"/><path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg></span>Assistant</button>
 </nav>
 <section class="card proof" id="live-sealed">
   <h2>Live sealed payment</h2>
@@ -333,10 +341,10 @@ html[data-theme="dark"] #scanned-link-box{background:#12181f;color:#eef4fa}
 </section>
 <section class="card services" aria-label="Services">
   <h2 style="padding-top:12px">Services</h2>
-  <button class="svc" onclick="presetBill('Electricity')"><span class="ic">💡</span><span>Electricity<small>IKEDC, EKEDP, AEDC and more</small></span><span class="chev">›</span></button>
-  <button class="svc" onclick="presetBill('Airtime')"><span class="ic">📱</span><span>Airtime<small>MTN, Airtel, Glo, 9mobile</small></span><span class="chev">›</span></button>
-  <button class="svc" onclick="presetBill('Data')"><span class="ic">🌐</span><span>Data<small>All networks</small></span><span class="chev">›</span></button>
-  <button class="svc" onclick="presetBill('Cable TV')"><span class="ic">📺</span><span>Cable TV<small>DSTV, GOtv, Startimes, Showmax</small></span><span class="chev">›</span></button>
+  <button class="svc" onclick="presetBill('Electricity')"><span class="ic"><svg class="stdicon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M13 2.5 4.5 13.5H11L9.8 21.5 18.5 10H12z"/></svg></span><span>Electricity<small>IKEDC, EKEDP, AEDC and more</small></span><span class="chev">›</span></button>
+  <button class="svc" onclick="presetBill('Airtime')"><span class="ic"><svg class="stdicon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg></span><span>Airtime<small>MTN, Airtel, Glo, 9mobile</small></span><span class="chev">›</span></button>
+  <button class="svc" onclick="presetBill('Data')"><span class="ic"><svg class="stdicon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.8 5.6 3.8 9S14.5 18.5 12 21c-2.5-2.5-3.8-5.6-3.8-9S9.5 5.5 12 3Z"/></svg></span><span>Data<small>All networks</small></span><span class="chev">›</span></button>
+  <button class="svc" onclick="presetBill('Cable TV')"><span class="ic"><svg class="stdicon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="m8 3 4 3 4-3M9 21h6"/></svg></span><span>Cable TV<small>DSTV, GOtv, Startimes, Showmax</small></span><span class="chev">›</span></button>
   <button class="svc" onclick="go('exchange')"><span class="ic">⇄</span><span>Exchange<small>NGN, USDT, BNB, USD demo rates</small></span><span class="chev">›</span></button>
 </section>
 <section class="card" id="contract">
@@ -493,7 +501,7 @@ html[data-theme="dark"] #scanned-link-box{background:#12181f;color:#eef4fa}
   <h2>Profile picture</h2>
   <p class="small">Choose ThiqaPay logo as your profile picture, or add your own picture yourself. Saved on this device only.</p>
   <div class="logorow">
-    <div class="logowrap"><div class="logopreview" id="logo-preview"><img src="logo.png" alt="ThiqaPay logo preview"></div><span class="verifybadge" id="logo-verify-badge" title="Not verified yet" aria-label="Verification badge">✓</span></div>
+    <div class="logowrap"><div class="logopreview" id="logo-preview"><img src="logo.png" alt="ThiqaPay logo preview"></div><span class="verifybadge" id="logo-verify-badge" title="Not verified yet" aria-label="Verification badge"><svg class="stdicon checkicon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span></div>
     <div class="logobtns">
       <button class="btn-yellow" onclick="useThiqaLogo()">Use ThiqaPay logo</button>
       <button class="btn-ghost" onclick="document.getElementById('logo-file').click()">Add my own picture</button>
@@ -525,8 +533,8 @@ html[data-theme="dark"] #scanned-link-box{background:#12181f;color:#eef4fa}
   </div>
   <p class="small" id="profile-status">No business profile saved on this device yet.</p>
   <h3 style="margin-top:18px">Verification tiers</h3>
-  <div class="tier"><span class="tic">👛</span><div><b>Basic, wallet verified</b><span class="small">Connect your merchant wallet. Receive sealed payments and show Paid or Refunded proof.</span></div><span class="tag" id="tier-basic-tag">Connect wallet</span></div>
-  <div class="tier"><span class="tic">🏪</span><div><b>Verified merchant</b><span class="small">Business checks through a licensed partner later, for higher limits and live bill payments.</span></div><span class="tag later">Later</span></div>
+  <div class="tier"><span class="tic"><svg class="stdicon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h11A2.5 2.5 0 0 1 20 7.5v9A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5z"/><path d="M4 8h13a3 3 0 0 1 0 6H4"/><circle cx="16.5" cy="11" r="1" fill="currentColor" stroke="none"/></svg></span><div><b>Basic, wallet verified</b><span class="small">Connect your merchant wallet. Receive sealed payments and show Paid or Refunded proof.</span></div><span class="tag" id="tier-basic-tag">Connect wallet</span></div>
+  <div class="tier"><span class="tic"><svg class="stdicon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 10v10h16V10M3 6.5 5 3.5h14l2 3a3.2 3.2 0 0 1-6 1.4A3.2 3.2 0 0 1 9 7.9 3.2 3.2 0 0 1 3 6.5Z"/><path d="M9.5 20v-5h5v5"/></svg></span><div><b>Verified merchant</b><span class="small">Business checks through a licensed partner later, for higher limits and live bill payments.</span></div><span class="tag later">Later</span></div>
   <div class="warnbox"><b>Demo honesty:</b> ThiqaPay does not collect BVN or NIN here. Never type BVN, NIN, seed phrase or private key into this app. Real identity checks will only happen later through a licensed partner.</div>
 </section>
 <section class="card" id="pin-card">
@@ -588,8 +596,8 @@ html[data-theme="dark"] #scanned-link-box{background:#12181f;color:#eef4fa}
     <label class="switch" aria-label="Dark mode switch"><input type="checkbox" id="theme-switch" onchange="setTheme(this.checked?'dark':'light')"><span class="trackpill"></span></label>
   </div>
   <div class="themechoice">
-    <button class="btn-soft" id="theme-light-btn" aria-pressed="true" onclick="setTheme('light')">☀ Light mode</button>
-    <button class="btn-soft" id="theme-dark-btn" aria-pressed="false" onclick="setTheme('dark')">🌙 Dark mode</button>
+    <button class="btn-soft" id="theme-light-btn" aria-pressed="true" onclick="setTheme('light')"><svg class="stdicon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5 5l1.8 1.8M17.2 17.2 19 19M19 5l-1.8 1.8M6.8 17.2 5 19"/></svg>Light mode</button>
+    <button class="btn-soft" id="theme-dark-btn" aria-pressed="false" onclick="setTheme('dark')"><svg class="stdicon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z"/></svg>Dark mode</button>
   </div>
   <p class="small">Your choice is remembered on this device. The moon button at the top switches any time.</p>
 </section>
@@ -981,13 +989,15 @@ function loadAssistantServer(){
   saveAssistantServer();
 }
 loadAssistantServer();
+var THEME_SUN_ICON='<svg class="stdicon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5 5l1.8 1.8M17.2 17.2 19 19M19 5l-1.8 1.8M6.8 17.2 5 19"/></svg>';
+var THEME_MOON_ICON='<svg class="stdicon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z"/></svg>';
 function setTheme(theme){
   theme=(theme==='dark')?'dark':'light';
   document.documentElement.dataset.theme=theme;
   try{localStorage.setItem('thiqapay-theme',theme);}catch(e){}
   var dark=theme==='dark';
   var btn=document.getElementById('theme-btn');
-  if(btn){btn.textContent=dark?'☀':'🌙';btn.setAttribute('aria-label',dark?'Switch to light mode':'Switch to dark mode');}
+  if(btn){btn.innerHTML=dark?THEME_SUN_ICON:THEME_MOON_ICON;btn.setAttribute('aria-label',dark?'Switch to light mode':'Switch to dark mode');}
   var sw=document.getElementById('theme-switch');
   if(sw)sw.checked=dark;
   var status=document.getElementById('theme-status');
@@ -1000,11 +1010,15 @@ function setTheme(theme){
 function toggleTheme(){setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');}
 setTheme(document.documentElement.dataset.theme==='dark'?'dark':'light');
 var balanceHidden=false;
+var EYE_ICON='<svg class="stdicon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
+var EYE_OFF_ICON='<svg class="stdicon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 3l18 18"/><path d="M10.6 6.1A9.8 9.8 0 0 1 12 6c6 0 9.5 6 9.5 6a17.6 17.6 0 0 1-3.2 3.7M6.6 7.4A16.9 16.9 0 0 0 2.5 12S6 18 12 18c1.5 0 2.9-.4 4.1-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
 function sessionDecryptedBalance(){try{var raw=sessionStorage.getItem('thiqapay-decrypted-balance');if(!raw)return null;var data=JSON.parse(raw);return data&&data.value?data:null;}catch(e){return null;}}
-function showSessionBalance(){var data=sessionDecryptedBalance();if(!data||balanceHidden)return;document.getElementById('balance-value').textContent=data.value;document.getElementById('balance-status').textContent='Decrypted sealed takings for this session only, in cUSDCMock test token. Refresh or decrypt again any time. Customers see the amount to pay for their own request and Paid or Refunded proof, never your total takings.';}
-function toggleBalance(){balanceHidden=!balanceHidden;var v=document.getElementById('balance-value');var data=sessionDecryptedBalance();v.textContent=balanceHidden?'••••••':(data?data.value:'0.00');document.getElementById('eye-btn').textContent=balanceHidden?'🙈':'👁';document.getElementById('balance-status').textContent=balanceHidden?'Balance hidden. Tap the eye to show it again.':(data?'Decrypted sealed takings for this session only, in cUSDCMock test token.':'0.00 is a placeholder before decrypt, not your real balance. Decrypt with your merchant wallet to see your real sealed balance.');}
+function updateBalancePrivacyControls(){var eye=document.getElementById('eye-btn');var seal=document.getElementById('seal-balance-btn');var hasDecrypted=!!sessionDecryptedBalance();if(eye){eye.innerHTML=balanceHidden?EYE_OFF_ICON:EYE_ICON;eye.setAttribute('aria-label',balanceHidden?'Balance sealed. Decrypt with your wallet to show it':'Seal balance again');eye.title=balanceHidden?'Balance sealed':'Seal balance again';}if(seal)seal.style.display=(!balanceHidden&&hasDecrypted)?'':'none';}
+function showSessionBalance(){var data=sessionDecryptedBalance();if(!data||balanceHidden){updateBalancePrivacyControls();return;}document.getElementById('balance-value').textContent=data.value;document.getElementById('balance-status').textContent='Decrypted sealed takings for this session only, in cUSDCMock test token. Tap Seal balance again or the eye to clear the number from this screen. Customers see the amount to pay for their own request and Paid or Refunded proof, never your total takings.';updateBalancePrivacyControls();}
+function sealBalanceAgain(){try{sessionStorage.removeItem('thiqapay-decrypted-balance');}catch(e){}balanceHidden=true;var v=document.getElementById('balance-value');if(v)v.textContent='••••••';var status=document.getElementById('balance-status');if(status)status.textContent='Balance sealed again. The decrypted number is cleared from this screen and this browser session. Your takings were always encrypted on chain. Decrypt with your merchant wallet when you want to see it again.';updateBalancePrivacyControls();}
+function toggleBalance(){if(balanceHidden){var status=document.getElementById('balance-status');if(status)status.textContent='Balance is sealed. Tap Decrypt my balance and sign with your merchant wallet to show it again.';updateBalancePrivacyControls();return;}sealBalanceAgain();}
 showSessionBalance();
-function decryptBalance(){var s=document.getElementById('balance-status');if(typeof merchantDecryptTakings==='function'){merchantDecryptTakings();return;}if(s)s.textContent='Merchant decrypt is still loading. Wait a moment, then tap Decrypt my balance again.';}
+function decryptBalance(){balanceHidden=false;updateBalancePrivacyControls();var s=document.getElementById('balance-status');if(typeof merchantDecryptTakings==='function'){merchantDecryptTakings();return;}if(s)s.textContent='Merchant decrypt is still loading. Wait a moment, then tap Decrypt my balance again.';}
 function updateReceivePreview(){var amount=parseFloat(document.getElementById('amt').value);var cur=document.getElementById('cur').value.split(' ')[0];var use=document.getElementById('use').value;var mode=document.getElementById('mode').value;var out=document.getElementById('out');if(!amount||amount<=0){out.innerHTML='Enter an amount. Your policy: <b>'+mode+'</b>.';return;}var usdt=(typeof toUsdt==='function')?toUsdt(amount,cur):amount;out.innerHTML='Customer pays <b>'+amount.toLocaleString()+' '+cur+'</b> for <b>'+use+'</b>, exactly <b>'+usdt.toFixed(6)+' cUSDCMock</b> at the demo rate. Customer sees this amount to pay in your QR and link, anyone with the link can see it.<br>Policy: <b>'+mode+'</b>. Overpayment always refunds. Amount seals on chain, public proof is only Paid or Refunded.';}
 function createSealedRequest(){if(typeof merchantCreateSealed==='function'){merchantCreateSealed();return;}alert('Merchant sealed request is still loading. Wait a moment, then tap Create sealed request again.');}
 function finalizeSealedRequest(){if(typeof merchantFinalizeSealed==='function'){merchantFinalizeSealed();return;}alert('Merchant finalize is still loading. Wait a moment, then tap Finalize payment again.');}
@@ -1121,7 +1135,7 @@ function refreshVerification(){
   var profile=loadProfileData();
   var hasProfile=!!(profile.name||profile.phone||profile.email);
   if(box)box.className='verifystatus'+(walletVerified?' on':'');
-  document.getElementById('verify-icon').textContent=walletVerified?'✓':'?';
+  document.getElementById('verify-icon').innerHTML=walletVerified?'<svg class="stdicon checkicon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>':'?';
   document.getElementById('verify-status').textContent=walletVerified?'Wallet verified, Basic tier':'Not verified yet';
   document.getElementById('verify-detail').textContent=walletVerified
     ?(txt.replace(/^Connected:\s*/,'Wallet ')+(hasProfile?'. Business profile saved on this device.':'. Add business name, phone and email below to complete your profile.'))
