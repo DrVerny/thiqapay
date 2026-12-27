@@ -12,6 +12,14 @@ test("merchant finalize requires creator wallet", () => {
 test("customer finalize also requires creator merchant wallet", () => {
   assert.match(core, /creatorWallet\.toLowerCase\(\) !== state\.account\.toLowerCase\(\)/);
   assert.match(core, /Merchant must finalize/);
-  assert.match(indexHtml, /merchant-only-finalize/);
+  assert.match(indexHtml, /merchant-only-finalize-customer-can-switch-payer/);
   assert.match(indexHtml, /Only the merchant wallet that created this request can finalize it/);
+});
+
+test("customer can switch payer without changing merchant recipient", () => {
+  const paySrc = readFileSync(new URL("../pay-src.js", import.meta.url), "utf8");
+  assert.match(indexHtml, /Customer can switch payer wallet if this wallet does not have enough money/);
+  assert.match(indexHtml, /Switching customer wallet does not change the merchant recipient/);
+  assert.match(paySrc, /Paying to merchant wallet/);
+  assert.match(paySrc, /That recipient cannot be changed by switching customer wallet/);
 });
