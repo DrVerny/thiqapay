@@ -22,6 +22,81 @@ export const BILL_TYPES = [
   "Transport", "Shop rent", "Supplier payment"
 ];
 
+export const INTL_COUNTRIES = {
+  "Ghana": "GHS",
+  "Kenya": "KES",
+  "South Africa": "ZAR",
+  "Egypt": "EGP",
+  "Morocco": "MAD",
+  "Senegal": "XOF",
+  "Cameroon": "XAF",
+  "Uganda": "UGX",
+  "Tanzania": "TZS",
+  "Rwanda": "RWF",
+  "Zambia": "ZMW",
+  "Ethiopia": "ETB",
+  "Angola": "AOA",
+  "Mozambique": "MZN",
+  "Botswana": "BWP",
+  "Algeria": "DZD",
+  "Tunisia": "TND",
+  "Nigeria": "NGN",
+  "India": "INR",
+  "Pakistan": "PKR",
+  "Philippines": "PHP",
+  "Malaysia": "MYR",
+  "Indonesia": "IDR",
+  "Bangladesh": "BDT",
+  "Nepal": "NPR",
+  "Sri Lanka": "LKR",
+  "Vietnam": "VND",
+  "Thailand": "THB",
+  "Cambodia": "KHR",
+  "Japan": "JPY",
+  "South Korea": "KRW",
+  "China": "CNY",
+  "Singapore": "SGD",
+  "Kazakhstan": "KZT",
+  "Uzbekistan": "UZS",
+  "United Arab Emirates": "AED",
+  "Saudi Arabia": "SAR",
+  "Qatar": "QAR",
+  "Kuwait": "KWD",
+  "Turkey": "TRY",
+  "Jordan": "JOD",
+  "Israel": "ILS",
+  "Iraq": "IQD",
+  "United States": "USD",
+  "United Kingdom": "GBP",
+  "Spain": "EUR",
+  "Italy": "EUR",
+  "Germany": "EUR",
+  "France": "EUR",
+  "Poland": "PLN",
+  "Romania": "RON",
+  "Ukraine": "UAH",
+  "Canada": "CAD",
+  "Australia": "AUD",
+  "Mexico": "MXN",
+  "Brazil": "BRL",
+  "Colombia": "COP",
+  "Peru": "PEN",
+  "Argentina": "ARS",
+  "Chile": "CLP",
+  "Guatemala": "GTQ",
+  "Costa Rica": "CRC",
+  "Dominican Republic": "DOP",
+  "Paraguay": "PYG",
+  "Uruguay": "UYU"
+};
+
+export const INTL_CATEGORIES = [
+  "Electricity", "Water", "Internet", "Mobile", "Cable TV",
+  "Education", "Insurance", "Government fees", "Credit card", "Other"
+];
+
+export const INTL_ASSETS = ["USDT", "USDC", "BNB", "BTC", "ETH"];
+
 export const SCHOOL_KINDS = [
   "University", "Polytechnic", "College", "Secondary school", "Primary school"
 ];
@@ -91,12 +166,49 @@ export function normalizeProvider(billType, value) {
 
 export function validateBill(raw) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const regionText = cleanText(raw.region, 30).toLowerCase();
+  const region = regionText === "international" ? "international" : "nigeria";
+  const amountValue = region === "international"
+    ? raw.amount
+    : (raw.amountNGN != null ? raw.amountNGN : raw.amount);
+  const amount = amountValue == null || amountValue === "" ? null : Number(amountValue);
+  if (amount != null && (!Number.isFinite(amount) || amount <= 0 || amount > 100000000)) return null;
+  const number = String(raw.reference != null ? raw.reference : (raw.number != null ? raw.number : (raw.ref || "")))
+    .replace(/\s/g, "");
+  if (number && !/^[A-Za-z0-9][A-Za-z0-9-]{2,39}$/.test(number)) return null;
+
+  if (region === "international") {
+    const country = matchEnum(raw.country, Object.keys(INTL_COUNTRIES));
+    if (cleanText(raw.country, 80) && !country) return null;
+    const category = matchEnum(raw.category || raw.billType || raw.type, INTL_CATEGORIES) || "Other";
+    const biller = cleanText(raw.biller || raw.provider, 120);
+    if (biller && !/^[\p{L}\p{N} .,'()/-]+$/u.test(biller)) return null;
+    const asset = matchEnum(raw.asset || "USDT", INTL_ASSETS);
+    if (!asset) return null;
+    return {
+      region,
+      billType: category,
+      type: category,
+      category,
+      country,
+      currency: country ? INTL_COUNTRIES[country] : "",
+      biller,
+      provider: biller,
+      amount,
+      amountNGN: null,
+      asset,
+      number,
+      ref: number,
+      reference: number,
+      schoolKind: "",
+      schoolName: "",
+      needsConfirm: true
+    };
+  }
+
   const billType = matchEnum(raw.billType || raw.type, BILL_TYPES);
   if (!billType) return null;
-  const amountValue = raw.amountNGN != null ? raw.amountNGN : raw.amount;
-  const amountNGN = amountValue == null || amountValue === "" ? null : Number(amountValue);
-  if (amountNGN != null && (!Number.isFinite(amountNGN) || amountNGN <= 0 || amountNGN > 10000000)) return null;
-  const number = String(raw.number != null ? raw.number : (raw.ref || "")).replace(/[\s-]/g, "");
+  if (amount != null && amount > 10000000) return null;
   if (number && !/^\+?\d{6,20}$/.test(number)) return null;
   let schoolKind = "";
   let schoolName = "";
@@ -111,14 +223,20 @@ export function validateBill(raw) {
     if (cleanText(raw.provider, 60) && !provider) return null;
   }
   return {
+    region,
     billType,
     type: billType,
+    category: billType,
+    country: "Nigeria",
     provider,
-    amountNGN,
-    amount: amountNGN,
+    biller: provider,
+    amountNGN: amount,
+    amount,
     currency: "NGN",
+    asset: "",
     number,
     ref: number,
+    reference: number,
     schoolKind,
     schoolName,
     needsConfirm: true
@@ -128,15 +246,70 @@ export function validateBill(raw) {
 export function parseBillText(text) {
   const raw = String(text || "").trim();
   const lower = raw.toLowerCase();
-  const refs = raw.match(/\d{6,}/g) || [];
-  const ref = refs.length ? refs[refs.length - 1] : "";
-  // Remove the meter or phone number first, so it is never read as amount.
+  const refMatch = raw.match(/\b(?:reference|ref|account|meter|phone|number)\s*(?:is|:)?\s*([A-Za-z0-9][A-Za-z0-9-]{5,})\b/i);
+  const longTokens = raw.match(/\b(?=[A-Za-z0-9-]*\d)[A-Za-z0-9-]{6,}\b/g) || [];
+  const ref = refMatch ? refMatch[1] : (longTokens.length ? longTokens[longTokens.length - 1] : "");
   const withoutRef = ref ? raw.replace(ref, " ") : raw;
   const amountMatch = withoutRef.replace(/,/g, "").match(/(\d+(?:\.\d+)?)\s*(k)?/i);
-  let amount = null;
-  if (amountMatch) {
-    amount = Number(amountMatch[1]) * (amountMatch[2] ? 1000 : 1);
+  const amount = amountMatch ? Number(amountMatch[1]) * (amountMatch[2] ? 1000 : 1) : null;
+
+  const aliases = {
+    "usa": "United States", "u.s.a": "United States", "america": "United States",
+    "uk": "United Kingdom", "u.k": "United Kingdom", "britain": "United Kingdom",
+    "uae": "United Arab Emirates", "emirates": "United Arab Emirates",
+    "korea": "South Korea", "saudi": "Saudi Arabia"
+  };
+  let country = "";
+  const aliasKey = Object.keys(aliases).sort((a, b) => b.length - a.length)
+    .find(k => new RegExp("(^|[^a-z])" + k.replace(/\./g, "\\.") + "([^a-z]|$)", "i").test(lower));
+  if (aliasKey) country = aliases[aliasKey];
+  if (!country) {
+    country = Object.keys(INTL_COUNTRIES)
+      .sort((a, b) => b.length - a.length)
+      .find(name => lower.includes(name.toLowerCase())) || "";
   }
+  if (!country) {
+    const byCurrency = Object.entries(INTL_COUNTRIES)
+      .find(([name, currency]) => currency !== "NGN" && new RegExp("\\b" + currency + "\\b", "i").test(raw));
+    if (byCurrency) country = byCurrency[0];
+  }
+  const international = /\b(international|foreign|abroad|another country|outside nigeria)\b/i.test(raw) ||
+    (!!country && country !== "Nigeria");
+
+  if (international) {
+    let category = "Other";
+    if (/electric|power/.test(lower)) category = "Electricity";
+    else if (/water/.test(lower)) category = "Water";
+    else if (/internet|broadband|fibre|fiber|wifi/.test(lower)) category = "Internet";
+    else if (/mobile|airtime|data|phone bill/.test(lower)) category = "Mobile";
+    else if (/dstv|gotv|cable|satellite/.test(lower)) category = "Cable TV";
+    else if (/school|university|college|education|tuition/.test(lower)) category = "Education";
+    else if (/insurance|health cover/.test(lower)) category = "Insurance";
+    else if (/government|tax|council|permit|licen[cs]e/.test(lower)) category = "Government fees";
+    else if (/credit card|card bill/.test(lower)) category = "Credit card";
+    const assetMatch = raw.match(/\b(?:pay with|using|in)\s+(USDT|USDC|BNB|BTC|ETH)\b/i) ||
+      raw.match(/\b(USDT|USDC|BTC|ETH)\b/i);
+    return {
+      region: "international",
+      billType: category,
+      type: category,
+      category,
+      country,
+      currency: country ? INTL_COUNTRIES[country] : "",
+      biller: "",
+      provider: "",
+      amount,
+      amountNGN: null,
+      asset: assetMatch ? assetMatch[1].toUpperCase() : "USDT",
+      number: ref,
+      ref,
+      reference: ref,
+      schoolKind: "",
+      schoolName: "",
+      needsConfirm: true
+    };
+  }
+
   let type = "Electricity";
   if (lower.includes("airtime")) type = "Airtime";
   else if (lower.includes("data")) type = "Data";
@@ -157,14 +330,20 @@ export function parseBillText(text) {
     else if (lower.includes("primary")) schoolKind = "Primary school";
   }
   return {
+    region: "nigeria",
     billType: type,
     type,
+    category: type,
+    country: "Nigeria",
     provider: type === "School fees" ? "" : provider,
+    biller: type === "School fees" ? "" : provider,
     amountNGN: amount,
     amount,
     currency: "NGN",
+    asset: "",
     number: ref,
     ref,
+    reference: ref,
     schoolKind,
     schoolName: "",
     needsConfirm: true
@@ -178,13 +357,14 @@ function laserEndpoint(env) {
 }
 
 const LASER_SYSTEM = [
-  "You extract one Nigerian merchant bill request for ThiqaPay.",
+  "You extract one ThiqaPay merchant bill request. It may be a Nigeria bill or an international bill.",
   "Reply with strict JSON only, no markdown, no explanation.",
-  "Schema: {\"billType\": string, \"provider\": string, \"amountNGN\": number or null, \"number\": string, \"schoolKind\": string, \"schoolName\": string}",
-  "billType must be one of: " + BILL_TYPES.join(", ") + ".",
-  "provider must be a short provider name like IKEDC, EKEDP, AEDC, MTN, Airtel, Glo, 9mobile, DSTV, GOtv, or empty string if unknown.",
-  "For School fees, schoolKind must be one of: " + SCHOOL_KINDS.join(", ") + ", and schoolName is the school name as written, provider empty.",
-  "amountNGN is the naira amount only. A meter, phone or account number is number, never the amount. 5k means 5000.",
+  "Schema: {\"region\": \"nigeria\" or \"international\", \"billType\": string, \"provider\": string, \"amountNGN\": number or null, \"amount\": number or null, \"number\": string, \"reference\": string, \"schoolKind\": string, \"schoolName\": string, \"country\": string, \"category\": string, \"biller\": string, \"asset\": string}",
+  "Use region international when the user says international, foreign, abroad, another country, outside Nigeria, or names a country other than Nigeria. A bare request like international bills is region international with country empty, category Other, biller empty, amount null, reference empty, asset USDT.",
+  "For Nigeria, billType must be one of: " + BILL_TYPES.join(", ") + ". provider must be a short provider name like IKEDC, EKEDP, AEDC, MTN, Airtel, Glo, 9mobile, DSTV, GOtv, or empty string if unknown. amountNGN is the naira amount only and amount equals amountNGN.",
+  "For Nigeria School fees, schoolKind must be one of: " + SCHOOL_KINDS.join(", ") + ", and schoolName is the school name as written, provider empty.",
+  "For international, country must be one of: " + Object.keys(INTL_COUNTRIES).join(", ") + ", or empty if not named. category and billType must be one of: " + INTL_CATEGORIES.join(", ") + ". biller and provider are the biller name as written or empty. amount is the local currency amount, amountNGN null. asset must be one of: " + INTL_ASSETS.join(", ") + ", default USDT.",
+  "A meter, phone, account or billing reference is number and reference, never the amount. 5k means 5000.",
   "Never pay anything. The merchant confirms the prepared form before any payment."
 ].join(" ");
 
