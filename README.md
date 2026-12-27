@@ -62,10 +62,9 @@ so the customer sees what to pay. Anyone with the link or QR can see the
 amount to pay. The amount stays sealed on chain, public proof is only
 Paid or Refunded. Merchant finalize proof is also in Receive, and
 Decrypt my balance is on Home, decrypting sealed takings in merchant
-mode for that tab session only. Seal balance again, or the standard eye
-icon, clears the decrypted number from the screen and browser session;
-the takings remain encrypted on chain, and showing them again requires
-a new wallet decrypt. Interface icons are standard inline SVG symbols,
+mode for that tab session only. After one wallet decrypt, the standard eye
+icon hides and shows the decrypted number freely for that tab session,
+without another wallet signature. The takings remain encrypted on chain. Interface icons are standard inline SVG symbols,
 not emoji. Merchant sign in is the merchant mode
 Connect wallet sign in, the merchant Connect wallet buttons hide once
 signed in.
