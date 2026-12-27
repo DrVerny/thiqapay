@@ -14,15 +14,15 @@ test("ThiqaPay interface uses standard SVG icons, no emoji", () => {
   assert.match(indexHtml, /class="stdicon"/);
   assert.match(indexHtml, /id="eye-btn"[^>]*><svg class="stdicon"/);
   assert.match(indexHtml, /id="theme-btn"[^>]*><svg class="stdicon"/);
-  assert.match(indexHtml, /standard-icons-seal-balance-again/);
+  assert.match(indexHtml, /standard-icons-eye-hide-show-freely/);
 });
 
-test("seal balance again clears decrypted number and requires wallet decrypt", () => {
-  assert.match(indexHtml, /id="seal-balance-btn"[^>]*onclick="sealBalanceAgain\(\)"/);
-  assert.match(indexHtml, /Seal balance again/);
-  assert.match(indexHtml, /sessionStorage\.removeItem\('thiqapay-decrypted-balance'\)/);
-  assert.match(indexHtml, /Balance sealed again\. The decrypted number is cleared from this screen and this browser session/);
-  assert.match(indexHtml, /Balance is sealed\. Tap Decrypt my balance and sign with your merchant wallet to show it again/);
-  assert.doesNotMatch(indexHtml, /Tap the eye to show it again/);
+test("eye hides and shows freely after one decrypt", () => {
+  assert.doesNotMatch(indexHtml, /seal-balance-btn|Seal balance again|sealBalanceAgain/);
+  assert.match(indexHtml, /standard-icons-eye-hide-show-freely/);
+  assert.match(indexHtml, /balanceHidden=!balanceHidden/);
+  assert.match(indexHtml, /Balance hidden\. Tap the eye to show it again\./);
+  assert.match(indexHtml, /Tap the eye to hide or show it freely/);
+  assert.doesNotMatch(indexHtml, /sessionStorage\.removeItem\('thiqapay-decrypted-balance'\)/);
   assert.match(merchantSrc, /updateBalancePrivacyControls/);
 });
