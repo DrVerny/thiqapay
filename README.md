@@ -64,7 +64,7 @@ Paid or Refunded. Merchant finalize proof is also in Receive, and
 Decrypt my balance is on Home, decrypting sealed takings in merchant
 mode for that tab session only. After one wallet decrypt, the standard eye
 icon hides and shows the decrypted number freely for that tab session,
-without another wallet signature. The takings remain encrypted on chain. Interface icons are standard inline SVG symbols,
+without another wallet signature. The takings remain encrypted on BNB chain in the ThiqaPay contract; Home shows an on-chain proof label with the encrypted takings handle after decrypt, and plain balance is never stored on chain. Interface icons are standard inline SVG symbols,
 not emoji. Merchant sign in is the merchant mode
 Connect wallet sign in, the merchant Connect wallet buttons hide once
 signed in.

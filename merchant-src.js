@@ -315,23 +315,24 @@ window.merchantDecryptTakings = async () => {
     const handle = await thiqa.myTakings();
     let micro = 0n;
     if (isZeroHandle(handle)) {
-      if (statusEl) statusEl.textContent = "No sealed takings yet for this merchant wallet. Your balance is 0.00 cUSDCMock.";
+      if (statusEl) statusEl.textContent = "No sealed takings yet for this merchant wallet on BNB chain. Your balance is 0.00 cUSDCMock.";
     } else {
       if (statusEl) statusEl.textContent = "Sign the decrypt message in your wallet. It only lets you see your own takings, it moves no funds.";
       const values = await sdk.decryption.decryptValues([{ encryptedValue: handle, contractAddress: THIQA }]);
       const clear = values[handle] != null ? values[handle] : values[String(handle).toLowerCase()];
       if (clear == null) throw new Error("Zama gateway returned no value. Wait 1 minute and tap Decrypt my balance again.");
       micro = BigInt(clear);
-      if (statusEl) statusEl.textContent = "Decrypted sealed takings for this session only, in cUSDCMock test token. Customers see the amount to pay for their own request and Paid or Refunded proof, never your total takings.";
+      if (statusEl) statusEl.textContent = "Decrypted from on-chain handle for this session only, in cUSDCMock test token. Tap the eye to hide or show it freely. Customers see the amount to pay for their own request and Paid or Refunded proof, never your total takings.";
     }
     const formatted = formatTakings(micro);
     if (valueEl) valueEl.textContent = formatted;
     try {
       sessionStorage.setItem("thiqapay-decrypted-balance",
-        JSON.stringify({ value: formatted, account, at: Date.now() }));
+        JSON.stringify({ value: formatted, account, handle: String(handle), contract: THIQA, at: Date.now() }));
     } catch (e) {}
     if (btn) btn.textContent = "Decrypt again";
     if (typeof updateBalancePrivacyControls === "function") updateBalancePrivacyControls();
+    if (typeof updateBalanceChainProof === "function") updateBalanceChainProof({ handle: String(handle) });
   } catch (e) {
     if (statusEl) statusEl.textContent = friendlyDecryptError(e);
     if (btn) btn.textContent = "Decrypt my balance";
