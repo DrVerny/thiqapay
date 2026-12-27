@@ -60,7 +60,7 @@ this same app and carry Request ID, reference and the amount to pay,
 for example index.html?mode=customer&request=ID&reference=REF&amount=3.225806&currency=cUSDCMock&display=5000%20NGN,
 so the customer sees what to pay. Anyone with the link or QR can see the
 amount to pay. The amount stays sealed on chain, public proof is only
-Paid or Refunded. Merchant finalize proof is also in Receive, and
+Paid or Refunded. Merchant finalize proof is also in Receive and is blocked unless the connected wallet is the same merchant wallet that created the request, and
 Decrypt my balance is on Home, decrypting sealed takings in merchant
 mode for that tab session only. After one wallet decrypt, the standard eye
 icon hides and shows the decrypted number freely for that tab session,

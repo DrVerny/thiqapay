@@ -237,9 +237,10 @@ export function createWalletSession(options) {
     const runner = state.signer || new ethers.JsonRpcProvider(BSC_TESTNET_RPC);
     return thiqaContract(runner).getRequest(BigInt(requestId));
   }
-  // Finalize proof, anyone can run it. Only settle yes or no becomes
-  // public, Paid or Refunded. Amount stays sealed. Gateway readiness
-  // retries with backoff, payment stays escrowed and safe meanwhile.
+  // Finalize proof is merchant-only in the app: the same wallet that
+  // created the request must finalize it. Only settle yes or no
+  // becomes public, Paid or Refunded. Amount stays sealed. Gateway
+  // readiness retries with backoff, payment stays escrowed meanwhile.
   async function finalize(requestId, setButton) {
     if (finalizeRunning) { log("Finalize already running. Please wait."); return; }
     finalizeRunning = true;
@@ -251,6 +252,12 @@ export function createWalletSession(options) {
       }
       const thiqa = thiqaContract();
       const before = await thiqa.getRequest(BigInt(requestId));
+      const creatorWallet = String(before[0] || "");
+      if (!creatorWallet || !state.account || creatorWallet.toLowerCase() !== state.account.toLowerCase()) {
+        throw new Error("Merchant must finalize. This request was created by " +
+          creatorWallet.slice(0, 6) + "..." + creatorWallet.slice(-4) +
+          ". Switch to that same merchant wallet in merchant mode, connect and sign in, then finalize.");
+      }
       const beforeStatus = Number(before[3]);
       if (beforeStatus === 2 || beforeStatus === 3) {
         finalizeDone = true;

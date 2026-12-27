@@ -290,7 +290,7 @@ html[data-theme="dark"] #scanned-link-box{background:#12181f;color:#eef4fa}
 #customer-mode .wallet-actions{justify-content:center}
 #customer-mode .walletlink{width:auto}
 </style></head>
-<body data-build="merchant-smooth-schools-exchange-vault-logo-verification-pin-2fa-inter-zero-vault-scrollfix-laser-assistant-connect-signin-pay-bill-wallet-popup-default-laser-server-laser-timeout-retry-receive-decrypt-navfix-international-bills-connected-hide-connect-exact-amount-merchant-main-customer-pay-darklog-customer-qr-scan-amount-shown-horizontal-joined-one-app-paste-first-customer-fixall-link-encoding-2026-12-24-not-open-guard-logo-in-app-2026-12-25-assistant-international-2026-12-27-standard-icons-eye-hide-show-freely-onchain-proof-labels-receive-exact-amount-limit">
+<body data-build="merchant-smooth-schools-exchange-vault-logo-verification-pin-2fa-inter-zero-vault-scrollfix-laser-assistant-connect-signin-pay-bill-wallet-popup-default-laser-server-laser-timeout-retry-receive-decrypt-navfix-international-bills-connected-hide-connect-exact-amount-merchant-main-customer-pay-darklog-customer-qr-scan-amount-shown-horizontal-joined-one-app-paste-first-customer-fixall-link-encoding-2026-12-24-not-open-guard-logo-in-app-2026-12-25-assistant-international-2026-12-27-standard-icons-eye-hide-show-freely-onchain-proof-labels-receive-exact-amount-limit-merchant-only-finalize">
 <main id="home">
 <header class="topbar">
   <div class="brandwrap"><span class="avatarwrap"><button class="avatar" id="merchant-avatar" onclick="go('settings')" aria-label="Merchant logo, tap to change in Settings" title="Tap to change your logo"><img src="logo.png" alt="ThiqaPay logo"></button><span class="verifybadge" id="verify-badge" title="Not verified yet" aria-label="Verification badge"><svg class="stdicon checkicon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span></span>
@@ -381,7 +381,7 @@ html[data-theme="dark"] #scanned-link-box{background:#12181f;color:#eef4fa}
 </section>
 <section class="card" id="merchant-finalize">
   <h2>Finalize proof</h2>
-  <p class="small">After the customer pays in customer pay mode, finalize here in merchant mode. Only settle yes or no becomes public, Paid or Refunded. Amount stays sealed. If the Zama gateway needs more time, this page waits and retries for several minutes. Payment stays escrowed and safe, do not create or pay again.</p>
+  <p class="small">After the customer pays in customer pay mode, finalize here with the same merchant wallet that created the request. A different wallet is blocked. Only settle yes or no becomes public, Paid or Refunded. Amount stays sealed. If the Zama gateway needs more time, this page waits and retries for several minutes. Payment stays escrowed and safe, do not create or pay again.</p>
   <label for="merchant-request">On-chain Request ID, auto-filled when you create</label><input id="merchant-request" placeholder="Created above" readonly>
   <button class="btn-yellow" id="merchant-finalize-btn" type="button" onclick="finalizeSealedRequest()">Finalize payment</button>
   <div id="merchant-out" aria-live="polite"></div>
@@ -677,7 +677,7 @@ html[data-theme="dark"] #scanned-link-box{background:#12181f;color:#eef4fa}
 <button id="pay-sealed-btn" type="button" onclick="paySealed()">Pay sealed amount</button></section>
 
 <section class="card"><h2><span class="stepnum">3</span>Finalize proof</h2>
-<p class="small">Only settle yes or no becomes public, Paid or Refunded. Amount stays sealed. If the Zama gateway needs more time, this page waits and retries for several minutes. Your payment stays escrowed and safe, do not pay again. The merchant can also finalize in merchant mode in this same app.</p>
+<p class="small">Only settle yes or no becomes public, Paid or Refunded. Amount stays sealed. If the Zama gateway needs more time, this page waits and retries for several minutes. Your payment stays escrowed and safe, do not pay again. Only the merchant wallet that created this request can finalize it, in merchant mode in this same app.</p>
 <button id="finalize-btn" onclick="finalizeSealed()">Finalize payment</button></section>
 
 <section class="card"><h2>Progress</h2><div id="cust-out"></div></section>

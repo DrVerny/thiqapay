@@ -301,7 +301,7 @@ window.paySealed = async () => {
     await session.waitTx(tx, "Sealed payment to escrow");
     session.resetFinalize();
     setFinalizeButton(false);
-    log("<b>Payment escrowed, amount sealed.</b> Now finalize with public proof, or the merchant can finalize in merchant mode in this same app.");
+    log("<b>Payment escrowed, amount sealed.</b> The merchant who created this request must finalize it with the same merchant wallet in merchant mode in this same app.");
     await window.checkPayStatus();
     setBusy("pay-sealed-btn", true, "Paid into escrow");
   } catch (e) {

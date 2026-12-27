@@ -265,6 +265,12 @@ window.merchantFinalizeSealed = async () => {
     }
     const thiqa = new ethers.Contract(THIQA, thiqaAbi, signer);
     const before = await thiqa.getRequest(BigInt(requestId));
+    const creatorWallet = String(before[0] || "");
+    if (!creatorWallet || creatorWallet.toLowerCase() !== account.toLowerCase()) {
+      throw new Error("Wrong merchant wallet. This request was created by " +
+        creatorWallet.slice(0, 6) + "..." + creatorWallet.slice(-4) +
+        ". Switch back to that same merchant wallet, connect and sign in, then finalize. A different wallet cannot finalize it in ThiqaPay.");
+    }
     const beforeStatus = Number(before[3]);
     if (beforeStatus === 2 || beforeStatus === 3) {
       finalizeDone = true;
