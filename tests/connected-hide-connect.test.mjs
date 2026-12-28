@@ -78,6 +78,7 @@ test("main app hides all Connect buttons after sign in, shows again on disconnec
       async request({ method }) {
         if (method === "eth_requestAccounts" || method === "eth_accounts") return [ADDRESS];
         if (method === "wallet_switchEthereumChain") return null;
+        if (method === "eth_chainId") return "0x61";
         if (method === "personal_sign") {
           if (rejectSign) { const e = new Error("declined"); e.code = 4001; throw e; }
           return SIG;

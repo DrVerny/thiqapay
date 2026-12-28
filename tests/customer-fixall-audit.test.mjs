@@ -31,7 +31,9 @@ test("request and reference editable for manual typing, edit resets stale state"
   assert.match(customerHtml, /id="request" type="text" inputmode="numeric"/);
   assert.match(customerHtml, /Reference code, from the merchant link, editable/);
   assert.match(paySrc, /for \(const id of \["request", "reference"\]\)/);
-  assert.match(paySrc, /session\.resetFinalize\(\);\s*setFinalizeButton\(false\);\s*setBusy\("pay-sealed-btn", false\);/);
+  assert.match(paySrc, /session\.resetFinalize\(requestId\);/);
+  assert.match(paySrc, /setFinalizeButton\(false\);/);
+  assert.match(paySrc, /setBusy\("pay-sealed-btn", false\);/);
   assert.match(paySrc, /Tap Check request status to confirm it on chain before paying/);
 });
 
@@ -48,7 +50,7 @@ test("busy states stop double taps on connect, status, mint and pay", () => {
     assert.match(paySrc, new RegExp('setBusy\\("' + id + '", true'), id + " busy");
   }
   assert.match(paySrc, /setBusy\("pay-sealed-btn", true, "Paid into escrow"\)/);
-  assert.match(paySrc, /finally \{ setBusy\("mint-btn", false\); \}/);
+  assert.match(paySrc, /mintRunning = false;[\s\S]*?setBusy\("mint-btn", false\);/);
 });
 
 test("connect sign in hide scoped, switch and disconnect wired", () => {

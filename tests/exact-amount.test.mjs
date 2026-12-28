@@ -21,9 +21,9 @@ test("mint and wrap uses exact amountMicro, never double", () => {
   const body = bodyOf("getTestTokens");
   assert.match(body, /const micro = amountMicro\(\);/);
   assert.doesNotMatch(body, /amountMicro\(\)\s*\*/);
-  assert.match(body, /usdc\.mint\(state\.account, micro\)/);
-  assert.match(body, /usdc\.approve\(CTOKEN, micro\)/);
-  assert.match(body, /ctoken\.wrap\(state\.account, micro\)/);
+  assert.match(body, /usdc\.mint\(captured\.account, captured\.micro\)/);
+  assert.match(body, /usdc\.approve\(CTOKEN, captured\.micro\)/);
+  assert.match(body, /ctoken\.wrap\(captured\.account, captured\.micro\)/);
   assert.match(body, /Exact amount ready in customer wallet/);
 });
 

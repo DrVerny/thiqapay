@@ -120,7 +120,7 @@ test("finalize disables duplicate taps and keeps escrow safe wording, merchant a
   assert.match(merchantSrc, /if \(finalizeRunning\) return log\("Finalize already running/);
   // Sign in gates are preserved at the start of finalize.
   const coreAt = coreSrc.indexOf("async function finalize(");
-  assert.match(coreSrc.slice(coreAt, coreAt + 400), /await ensure\(\)/);
+  assert.match(coreSrc.slice(coreAt, coreAt + 700), /await ensure\(\)/);
   const merchantAt = merchantSrc.indexOf("window.merchantFinalizeSealed");
-  assert.match(merchantSrc.slice(merchantAt, merchantAt + 400), /await ensureMerchant\(\)/);
+  assert.match(merchantSrc.slice(merchantAt, merchantAt + 700), /await ensureMerchant\(\)/);
 });

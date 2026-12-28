@@ -48,12 +48,13 @@ test("merchant bundle encrypts, creates on contract, reuses main sign in", () =>
   assert.match(merchantSrc, /window\.thiqapaySignedInAccount/);
   assert.match(merchantSrc, /await window\.connectWallet\(\)/);
   assert.doesNotMatch(merchantSrc, /personal_sign/);
-  assert.match(merchantSrc, /sdk\.encrypt\(\{ values: \[\{ value: micro, type: "euint64" \}\], contractAddress: THIQA, userAddress: account \}\)/);
+  assert.match(merchantSrc, /merchantSdk\.encrypt\(\{ values: \[\{ value: micro, type: "euint64" \}\], contractAddress: THIQA, userAddress: merchantAccount \}\)/);
   assert.match(merchantSrc, /thiqa\.createRequest\(enc\.encryptedValues\[0\], enc\.inputProof, cur, createdReference, mode, 3600\)/);
-  assert.match(merchantSrc, /thiqa\.nextRequestId\(\)/);
+  assert.match(merchantSrc, /parseCreatedRequestReceipt\(receipt,/);
+  assert.doesNotMatch(merchantSrc.slice(merchantSrc.indexOf("window.merchantCreateSealed"), merchantSrc.indexOf("window.merchantFinalizeSealed")), /nextRequestId/);
   assert.match(merchantSrc, /makeReference\(\)/);
   assert.match(merchantSrc, /retryPublicDecrypt\(/);
-  assert.match(merchantSrc, /sdk\.decryption\.decryptValues/);
+  assert.match(merchantSrc, /merchantSdk\.decryption\.decryptValues/);
   assert.match(merchantSrc, /sessionStorage\.setItem\("thiqapay-decrypted-balance"/);
   assert.doesNotMatch(merchantSrc, /localStorage\.setItem\("thiqapay-decrypted-balance"/);
 });
@@ -95,12 +96,13 @@ test("customer pay mode is customer only, mint exact, pay, status, finalize", ()
   assert.doesNotMatch(customerHtml, /Create sealed request|Decrypt my balance|decrypt-card|merchant-create|merchant-finalize/);
   assert.doesNotMatch(paySrc, /createRequest|myTakings|decryptValues|merchantCreateSealed|merchantDecryptTakings/);
   // Merchant cannot pay self, exact mint, sealed pay.
-  assert.match(paySrc, /Merchant cannot pay self/);
+  assert.match(paySrc, /validatePayableRequest/);
+  assert.match(coreSrc, /Merchant cannot pay self/);
   assert.match(paySrc, /guardNotMerchant/);
   assert.match(paySrc, /const micro = amountMicro\(\); \/\/ Exact amount only, never double\./);
   assert.match(paySrc, /confidentialTransferAndCall\(THIQA, enc\.encryptedValues\[0\], enc\.inputProof, data\)/);
-  assert.match(paySrc, /session\.finalize\(rid, setFinalizeButton\)/);
-  assert.match(paySrc, /session\.readRequest\(requestId\)/);
+  assert.match(paySrc, /session\.finalize\(rid, function \(disabled, label\)/);
+  assert.match(paySrc, /session\.readRequestState\(rid\)/);
 });
 
 test("hide Connect wallet after sign in on both screens", () => {

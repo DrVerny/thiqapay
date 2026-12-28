@@ -85,6 +85,7 @@ function mockWallet(options = {}) {
       calls.push(method);
       if (method === "eth_requestAccounts" || method === "eth_accounts") return [ADDRESS];
       if (method === "wallet_switchEthereumChain") return null;
+      if (method === "eth_chainId") return "0x61";
       if (method === "personal_sign") {
         const message = decodeHex(params[0]);
         messages.push(message);
@@ -250,8 +251,14 @@ test("pay international bill pops sign in then confirmation, receipt and history
   assert.deepEqual(wallet.calls, [
     "eth_requestAccounts",
     "wallet_switchEthereumChain",
+    "eth_chainId", "eth_accounts",
+    "eth_chainId", "eth_accounts",
     "personal_sign",
-    "personal_sign"
+    "eth_chainId", "eth_accounts",
+    "eth_chainId", "eth_accounts",
+    "eth_chainId", "eth_accounts",
+    "personal_sign",
+    "eth_chainId", "eth_accounts"
   ]);
   assert.match(wallet.messages[0], /^ThiqaPay sign in/);
   assert.match(wallet.messages[1], /Country: Ghana/);

@@ -59,6 +59,7 @@ function mockWallet(options = {}) {
       calls.push(method);
       if (method === "eth_requestAccounts" || method === "eth_accounts") return [ADDRESS];
       if (method === "wallet_switchEthereumChain") return null;
+      if (method === "eth_chainId") return "0x61";
       if (method === "personal_sign") {
         const message = decodeHex(params[0]);
         messages.push(message);
@@ -105,8 +106,14 @@ test("pay bill when not signed in pops connect, chain switch, sign in, then bill
   assert.deepEqual(wallet.calls, [
     "eth_requestAccounts",
     "wallet_switchEthereumChain",
+    "eth_chainId", "eth_accounts",
+    "eth_chainId", "eth_accounts",
     "personal_sign",
-    "personal_sign"
+    "eth_chainId", "eth_accounts",
+    "eth_chainId", "eth_accounts",
+    "eth_chainId", "eth_accounts",
+    "personal_sign",
+    "eth_chainId", "eth_accounts"
   ]);
   assert.match(wallet.messages[0], /^ThiqaPay sign in/);
   assert.match(wallet.messages[1], /^ThiqaPay bill confirmation/);
@@ -124,7 +131,12 @@ test("pay bill when not signed in pops connect, chain switch, sign in, then bill
   wallet.calls.length = 0;
   wallet.messages.length = 0;
   await app.payBill();
-  assert.deepEqual(wallet.calls, ["eth_accounts", "personal_sign"]);
+  assert.deepEqual(wallet.calls, [
+    "eth_chainId", "eth_accounts",
+    "eth_chainId", "eth_accounts",
+    "personal_sign",
+    "eth_chainId", "eth_accounts"
+  ]);
   assert.equal(wallet.messages.length, 1);
   assert.match(wallet.messages[0], /^ThiqaPay bill confirmation/);
   assert.match(els.billout.innerHTML, /Demo bill receipt/);
@@ -145,7 +157,13 @@ test("declining sign in on pay bill creates no receipt and no history", async ()
   const wallet = mockWallet({ rejectSignIn: true });
   const { app, els, store } = freshApp(wallet.ethereum);
   await app.payBill();
-  assert.deepEqual(wallet.calls, ["eth_requestAccounts", "wallet_switchEthereumChain", "personal_sign"]);
+  assert.deepEqual(wallet.calls, [
+    "eth_requestAccounts",
+    "wallet_switchEthereumChain",
+    "eth_chainId", "eth_accounts",
+    "eth_chainId", "eth_accounts",
+    "personal_sign"
+  ]);
   assert.match(els.billout.textContent, /Bill not paid\. Wallet sign in did not finish/);
   assert.doesNotMatch(els.billout.innerHTML, /Demo bill receipt/);
   assert.equal(history(store).length, 0);

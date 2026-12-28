@@ -41,7 +41,7 @@ test("no decrypt section in customer pay mode, seal.html redirects decrypt to me
 test("decrypt uses myTakings handle and Zama SDK decryptValues in merchant bundle", () => {
   assert.match(coreSrc, /"function myTakings\(\) view returns \(bytes32\)"/);
   assert.match(merchantSrc, /await thiqa\.myTakings\(\)/);
-  assert.match(merchantSrc, /sdk\.decryption\.decryptValues\(\[\{ encryptedValue: handle, contractAddress: THIQA \}\]\)/);
+  assert.match(merchantSrc, /merchantSdk\.decryption\.decryptValues\(\[\{ encryptedValue: handle, contractAddress: THIQA \}\]\)/);
   assert.match(merchantSrc, /await ensureMerchant\(\);[\s\S]*?myTakings/);
   assert.match(merchantSrc, /isZeroHandle\(handle\)/);
   assert.match(merchantSrc, /document\.getElementById\("balance-value"\)/);

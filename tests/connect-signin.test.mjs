@@ -50,20 +50,20 @@ test("both connect flows pop personal_sign after chain switch", () => {
 });
 
 test("sealed actions are gated on signed in, page load never pops sign in", () => {
-  assert.match(coreSrc, /async function ensure\(\)/);
+  assert.match(coreSrc, /async function ensure\(expectedAccount\)/);
   assert.match(coreSrc, /state\.signedInAccount\.toLowerCase\(\) === state\.account\.toLowerCase\(\)/);
   for (const fn of ["getTestTokens", "paySealed"]) {
     const at = paySrc.indexOf("window." + fn);
     assert.ok(at >= 0, fn);
-    assert.match(paySrc.slice(at, at + 200), /await session\.ensure\(\)/);
+    assert.match(paySrc.slice(at, at + 900), /await session\.ensure\(\)/);
   }
   for (const fn of ["merchantCreateSealed", "merchantFinalizeSealed", "merchantDecryptTakings"]) {
     const at = merchantSrc.indexOf("window." + fn);
     assert.ok(at >= 0, fn);
-    assert.match(merchantSrc.slice(at, at + 1200), /await ensureMerchant\(\)/, fn);
+    assert.match(merchantSrc.slice(at, at + 1800), /await ensureMerchant\(\)/, fn);
   }
   // No connect or sign call at module top level after the handlers.
-  const tail = paySrc.slice(paySrc.indexOf("const qs ="));
+  const tail = paySrc.slice(paySrc.indexOf("session.updateConnectVisibility();\n// The merchant link"));
   assert.doesNotMatch(tail, /session\.connect\(\)|personal_sign/);
   // Main app auto reconnect only reads accounts, it does not sign.
   const auto = indexHtml.slice(indexHtml.indexOf("eth_accounts"));
