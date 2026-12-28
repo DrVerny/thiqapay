@@ -6,8 +6,9 @@
 // the link can see it, the amount stays sealed on chain.
 import { ethers } from "ethers";
 import {
-  THIQA, CTOKEN, UTOKEN, thiqaAbi, tokenAbi, erc20Abi,
-  escHtml, microFromValue, formatMicro, createWalletSession, REQUEST_STATUSES
+  THIQA, CTOKEN, UTOKEN, tokenAbi, erc20Abi,
+  escHtml, appendSafeLog, microFromValue, formatMicro, createWalletSession,
+  REQUEST_STATUSES, validateExistingRequest, validatePayableRequest
 } from "./thiqa-seal-core.mjs";
 import { parsePayLink } from "./pay-link.mjs";
 
@@ -16,8 +17,8 @@ const out = document.getElementById("cust-out");
 // the Paste and Connect panels too. Errors are visible where the
 // customer is standing, not hidden two panels away.
 function log(msg) {
-  out.innerHTML += "<p>" + msg + "</p>";
-  const plain = String(msg).replace(/<[^>]+>/g, "");
+  const line = appendSafeLog(out, msg);
+  const plain = line ? line.textContent : String(msg).replace(/<[^>]+>/g, "");
   for (const id of ["paste-status", "connect-status"]) {
     const el = document.getElementById(id);
     if (el) el.textContent = plain;
@@ -37,6 +38,15 @@ const state = session.state;
 
 let requestId = "";
 let reference = "";
+let expectedLink = { reference: "", currency: "cUSDCMock", display: "", displayCurrency: "" };
+let appliedRequestId = "";
+let mintRunning = false;
+let payRunning = false;
+let finalizeRunning = false;
+let paidRequestId = "";
+let statusSeq = 0;
+let finalizeSeq = 0;
+let activePaymentCapture = null;
 
 function setFinalizeButton(disabled, label) {
   const btn = document.getElementById("finalize-btn");
@@ -52,26 +62,71 @@ function amountMicro() {
 
 function currentRequestId() {
   const value = document.getElementById("request").value.trim();
-  if (!/^\d+$/.test(value)) {
+  if (!/^\d{1,20}$/.test(value)) {
     throw new Error("No Request ID yet. Paste the merchant pay link on the first panel, scan the merchant QR, or type the Request ID number here.");
   }
   return value;
 }
 
-async function guardNotMerchant(rid) {
-  const req = await session.readRequest(rid);
-  const statusNum = Number(req[3]);
-  if (statusNum !== 0) {
-    const status = REQUEST_STATUSES[statusNum] || String(statusNum);
-    throw new Error("Request " + rid + " is " + status + ", not Open, so it cannot be paid again. Do not retry this link. Merchant should create a fresh sealed request and send the new link or QR.");
+function displayCurrencyFrom(display) {
+  const match = String(display || "").trim().match(/\b(NGN|USD|USDT|BNB)$/i);
+  return match ? match[1].toUpperCase() : "";
+}
+
+function expectedFor(rid) {
+  if (rid !== appliedRequestId) {
+    return {
+      reference: document.getElementById("reference").value.trim(),
+      currency: "cUSDCMock",
+      display: "",
+      displayCurrency: ""
+    };
   }
-  if (Number(req[7]) > 0 && Number(req[7]) * 1000 < Date.now()) {
-    throw new Error("Request " + rid + " has expired, so it cannot be paid. Merchant should create a fresh sealed request and send the new link or QR.");
+  return { ...expectedLink };
+}
+
+function paymentBusy() {
+  return mintRunning || payRunning;
+}
+
+function setPaymentFieldsDisabled(disabled) {
+  for (const id of ["paste-link", "use-link-btn", "scan-qr-btn", "reference", "request", "amount"]) {
+    const el = document.getElementById(id);
+    if (el) el.disabled = Boolean(disabled);
   }
-  if (req[0].toLowerCase() === state.account.toLowerCase()) {
-    throw new Error("This is the merchant wallet for this request. Switch your wallet to the customer account, tap Connect wallet and sign in again. Merchant cannot pay self.");
-  }
-  return req;
+}
+
+function restoreCapturedFields(captured) {
+  if (!captured) return;
+  const requestEl = document.getElementById("request");
+  const referenceEl = document.getElementById("reference");
+  const amountEl = document.getElementById("amount");
+  if (requestEl) requestEl.value = captured.requestId;
+  if (referenceEl) referenceEl.value = captured.expected.reference || "";
+  if (amountEl) amountEl.value = captured.amountText;
+}
+
+async function guardPayable(captured, payerAccount) {
+  const chainState = await session.readRequestState(captured.requestId);
+  const checked = validatePayableRequest({
+    requestId: captured.requestId,
+    request: chainState.request,
+    nextRequestId: chainState.nextRequestId,
+    expectedReference: captured.expected.reference,
+    expectedCurrency: captured.expected.currency,
+    expectedDisplayCurrency: captured.expected.displayCurrency,
+    payerAccount
+  });
+  return { request: chainState.request, checked };
+}
+
+async function guardNotMerchant(rid, payerAccount, expected) {
+  const captured = {
+    requestId: rid,
+    expected: expected || expectedFor(rid)
+  };
+  const result = await guardPayable(captured, payerAccount || state.account);
+  return result.request;
 }
 
 // Show the amount to pay big at the top, and prefill the amount
@@ -100,9 +155,22 @@ function showAmountToPay(amount, currency, display) {
 // or a scanned merchant QR code. The address bar keeps the amount,
 // so a refresh still shows the customer what to pay.
 function applyPayLink(text, sourceLabel, advance) {
+  if (paymentBusy()) {
+    throw new Error("A mint or payment is already running for Request " + requestId + ". Please wait for it to finish before loading another link.");
+  }
   const parsed = parsePayLink(text);
+  statusSeq += 1;
+  finalizeSeq += 1;
   requestId = parsed.requestId;
   reference = parsed.reference;
+  appliedRequestId = parsed.requestId;
+  expectedLink = {
+    reference: parsed.reference,
+    currency: parsed.currency,
+    display: parsed.display,
+    displayCurrency: displayCurrencyFrom(parsed.display)
+  };
+  if (paidRequestId !== requestId) paidRequestId = "";
   document.getElementById("request").value = requestId;
   document.getElementById("reference").value = reference;
   showAmountToPay(parsed.amount, parsed.currency, parsed.display);
@@ -126,10 +194,13 @@ function applyPayLink(text, sourceLabel, advance) {
         ? ". Amount to pay: " + parsed.amount + " " + parsed.currency + ". Amount stays sealed on chain."
         : ". No amount in this link, enter the amount the merchant told you on the Connect panel.");
   }
-  setFinalizeButton(false);
-  setBusy("pay-sealed-btn", false);
-  session.resetFinalize();
-  log("<b>" + sourceLabel + " loaded: Request " + escHtml(requestId) +
+  if (!finalizeRunning) {
+    session.resetFinalize(requestId);
+    setFinalizeButton(false);
+  }
+  if (paidRequestId === requestId) setBusy("pay-sealed-btn", true, "Paid into escrow");
+  else setBusy("pay-sealed-btn", false);
+  log("<b>" + escHtml(sourceLabel) + " loaded: Request " + escHtml(requestId) +
     (reference ? ", reference " + escHtml(reference) : "") + ".</b>" +
     (parsed.amount
       ? " Amount to pay: <b>" + escHtml(parsed.amount) + " " + escHtml(parsed.currency) + "</b>" +
@@ -151,7 +222,7 @@ window.usePastedLink = () => {
   try {
     applyPayLink(input.value, "Pasted link", true);
     input.value = "";
-  } catch (e) { log("Error: " + e.message); }
+  } catch (e) { log("Error: " + escHtml(e.message || e)); }
 };
 
 // QR scanner: rear camera plus BarcodeDetector where the browser
@@ -160,6 +231,7 @@ window.usePastedLink = () => {
 let scanStream = null;
 let scanTimer = null;
 let scanning = false;
+let scanStarting = false;
 
 function setScanStatus(msg) {
   const el = document.getElementById("scan-status");
@@ -183,7 +255,12 @@ window.stopQrScan = (quiet) => {
 };
 
 window.scanMerchantQr = async () => {
-  if (scanning) return;
+  if (scanning || scanStarting) return;
+  if (paymentBusy()) {
+    setScanStatus("A mint or payment is already running. Please wait for it to finish before scanning another QR code.");
+    return;
+  }
+  scanStarting = true;
   if (!("BarcodeDetector" in window)) {
     setScanStatus("This browser cannot scan QR codes here. Paste the merchant pay link in the box at the top instead, it works the same.");
     log("QR scanning is not available in this browser. Paste the merchant pay link in the box above and tap Use this link.");
@@ -191,10 +268,12 @@ window.scanMerchantQr = async () => {
     const panel = document.getElementById("panel-scan");
     if (panel) panel.scrollTo({ top: 0, behavior: "smooth" });
     if (input) input.focus();
+    scanStarting = false;
     return;
   }
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     setScanStatus("No camera access in this browser. Paste the merchant pay link in the box at the top instead.");
+    scanStarting = false;
     return;
   }
   let detector;
@@ -202,6 +281,7 @@ window.scanMerchantQr = async () => {
     detector = new window.BarcodeDetector({ formats: ["qr_code"] });
   } catch (e) {
     setScanStatus("This browser cannot scan QR codes here. Paste the merchant pay link in the box at the top instead, it works the same.");
+    scanStarting = false;
     return;
   }
   try {
@@ -215,6 +295,7 @@ window.scanMerchantQr = async () => {
       ? "Camera permission was denied. Allow camera access to scan, or paste the merchant pay link in the box at the top instead."
       : "Camera could not start. Paste the merchant pay link in the box at the top instead.");
     log("Error: camera " + (denied ? "permission denied" : "unavailable") + ". Paste the merchant pay link and tap Use this link.");
+    scanStarting = false;
     return;
   }
   const video = document.getElementById("scan-video");
@@ -224,6 +305,7 @@ window.scanMerchantQr = async () => {
   box.classList.add("open");
   btn.disabled = true;
   scanning = true;
+  scanStarting = false;
   setScanStatus("Point your camera at the merchant QR code. Video stays on this phone, never uploaded.");
   try { await video.play(); } catch (e) { /* preview still decodes */ }
   const tick = async () => {
@@ -248,7 +330,9 @@ window.scanMerchantQr = async () => {
           setScanStatus("Merchant QR scanned. Link shown above and loaded, now connect your customer wallet.");
           return;
         } catch (err) {
-          setScanStatus("That QR code is not a ThiqaPay pay link. Point at the merchant QR code, or stop and paste the link.");
+          setScanStatus(paymentBusy()
+            ? "A mint or payment is already running. Please wait for it to finish before scanning another QR code."
+            : "That QR code is not a ThiqaPay pay link. Point at the merchant QR code, or stop and paste the link.");
         }
       }
     } catch (e) { /* frame not ready yet, keep scanning */ }
@@ -262,71 +346,155 @@ window.addEventListener("pagehide", () => window.stopQrScan(true));
 window.payConnect = async () => {
   setBusy("pay-connect-btn", true, "Connecting, check your wallet...");
   try { await session.connect(); }
-  catch (e) { session.updateConnectVisibility(); log("Error: " + (e.shortMessage || e.message)); }
+  catch (e) { session.updateConnectVisibility(); log("Error: " + escHtml(e.shortMessage || e.message || e)); }
   finally { setBusy("pay-connect-btn", false); session.updateConnectVisibility(); }
 };
 window.paySwitchWallet = () => session.switchWallet();
 window.payDisconnectWallet = () => session.disconnectWallet();
 
 window.getTestTokens = async () => {
+  if (mintRunning || payRunning) return log("Mint or payment already running. Please wait.");
+  let captured = null;
+  mintRunning = true;
   setBusy("mint-btn", true, "Minting exact amount, check your wallet...");
+  setBusy("pay-sealed-btn", true, "Minting, please wait...");
+  setPaymentFieldsDisabled(true);
   try {
-    await session.ensure();
     const rid = currentRequestId();
-    await guardNotMerchant(rid);
+    const amountText = document.getElementById("amount").value.trim();
     const micro = amountMicro(); // Exact amount only, never double.
-    const usdc = new ethers.Contract(UTOKEN, erc20Abi, state.signer);
-    await session.waitTx(await usdc.mint(state.account, micro), "Mint USDCMock");
-    await session.waitTx(await usdc.approve(CTOKEN, micro), "Approve wrap");
-    const ctoken = new ethers.Contract(CTOKEN, tokenAbi, state.signer);
-    await session.waitTx(await ctoken.wrap(state.account, micro), "Wrap to cUSDCMock");
-    log("<b>Exact amount ready in customer wallet: " + formatMicro(micro) + " cUSDCMock.</b> Now pay sealed request.");
+    captured = {
+      requestId: rid,
+      amountText,
+      micro,
+      expected: expectedFor(rid)
+    };
+    activePaymentCapture = captured;
+    await session.ensure();
+    captured.account = state.account;
+    captured.signer = state.signer;
+    const guarded = await guardPayable(captured, captured.account);
+    log("Minting exact amount for merchant wallet <b>" + escHtml(guarded.checked.merchant) + "</b>. That recipient is fixed by the request creator and cannot be changed by switching customer wallet.");
+    const usdc = new ethers.Contract(UTOKEN, erc20Abi, captured.signer);
+    await session.assertAccount(captured.account);
+    await session.waitTx(await usdc.mint(captured.account, captured.micro), "Mint USDCMock");
+    await session.assertAccount(captured.account);
+    await session.waitTx(await usdc.approve(CTOKEN, captured.micro), "Approve wrap");
+    const ctoken = new ethers.Contract(CTOKEN, tokenAbi, captured.signer);
+    await session.assertAccount(captured.account);
+    await session.waitTx(await ctoken.wrap(captured.account, captured.micro), "Wrap to cUSDCMock");
+    log("<b>Exact amount ready in customer wallet: " + escHtml(formatMicro(captured.micro)) + " cUSDCMock.</b> Now pay sealed request.");
     if (typeof window.goPayPanel === "function") window.goPayPanel(2);
-  } catch (e) { log("Error: " + (e.shortMessage || e.message)); }
-  finally { setBusy("mint-btn", false); }
+  } catch (e) {
+    log("Error: " + escHtml(e.shortMessage || e.message || e));
+  } finally {
+    mintRunning = false;
+    activePaymentCapture = null;
+    setPaymentFieldsDisabled(false);
+    setBusy("mint-btn", false);
+    if (paidRequestId && paidRequestId === requestId) {
+      setBusy("pay-sealed-btn", true, "Paid into escrow");
+    } else {
+      setBusy("pay-sealed-btn", false);
+    }
+  }
 };
 
 window.paySealed = async () => {
+  if (payRunning || mintRunning) return log("Mint or payment already running. Please wait.");
+  let captured = null;
+  payRunning = true;
   setBusy("pay-sealed-btn", true, "Paying sealed, check your wallet...");
+  setBusy("mint-btn", true, "Payment running, please wait...");
+  setPaymentFieldsDisabled(true);
   try {
-    await session.ensure();
-    requestId = currentRequestId();
-    await guardNotMerchant(requestId);
+    const rid = currentRequestId();
+    const amountText = document.getElementById("amount").value.trim();
     const micro = amountMicro();
+    captured = {
+      requestId: rid,
+      amountText,
+      micro,
+      expected: expectedFor(rid)
+    };
+    activePaymentCapture = captured;
+    await session.ensure();
+    captured.account = state.account;
+    captured.signer = state.signer;
+    captured.sdk = state.sdk;
+    const guarded = await guardPayable(captured, captured.account);
+    log("Paying <b>" + escHtml(formatMicro(captured.micro)) + " cUSDCMock</b> to merchant wallet <b>" +
+      escHtml(guarded.checked.merchant) + "</b>, the wallet that created Request " + escHtml(captured.requestId) +
+      ". Switching customer wallet cannot change that recipient.");
     log("Encrypting customer payment amount. Your wallet will pop up after encryption, please wait...");
-    const enc = await state.sdk.encrypt({ values: [{ value: micro, type: "euint64" }], contractAddress: CTOKEN, userAddress: state.account });
-    const data = ethers.AbiCoder.defaultAbiCoder().encode(["uint256"], [BigInt(requestId)]);
-    const ctoken = new ethers.Contract(CTOKEN, tokenAbi, state.signer);
+    const enc = await captured.sdk.encrypt({ values: [{ value: captured.micro, type: "euint64" }], contractAddress: CTOKEN, userAddress: captured.account });
+    await session.assertAccount(captured.account);
+    const data = ethers.AbiCoder.defaultAbiCoder().encode(["uint256"], [BigInt(captured.requestId)]);
+    const ctoken = new ethers.Contract(CTOKEN, tokenAbi, captured.signer);
     const tx = await ctoken.confidentialTransferAndCall(THIQA, enc.encryptedValues[0], enc.inputProof, data);
     await session.waitTx(tx, "Sealed payment to escrow");
-    session.resetFinalize();
-    setFinalizeButton(false);
+    paidRequestId = captured.requestId;
+    requestId = captured.requestId;
+    if (!finalizeRunning) {
+      session.resetFinalize(captured.requestId);
+      setFinalizeButton(false);
+    }
     log("<b>Payment escrowed, amount sealed.</b> The merchant who created this request must finalize it with the same merchant wallet in merchant mode in this same app.");
     await window.checkPayStatus();
-    setBusy("pay-sealed-btn", true, "Paid into escrow");
   } catch (e) {
-    log("Error: " + (e.shortMessage || e.message));
-    setBusy("pay-sealed-btn", false);
+    log("Error: " + escHtml(e.shortMessage || e.message || e));
+  } finally {
+    payRunning = false;
+    activePaymentCapture = null;
+    setPaymentFieldsDisabled(false);
+    setBusy("mint-btn", false);
+    if (paidRequestId && paidRequestId === requestId) {
+      setBusy("pay-sealed-btn", true, "Paid into escrow");
+    } else {
+      setBusy("pay-sealed-btn", false);
+    }
   }
 };
 
 window.finalizeSealed = async () => {
+  if (finalizeRunning) return log("Finalize already running. Please wait.");
+  if (paymentBusy()) return log("Mint or payment already running. Please wait for it to finish before finalizing.");
   let rid;
   try { rid = currentRequestId(); }
-  catch (e) { return log("Error: " + e.message); }
-  const status = await session.finalize(rid, setFinalizeButton);
-  if (status) showStatus(status);
+  catch (e) { return log("Error: " + escHtml(e.message || e)); }
+  const captured = {
+    requestId: rid,
+    expected: expectedFor(rid)
+  };
+  const seq = ++finalizeSeq;
+  finalizeRunning = true;
+  try {
+    const status = await session.finalize(rid, function (disabled, label) {
+      if (seq === finalizeSeq && requestId === captured.requestId) {
+        setFinalizeButton(disabled, label);
+      }
+    }, captured.expected);
+    if (status && seq === finalizeSeq && requestId === captured.requestId) {
+      showStatus(status);
+    }
+  } finally {
+    finalizeRunning = false;
+    if (seq !== finalizeSeq || requestId !== captured.requestId) {
+      setFinalizeButton(false);
+    }
+  }
 };
 
-function showStatus(status, req) {
+function showStatus(status, req, rid) {
   const el = document.getElementById("pay-status");
   if (!el) return;
-  let text = "Request " + requestId + " status: " + status + ". Amount stays sealed.";
+  const shownRequestId = rid || requestId;
+  let text = "Request " + shownRequestId + " status: " + status + ". Amount stays sealed.";
   if (req) {
     const mode = Number(req[6]) === 1 ? "Accept partial payment" : "Exact only, refund if not exact";
     const merchantWallet = String(req[0] || "");
-    if (merchantWallet) text += " Paying to merchant wallet " + merchantWallet.slice(0, 6) + "..." + merchantWallet.slice(-4) + ", the wallet that created this request. That recipient cannot be changed by switching customer wallet.";
-    text += " Merchant policy: " + mode + ". Currency: " + req[1] + ".";
+    if (merchantWallet) text += " Paying to merchant wallet " + merchantWallet + ", the wallet that created this request. That recipient cannot be changed by switching customer wallet.";
+    text += " Merchant policy: " + mode + ". Quoted currency: " + req[1] + ". Settlement currency: cUSDCMock.";
     if (req[2]) text += " Reference: " + req[2] + ".";
   }
   el.textContent = text;
@@ -334,26 +502,53 @@ function showStatus(status, req) {
 
 // Status check reads the chain directly, no wallet needed. It shows
 // policy, currency and Paid or Refunded proof, never the amount.
+// A sequence number stops a slow older response overwriting the
+// status for a newer pasted or typed request.
 window.checkPayStatus = async () => {
   const el = document.getElementById("pay-status");
+  let rid;
+  try { rid = currentRequestId(); }
+  catch (e) {
+    if (el) el.textContent = "Could not check status yet: " + (e.message || e);
+    return null;
+  }
+  const expected = expectedFor(rid);
+  const seq = ++statusSeq;
   setBusy("check-status-btn", true, "Checking status...");
   try {
-    requestId = currentRequestId();
-    if (el) el.textContent = "Checking request " + requestId + " on BNB testnet...";
-    const req = await session.readRequest(requestId);
-    const status = REQUEST_STATUSES[Number(req[3])] || String(req[3]);
-    showStatus(status, req);
-    if (Number(req[3]) === 2 || Number(req[3]) === 3) setFinalizeButton(true, "Finalized");
+    if (el) el.textContent = "Checking request " + rid + " on BNB testnet...";
+    const chainState = await session.readRequestState(rid);
+    if (seq !== statusSeq || rid !== requestId) return null;
+    const checked = validateExistingRequest({
+      requestId: rid,
+      request: chainState.request,
+      nextRequestId: chainState.nextRequestId,
+      expectedReference: expected.reference,
+      expectedCurrency: expected.currency,
+      expectedDisplayCurrency: expected.displayCurrency
+    });
+    const status = REQUEST_STATUSES[checked.status] || String(checked.status);
+    showStatus(status, chainState.request, rid);
+    if ((checked.status === 2 || checked.status === 3) && !finalizeRunning) {
+      setFinalizeButton(true, "Finalized");
+    }
     return status;
   } catch (e) {
-    if (el) el.textContent = "Could not check status yet: " + (e.shortMessage || e.message);
+    if (seq !== statusSeq || rid !== requestId) return null;
+    if (el) el.textContent = "Could not check status yet: " + (e.shortMessage || e.message || e);
     return null;
-  } finally { setBusy("check-status-btn", false); }
+  } finally {
+    if (seq === statusSeq) setBusy("check-status-btn", false);
+  }
 };
 
 const amountInput = document.getElementById("amount");
 if (amountInput) {
   amountInput.addEventListener("input", () => {
+    if (paymentBusy()) {
+      restoreCapturedFields(activePaymentCapture);
+      return;
+    }
     const valueEl = document.getElementById("amount-to-pay-value");
     const value = amountInput.value.trim();
     if (valueEl) valueEl.textContent = value ? value + " cUSDCMock" : "Enter amount";
@@ -362,17 +557,35 @@ if (amountInput) {
   });
 }
 // Request ID and reference are editable for manual typing. Editing
-// resets finalize and the pay button, so a stale Paid state from a
-// previous request can never block or confuse the new one.
+// invalidates older status and finalize responses and resets stale
+// Paid state for a different request. During mint or pay the fields
+// are disabled and any programmatic edit is restored to the
+// captured target. During finalize, editing does not clear the
+// active lock; the old completion cannot overwrite the new request.
 for (const id of ["request", "reference"]) {
   const field = document.getElementById(id);
   if (!field) continue;
   field.addEventListener("input", () => {
+    if (paymentBusy()) {
+      restoreCapturedFields(activePaymentCapture);
+      return;
+    }
+    statusSeq += 1;
+    finalizeSeq += 1;
     requestId = document.getElementById("request").value.trim();
     reference = document.getElementById("reference").value.trim();
-    session.resetFinalize();
-    setFinalizeButton(false);
-    setBusy("pay-sealed-btn", false);
+    if (requestId === appliedRequestId) {
+      expectedLink.reference = reference;
+    }
+    if (!finalizeRunning) {
+      session.resetFinalize(requestId);
+      setFinalizeButton(false);
+    }
+    if (paidRequestId && paidRequestId === requestId) {
+      setBusy("pay-sealed-btn", true, "Paid into escrow");
+    } else {
+      setBusy("pay-sealed-btn", false);
+    }
     const el = document.getElementById("pay-status");
     if (el) el.textContent = requestId
       ? "Request " + requestId + " typed. Tap Check request status to confirm it on chain before paying."
@@ -399,6 +612,6 @@ try {
   }
 } catch (e) {
   const el = document.getElementById("pay-status");
-  if (el) el.textContent = "No Request ID yet. Paste the merchant pay link at the top, or scan the merchant QR code below.";
-  log("Waiting for a merchant request. Paste the merchant pay link at the top, or scan the merchant QR code below.");
+  if (el) el.textContent = "This merchant link could not be loaded: " + (e.message || e);
+  log("Error: " + escHtml(e.message || e));
 }

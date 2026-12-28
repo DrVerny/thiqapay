@@ -37,6 +37,23 @@ const TOKEN = "0xbD875FBC6048461f703691793049Da082CeF9e78";
 const CHAIN = { chainId: "0x61", chainName: "BNB Smart Chain Testnet", rpcUrls: ["https://data-seed-prebsc-1-s1.binance.org:8545"], nativeCurrency: { name: "tBNB", symbol: "tBNB", decimals: 18 }, blockExplorerUrls: ["https://testnet.bscscan.com"] };
 let account = null;
 const out = document.getElementById("out");
+function esc(value) {
+  return String(value == null ? "" : value).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  });
+}
+async function assertDeployWallet(expected) {
+  const chainId = await window.ethereum.request({ method: "eth_chainId" });
+  if (String(chainId).toLowerCase() !== "0x61") {
+    throw new Error("Wrong network. Switch MetaMask to BNB Smart Chain Testnet, chain 97.");
+  }
+  const accounts = await window.ethereum.request({ method: "eth_accounts" });
+  const current = accounts && accounts[0] ? String(accounts[0]) : "";
+  if (!current || (expected && current.toLowerCase() !== String(expected).toLowerCase())) {
+    throw new Error("Wallet account changed. Connect again with the deploy account.");
+  }
+  return current;
+}
 document.getElementById("connect").onclick = async () => {
   if (!window.ethereum) { out.textContent = "Install MetaMask first, then open this page again."; return; }
   const accounts = await window.ethereum.request({ method: "eth_requestAccounts" });
@@ -47,11 +64,11 @@ document.getElementById("connect").onclick = async () => {
     if (e && e.code === 4001) { out.textContent = "BNB testnet switch declined. Switch to chain 97 in MetaMask, then connect again."; return; }
     await window.ethereum.request({ method: "wallet_addEthereumChain", params: [CHAIN] });
   }
-  const chainId = await window.ethereum.request({ method: "eth_chainId" });
-  if (chainId !== "0x61") { out.textContent = "Wrong network. Switch MetaMask to BNB Smart Chain Testnet, chain 97."; return; }
+  try { account = await assertDeployWallet(account); }
+  catch (e) { out.textContent = e.message; return; }
   const balance = await window.ethereum.request({ method: "eth_getBalance", params: [account, "latest"] });
   const tbnb = Number(BigInt(balance)) / 1e18;
-  out.innerHTML = "Connected <code>" + account + "</code><br>tBNB balance: " + tbnb.toFixed(6) +
+  out.innerHTML = "Connected <code>" + esc(account) + "</code><br>tBNB balance: " + esc(tbnb.toFixed(6)) +
     (tbnb <= 0 ? "<br>You need free tBNB from a BNB testnet faucet before deploy." : "<br>Ready. Check MetaMask carefully before confirming deploy.");
   document.getElementById("deploy").disabled = tbnb <= 0;
 };
@@ -60,24 +77,23 @@ document.getElementById("deploy").onclick = async () => {
     out.textContent = "Preparing compiled ThiqaPay bytecode...";
     const constructorArg = TOKEN.slice(2).toLowerCase().padStart(64, "0");
     const data = BYTECODE + constructorArg;
-    const accounts = await window.ethereum.request({ method: "eth_requestAccounts" });
-    account = accounts[0];
-    const chainId = await window.ethereum.request({ method: "eth_chainId" });
-    if (chainId !== "0x61") { out.textContent = "Wrong network. Switch MetaMask to BNB Smart Chain Testnet, chain 97, then deploy again."; return; }
+    const deployAccount = account;
+    if (!deployAccount) { out.textContent = "Connect MetaMask first, then deploy."; return; }
+    await assertDeployWallet(deployAccount);
     out.textContent = "MetaMask will ask you to confirm deploy. Testnet tBNB only.";
-    const txHash = await window.ethereum.request({ method: "eth_sendTransaction", params: [{ from: account, data }] });
-    out.innerHTML = "Deploy sent. Transaction: <code>" + txHash + "</code><br>Waiting for receipt...";
+    const txHash = await window.ethereum.request({ method: "eth_sendTransaction", params: [{ from: deployAccount, data }] });
+    out.innerHTML = "Deploy sent. Transaction: <code>" + esc(txHash) + "</code><br>Waiting for receipt...";
     for (let i = 0; i < 60; i++) {
       await new Promise((r) => setTimeout(r, 3000));
       const receipt = await window.ethereum.request({ method: "eth_getTransactionReceipt", params: [txHash] });
       if (receipt) {
         out.innerHTML = receipt.status === "0x1"
-          ? "ThiqaPay deployed.<br>Contract: <code>" + receipt.contractAddress + "</code><br>Transaction: <code>" + txHash + "</code><br>Send Muse the contract address to wire the live app."
-          : "Deploy transaction failed on testnet. Transaction: <code>" + txHash + "</code>";
+          ? "ThiqaPay deployed.<br>Contract: <code>" + esc(receipt.contractAddress) + "</code><br>Transaction: <code>" + esc(txHash) + "</code><br>Send the contract address to wire the live app."
+          : "Deploy transaction failed on testnet. Transaction: <code>" + esc(txHash) + "</code>";
         return;
       }
     }
-    out.innerHTML = "Still waiting. Check transaction on BscScan testnet: <code>" + txHash + "</code>";
+    out.innerHTML = "Still waiting. Check transaction on BscScan testnet: <code>" + esc(txHash) + "</code>";
   } catch (e) {
     out.textContent = "Deploy not sent: " + (e && e.message ? e.message : e);
   }

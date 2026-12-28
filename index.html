@@ -290,7 +290,7 @@ html[data-theme="dark"] #scanned-link-box{background:#12181f;color:#eef4fa}
 #customer-mode .wallet-actions{justify-content:center}
 #customer-mode .walletlink{width:auto}
 </style></head>
-<body data-build="merchant-smooth-schools-exchange-vault-logo-verification-pin-2fa-inter-zero-vault-scrollfix-laser-assistant-connect-signin-pay-bill-wallet-popup-default-laser-server-laser-timeout-retry-receive-decrypt-navfix-international-bills-connected-hide-connect-exact-amount-merchant-main-customer-pay-darklog-customer-qr-scan-amount-shown-horizontal-joined-one-app-paste-first-customer-fixall-link-encoding-2026-12-24-not-open-guard-logo-in-app-2026-12-25-assistant-international-2026-12-27-standard-icons-eye-hide-show-freely-onchain-proof-labels-receive-exact-amount-limit-merchant-only-finalize-customer-can-switch-payer">
+<body data-build="merchant-smooth-schools-exchange-vault-logo-verification-pin-2fa-inter-zero-vault-scrollfix-laser-assistant-connect-signin-pay-bill-wallet-popup-default-laser-server-laser-timeout-retry-receive-decrypt-navfix-international-bills-connected-hide-connect-exact-amount-merchant-main-customer-pay-darklog-customer-qr-scan-amount-shown-horizontal-joined-one-app-paste-first-customer-fixall-link-encoding-2026-12-24-not-open-guard-logo-in-app-2026-12-25-assistant-international-2026-12-27-standard-icons-eye-hide-show-freely-onchain-proof-labels-receive-exact-amount-limit-merchant-only-finalize-customer-can-switch-payer-demo-audit-fixes-2026-12-28">
 <main id="home">
 <header class="topbar">
   <div class="brandwrap"><span class="avatarwrap"><button class="avatar" id="merchant-avatar" onclick="go('settings')" aria-label="Merchant logo, tap to change in Settings" title="Tap to change your logo"><img src="logo.png" alt="ThiqaPay logo"></button><span class="verifybadge" id="verify-badge" title="Not verified yet" aria-label="Verification badge"><svg class="stdicon checkicon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span></span>
@@ -658,7 +658,7 @@ html[data-theme="dark"] #scanned-link-box{background:#12181f;color:#eef4fa}
 <div class="wallet-actions" id="cust-wallet-actions" style="display:none"><button class="walletlink" type="button" onclick="paySwitchWallet()">Switch wallet</button><button class="walletlink" type="button" onclick="payDisconnectWallet()">Disconnect</button></div>
 <label for="reference">Reference code, from the merchant link, editable</label><input id="reference" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="From merchant link, or type it">
 <label for="request">On-chain Request ID, from the merchant link, editable</label><input id="request" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="From merchant link, or type the number">
-<label for="amount">Amount to pay, cUSDCMock, from the merchant link</label><input id="amount" type="number" step="0.000001" min="0" placeholder="Amount from merchant link, or merchant tells you">
+<label for="amount">Amount to pay, cUSDCMock, from the merchant link</label><input id="amount" type="number" step="0.000001" min="0.000001" max="1000000" placeholder="Amount from merchant link, or merchant tells you">
 <p class="small">Customer can switch payer wallet if this wallet does not have enough money. Switching customer wallet does not change the merchant recipient. Check the merchant policy in the status below before paying. Exact only refunds underpayment, accept partial settles it, overpayment always refunds.</p>
 <button class="btn-soft" id="check-status-btn" type="button" onclick="checkPayStatus()">Check request status</button>
 <p id="connect-status" class="custstatus" aria-live="polite"></p>
@@ -707,7 +707,7 @@ html[data-theme="dark"] #scanned-link-box{background:#12181f;color:#eef4fa}
 
 
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha512-CNgIRecGo7nphbeZ04Sc13ka07paqdeTu0WR1IM4kNcpmBAUSHSQX0FslNhTDadL4O5SAGapGt4FodqL8My0mA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script src="app.js"></script>
 <script src="merchant.js" defer></script>
 <script src="pay.js" defer></script>
@@ -964,7 +964,7 @@ if(typeof askAssistant==='function'){
           if(found){sel.value=found.value;document.getElementById('billto-other').style.display='none';}
         }
       }catch(e){}
-      document.getElementById('billout').innerHTML=document.getElementById('aiout').innerHTML;
+      document.getElementById('billout').replaceChildren(...Array.from(document.getElementById('aiout').childNodes).map(function(node){return node.cloneNode(true);}));
       go('bills');
     }
   };
@@ -1021,7 +1021,7 @@ function showSessionBalance(){var data=sessionDecryptedBalance();if(!data||balan
 function toggleBalance(){balanceHidden=!balanceHidden;var data=sessionDecryptedBalance();var v=document.getElementById('balance-value');if(v)v.textContent=balanceHidden?'••••••':(data?data.value:'0.00');var status=document.getElementById('balance-status');if(status)status.textContent=balanceHidden?'Balance hidden on screen. It remains encrypted on BNB chain. Tap the eye to show it again.':(data?'Decrypted from on-chain handle for this session only, in cUSDCMock test token. Tap the eye to hide or show it freely.':'0.00 is a placeholder before decrypt, not your real balance. Decrypt with your merchant wallet to see your real sealed balance.');updateBalancePrivacyControls();updateBalanceChainProof(data);}
 showSessionBalance();
 function decryptBalance(){balanceHidden=false;updateBalancePrivacyControls();var s=document.getElementById('balance-status');if(typeof merchantDecryptTakings==='function'){merchantDecryptTakings();return;}if(s)s.textContent='Merchant decrypt is still loading. Wait a moment, then tap Decrypt my balance again.';}
-function updateReceivePreview(){var amountText=document.getElementById('amt').value;var cur=document.getElementById('cur').value.split(' ')[0];var use=document.getElementById('use').value;var mode=document.getElementById('mode').value;var out=document.getElementById('out');var createBtn=document.getElementById('merchant-create-btn');try{var micro=sealedMicroFromAmount(amountText,cur);var sealed=formatSealedMicro(micro);if(createBtn)createBtn.disabled=false;out.innerHTML='Customer pays <b>'+esc(amountText)+' '+cur+'</b> for <b>'+esc(use)+'</b>, exactly <b>'+sealed+' cUSDCMock</b> at the demo rate. Customer sees this amount to pay in your QR and link, anyone with the link can see it.<br>Policy: <b>'+esc(mode)+'</b>. Overpayment always refunds. Amount seals on chain, public proof is only Paid or Refunded.';}catch(e){if(createBtn)createBtn.disabled=true;out.innerHTML='<b>'+esc(e.message)+'</b><br>Policy: <b>'+esc(mode)+'</b>.';}}
+function updateReceivePreview(){var amountText=document.getElementById('amt').value;var cur=document.getElementById('cur').value.split(' ')[0];var use=document.getElementById('use').value;var mode=document.getElementById('mode').value;var out=document.getElementById('out');var createBtn=document.getElementById('merchant-create-btn');try{var micro=sealedMicroFromAmount(amountText,cur);var sealed=formatSealedMicro(micro);if(createBtn&&!createBtn.dataset.busy)createBtn.disabled=false;out.innerHTML='Customer pays <b>'+esc(amountText)+' '+esc(cur)+'</b> for <b>'+esc(use)+'</b>, exactly <b>'+sealed+' cUSDCMock</b> at the demo rate. Customer sees this amount to pay in your QR and link, anyone with the link can see it.<br>Policy: <b>'+esc(mode)+'</b>. Overpayment always refunds. Amount seals on chain, public proof is only Paid or Refunded.';}catch(e){if(createBtn&&!createBtn.dataset.busy)createBtn.disabled=true;out.innerHTML='<b>'+esc(e.message)+'</b><br>Policy: <b>'+esc(mode)+'</b>.';}}
 function createSealedRequest(){if(typeof merchantCreateSealed==='function'){merchantCreateSealed();return;}alert('Merchant sealed request is still loading. Wait a moment, then tap Create sealed request again.');}
 function finalizeSealedRequest(){if(typeof merchantFinalizeSealed==='function'){merchantFinalizeSealed();return;}alert('Merchant finalize is still loading. Wait a moment, then tap Finalize payment again.');}
 const schoolProviders={
@@ -1051,7 +1051,12 @@ function updateProviders(){
 function renderProviders(list){
   const sel=document.getElementById('billto');
   const prev=sel.value;
-  sel.innerHTML=list.map(x=>'<option>'+x+'</option>').join('');
+  sel.replaceChildren(...list.map(function(x){
+    const option=document.createElement('option');
+    option.value=x;
+    option.textContent=x;
+    return option;
+  }));
   if(list.indexOf(prev)>=0)sel.value=prev;
   toggleOther();
 }
@@ -1079,28 +1084,40 @@ function sendToExchange(){
   var memo=document.getElementById('exsend-memo').value.trim();
   var out=document.getElementById('exsend-out');
   if(!exchange){alert('Choose or type the exchange name.');return;}
-  if(!amount||amount<=0){alert('Enter amount first.');return;}
+  if(!Number.isFinite(amount)||amount<=0){alert('Enter amount first.');return;}
   if(address.length<10){alert('Paste the full deposit address from the exchange.');return;}
   if(!document.getElementById('exsend-confirm').checked){alert('Check network, address and memo or tag, then tick the confirm box.');return;}
   var ending=address.slice(-4);
-  out.innerHTML='Demo send recorded: <b>'+amount.toLocaleString()+' '+asset+'</b> to <b>'+exchange+'</b> on <b>'+network+'</b>, address ending '+ending+(memo?', memo included':'')+'. No real money moved. Live sending needs wallet signing and balance check.';
+  out.innerHTML='Demo send recorded: <b>'+esc(amount.toLocaleString())+' '+esc(asset)+'</b> to <b>'+esc(exchange)+'</b> on <b>'+esc(network)+'</b>, address ending '+esc(ending)+(memo?', memo included':'')+'. No real money moved. Live sending needs wallet signing and balance check.';
   if(typeof saveHistory==='function'){
     saveHistory({type:'Send to exchange',amount:amount,currency:asset,use:'to '+exchange+' on '+network+' ending '+ending,mode:'Demo testnet',id:'ex-'+Date.now().toString(36),status:'Demo recorded, no real send'});
   }
 }
 
+function validStoredLogo(dataUrl){
+  return typeof dataUrl==='string'&&dataUrl.length<=2000000&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(dataUrl);
+}
+function setLogoImage(el,src,alt){
+  if(!el)return;
+  const img=document.createElement('img');
+  img.src=src;
+  img.alt=alt;
+  el.replaceChildren(img);
+}
 function applyLogo(dataUrl){
   var top=document.getElementById('merchant-avatar');
   var prev=document.getElementById('logo-preview');
   var status=document.getElementById('logo-status');
-  if(dataUrl){
-    top.innerHTML='<img src="'+dataUrl+'" alt="Merchant logo">';
-    prev.innerHTML='<img src="'+dataUrl+'" alt="Merchant logo preview">';
+  if(validStoredLogo(dataUrl)){
+    setLogoImage(top,dataUrl,'Merchant logo');
+    setLogoImage(prev,dataUrl,'Merchant logo preview');
     if(status)status.textContent='Your own picture is your profile picture on this device. Choose Use ThiqaPay logo any time to switch back.';
   }else{
-    top.innerHTML='<img src="logo.png" alt="ThiqaPay logo">';prev.innerHTML='<img src="logo.png" alt="ThiqaPay logo preview">';
+    setLogoImage(top,'logo.png','ThiqaPay logo');
+    setLogoImage(prev,'logo.png','ThiqaPay logo preview');
     if(status)status.textContent='ThiqaPay logo is your profile picture. Upload your own picture any time to replace it.';
   }
+  if(typeof syncPinLogo==='function')syncPinLogo();
 }
 function loadLogo(){try{var choice=localStorage.getItem('thiqapay-profile-choice');applyLogo(choice==='custom'?(localStorage.getItem('thiqapay-merchant-logo')||''):'' );}catch(e){applyLogo('');}if(typeof syncPinLogo==='function')syncPinLogo();}
 function useThiqaLogo(){try{localStorage.setItem('thiqapay-profile-choice','thiqa');}catch(e){}applyLogo('');}
@@ -1330,7 +1347,7 @@ function startTotpSetup(){
   var uri='otpauth://totp/'+encodeURIComponent('ThiqaPay:'+account)+'?secret='+pendingTotpSecret+'&issuer=ThiqaPay&digits=6&period=30&algorithm=SHA1';
   document.getElementById('totp-secret').textContent=pendingTotpSecret.replace(/(.{4})/g,'$1 ').trim();
   var qr=document.getElementById('totp-qr');
-  qr.innerHTML='';
+  qr.replaceChildren();
   if(window.QRCode)new QRCode(qr,{text:uri,width:200,height:200});
   else qr.textContent='QR library did not load. Type the manual secret key into Google Authenticator.';
   document.getElementById('totp-verify').value='';
@@ -1361,12 +1378,12 @@ async function enableTotp(){
   catch(e){status.textContent='Could not save authenticator on this device.';return;}
   pendingTotpSecret='';
   document.getElementById('totp-setup').style.display='none';
-  document.getElementById('totp-backup-codes').innerHTML=codes.map(function(c){return '<code>'+c+'</code>';}).join('');
+  document.getElementById('totp-backup-codes').replaceChildren(...codes.map(function(c){const code=document.createElement('code');code.textContent=c;return code;}));
   document.getElementById('totp-backup').style.display='block';
   refreshTotpUi();
 }
 function finishTotpBackup(){
-  document.getElementById('totp-backup-codes').innerHTML='';
+  document.getElementById('totp-backup-codes').replaceChildren();
   document.getElementById('totp-backup').style.display='none';
   alert('Authenticator is on. Next time the app opens, unlock will ask for your code'+(pinRecord()?' and PIN.':'.'));
 }
@@ -1422,9 +1439,15 @@ function forgotPin(){
 }
 function syncPinLogo(){
   var logo=null;
-  try{logo=localStorage.getItem('thiqapay-merchant-logo');}catch(e){}
+  try{
+    if(localStorage.getItem('thiqapay-profile-choice')==='custom'){
+      logo=localStorage.getItem('thiqapay-merchant-logo');
+    }
+  }catch(e){}
   var box=document.getElementById('pin-logo');
-  if(box)box.innerHTML=logo?'<img src="'+logo+'" alt="Merchant logo">':'T';
+  if(!box)return;
+  if(validStoredLogo(logo))setLogoImage(box,logo,'Merchant logo');
+  else box.textContent='T';
 }
 loadLogo();syncPinLogo();loadProfile();refreshPinUi();refreshTotpUi();refreshVerification();
 new MutationObserver(refreshVerification).observe(document.getElementById('wallet'),{childList:true,characterData:true,subtree:true});

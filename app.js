@@ -109,24 +109,52 @@ function verifyWalletSignature(message, signature, address, label) {
   }
   return signature;
 }
+async function assertAppWalletState(expectedAccount) {
+  if (typeof window === "undefined" || !window.ethereum) {
+    throw new Error("Install MetaMask to use ThiqaPay testnet demo.");
+  }
+  const chainId = await window.ethereum.request({ method: "eth_chainId" });
+  const normalized = typeof chainId === "number"
+    ? chainId
+    : (/^0x[0-9a-fA-F]+$/.test(String(chainId || ""))
+      ? parseInt(String(chainId), 16)
+      : Number(chainId));
+  if (normalized !== 97) {
+    throw new Error("Wrong network. Switch to BNB testnet chain 97, tap Connect wallet and sign in again.");
+  }
+  const accounts = await window.ethereum.request({ method: "eth_accounts" });
+  const current = accounts && accounts[0] ? String(accounts[0]) : "";
+  if (!current) {
+    throw new Error("Wallet account is not connected. Tap Connect wallet and sign in again.");
+  }
+  if (expectedAccount &&
+      current.toLowerCase() !== String(expectedAccount).toLowerCase()) {
+    throw new Error("Wallet account changed during this step. Nothing was signed for the new account. Tap Connect wallet and sign in again.");
+  }
+  return current;
+}
 async function signInWithWallet(address) {
+  await assertAppWalletState(address);
   const message = buildSignInMessage(address, signInNonce(), new Date().toISOString());
   setWalletStatus("Wallet connected. Sign the ThiqaPay sign in message in your wallet to continue.");
   const signature = await window.ethereum.request({
     method: "personal_sign",
     params: [utf8ToHex(message), address]
   });
+  await assertAppWalletState(address);
   verifyWalletSignature(message, signature, address, "sign in");
   signedInAccount = address;
   if (typeof window !== "undefined") window.thiqapaySignedInAccount = address;
   return signature;
 }
 async function confirmBillWithWallet(bill, address) {
+  await assertAppWalletState(address);
   const message = buildBillConfirmationMessage(bill, address, signInNonce(), new Date().toISOString());
   const signature = await window.ethereum.request({
     method: "personal_sign",
     params: [utf8ToHex(message), address]
   });
+  await assertAppWalletState(address);
   return verifyWalletSignature(message, signature, address, "bill confirmation");
 }
 
@@ -145,7 +173,9 @@ async function connectWallet() {
       if (e && e.code === 4001) { setWalletStatus("Not signed in. BNB testnet switch was declined. Tap Connect wallet again and accept the switch and sign in message."); return null; }
       await window.ethereum.request({ method: "wallet_addEthereumChain", params: [BNB_TESTNET] });
     }
+    await assertAppWalletState(account);
     await signInWithWallet(account);
+    await assertAppWalletState(account);
     setWalletStatus("Connected: " + account.slice(0,6) + "..." + account.slice(-4) + " on BNB testnet. Signed in.");
     return account;
   } catch (e) {
@@ -166,12 +196,8 @@ async function ensureSignedInForBill() {
   if (!window.ethereum) return null;
   if (isSignedIn()) {
     try {
-      const accounts = await window.ethereum.request({ method: "eth_accounts" });
-      const current = accounts && accounts[0];
-      if (current && current.toLowerCase() === signedInAccount.toLowerCase()) {
-        account = current;
-        return account;
-      }
+      account = await assertAppWalletState(signedInAccount);
+      return account;
     } catch (e) {
       // Fall through to a fresh connect and sign in below.
     }
@@ -979,4 +1005,4 @@ async function askAssistant() {
   }
 }
 
-if (typeof module !== "undefined") module.exports = { settlementOutcome, toUsdt, parseAssistantLocal, applyAssistantBill, askAssistant, sealedMicroFromAmount, formatSealedMicro, buildSignInMessage, buildBillConfirmationMessage, utf8ToHex, payBill, connectWallet, isSignedIn, updateConnectWalletVisibility, disconnectWallet, switchWallet, DEFAULT_ASSISTANT_SERVER_URL, ASSISTANT_FETCH_TIMEOUT_MS, ASSISTANT_WAKING_MESSAGE_MS, ASSISTANT_STILL_PREPARING_MESSAGE_MS, assistantServerUrl, assistantDemoLabel, INTL_BILL_COUNTRIES, INTL_BILL_CATEGORIES, INTL_BILLERS, INTL_BILL_ASSETS, INTL_BILL_DEMO_FEE_RATE, intlCountryByName, estimateIntlBill, formatCryptoAmount, validateIntlBillInput, setBillRegion, initIntlBills, updateIntlBillers, filterIntlBillers, updateIntlEstimate, payInternationalBill };
+if (typeof module !== "undefined") module.exports = { settlementOutcome, toUsdt, parseAssistantLocal, applyAssistantBill, askAssistant, sealedMicroFromAmount, formatSealedMicro, buildSignInMessage, buildBillConfirmationMessage, utf8ToHex, payBill, connectWallet, assertAppWalletState, isSignedIn, updateConnectWalletVisibility, disconnectWallet, switchWallet, DEFAULT_ASSISTANT_SERVER_URL, ASSISTANT_FETCH_TIMEOUT_MS, ASSISTANT_WAKING_MESSAGE_MS, ASSISTANT_STILL_PREPARING_MESSAGE_MS, assistantServerUrl, assistantDemoLabel, INTL_BILL_COUNTRIES, INTL_BILL_CATEGORIES, INTL_BILLERS, INTL_BILL_ASSETS, INTL_BILL_DEMO_FEE_RATE, intlCountryByName, estimateIntlBill, formatCryptoAmount, validateIntlBillInput, setBillRegion, initIntlBills, updateIntlBillers, filterIntlBillers, updateIntlEstimate, payInternationalBill };

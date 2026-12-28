@@ -7,6 +7,8 @@
 // Anyone with the link or QR can see that amount to pay. The amount
 // still stays sealed on chain, public proof is only Paid or Refunded.
 
+const MAX_SEALED_MICRO = 1000000000000n; // 1,000,000 cUSDCMock
+
 function cleanReference(value) {
   const ref = String(value || "").trim().slice(0, 64);
   return /^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(ref) ? ref : "";
@@ -15,16 +17,27 @@ function cleanReference(value) {
 function cleanAmount(value) {
   const amount = String(value || "").trim();
   if (!amount) return "";
-  // Positive decimal, maximum 6 decimal places, cUSDCMock precision.
-  if (!/^\d+(\.\d{1,6})?$/.test(amount) || Number(amount) <= 0) {
+  // Exact decimal string, maximum 6 decimal places and the same
+  // 1,000,000 cUSDCMock cap as merchant Receive and customer mint.
+  if (!/^\d{1,7}(\.\d{1,6})?$/.test(amount)) {
+    throw new Error("The amount in this link is not valid. Ask the merchant for a fresh customer pay link or QR code.");
+  }
+  const parts = amount.split(".");
+  const micro = BigInt(parts[0]) * 1000000n +
+    BigInt((parts[1] || "").padEnd(6, "0") || "0");
+  if (micro <= 0n || micro > MAX_SEALED_MICRO) {
     throw new Error("The amount in this link is not valid. Ask the merchant for a fresh customer pay link or QR code.");
   }
   return amount;
 }
 
 function cleanCurrency(value) {
-  const currency = String(value || "").trim();
-  return currency === "cUSDCMock" ? currency : "cUSDCMock";
+  if (value == null) return "cUSDCMock";
+  const currency = String(value).trim();
+  if (currency !== "cUSDCMock") {
+    throw new Error("This link uses an unknown settlement currency. Do not pay it. Ask the merchant for a fresh customer pay link or QR code.");
+  }
+  return currency;
 }
 
 function cleanDisplay(value) {
@@ -44,6 +57,15 @@ function repairCorruptedCurrency(text) {
     .replace(/%C2%A4cy=/gi, "&currency=");
 }
 
+function singleParam(params, names, label) {
+  const values = [];
+  for (const name of names) values.push(...params.getAll(name));
+  if (values.length > 1) {
+    throw new Error("This link repeats the " + label + ". Do not pay it. Ask the merchant for a fresh customer pay link or QR code.");
+  }
+  return values.length ? values[0] : null;
+}
+
 export function parsePayLink(text) {
   const raw = repairCorruptedCurrency(String(text || "").trim());
   if (!raw) {
@@ -52,6 +74,9 @@ export function parsePayLink(text) {
   // Plain Request ID, typed or scanned on its own. No amount shown,
   // the customer enters the amount the merchant told them.
   if (/^\d+$/.test(raw)) {
+    if (raw.length > 20) {
+      throw new Error("This Request ID is not valid. Ask the merchant for a fresh customer pay link or QR code.");
+    }
     return { requestId: raw, reference: "", amount: "", currency: "cUSDCMock", display: "", hadAmount: false };
   }
   let params = null;
@@ -67,17 +92,18 @@ export function parsePayLink(text) {
   if (!params) {
     throw new Error("That does not look like a ThiqaPay pay link. Paste the full merchant link, or type the Request ID number only.");
   }
-  const requestId = (params.get("request") || params.get("requestId") || "").trim();
-  if (!/^\d+$/.test(requestId)) {
+  singleParam(params, ["mode"], "mode");
+  const requestId = String(singleParam(params, ["request", "requestId"], "Request ID") || "").trim();
+  if (!/^\d{1,20}$/.test(requestId)) {
     throw new Error("This link has no valid Request ID. Ask the merchant for a fresh customer pay link or QR code.");
   }
-  const amount = cleanAmount(params.get("amount"));
+  const amount = cleanAmount(singleParam(params, ["amount"], "amount"));
   return {
     requestId,
-    reference: cleanReference(params.get("reference") || params.get("ref")),
+    reference: cleanReference(singleParam(params, ["reference", "ref"], "reference")),
     amount,
-    currency: cleanCurrency(params.get("currency") || params.get("¤cy")),
-    display: cleanDisplay(params.get("display")),
+    currency: cleanCurrency(singleParam(params, ["currency", "¤cy"], "currency")),
+    display: cleanDisplay(singleParam(params, ["display"], "display amount")),
     hadAmount: Boolean(amount)
   };
 }

@@ -30,12 +30,47 @@ On-chain conversion is not built yet, so do not claim it.
    No operator approval over the customer's wallet is ever needed.
 3. ThiqaPay checks under FHE whether the amount actually received equals the
    sealed request. Only that yes or no is publicly decryptable.
-4. Anyone finalizes with the decryption proof. Paid in full releases escrow
+4. The deployed contract finalize function can be called by anyone with the
+   decryption proof, but ThiqaPay app blocks finalize unless the connected
+   wallet is the merchant wallet that created the request. Paid in full releases escrow
    to the merchant and credits encrypted takings with what actually moved.
    Merchant chooses policy before customer pays: ExactOnly refunds underpay,
    AcceptPartial releases a positive underpayment to merchant. Overpayment
    always refunds payer. Policy is public, amount stays sealed. Unique
    merchant-choice settlement, no silent partial payment.
+
+## Demo audit fixes, 2026-12-28
+The BNB testnet demo now derives the created Request ID from the verified
+PaymentRequested receipt event, filtered to the ThiqaPay contract and checked
+against merchant, reference, quoted currency and settlement policy. The
+customer link and QR are built and saved only after that verification.
+Customer mint and pay reject nonexistent, expired, closed or mismatched
+requests, compare link reference and quoted display currency with the chain,
+require settlement currency cUSDCMock, reject repeated pay-link fields and
+show the full merchant wallet that created the request. Customer amount entry
+uses exact BigInt decimal parsing, maximum 6 decimal places and the same
+1,000,000 cUSDCMock cap as merchant Receive. Merchant create, finalize and
+decrypt, and customer mint, pay and finalize recheck BNB testnet chain 97 and
+the captured signed account immediately before wallet transactions. Pending
+mint and pay capture their request, amount, expected link details and payer
+account, lock the payment fields and ignore stale status responses. Log and
+free-text rendering escape wallet, RPC, error, exchange and stored-logo
+values. The QRCodeJS script is pinned with Subresource Integrity.
+
+The assistant server has a per-client rate limit, a global concurrency cap
+and a daily Laser Blue call limit. VTpass live calls stay disabled unless
+ALLOW_LIVE_VTPASS is explicitly set to true on the server. Do not enable it
+for this demo.
+
+These are demo-critical fixes, not a mainnet safety claim. Remaining limits
+include unsigned pay links and QR codes, amount visible to anyone with the
+link, no escrow timeout or refund recovery path in the deployed contract,
+partial-token-transfer and malicious-token risks, immutable token trust,
+no production merchant authentication or payment-intent binding for bills,
+no licensed conversion partner, no Solidity fuzz or invariant suite, and no
+independent professional audit or public bug bounty yet. Significant mainnet
+merchant funds need those items, signed links, production deployment controls
+and a fresh contract review before launch.
 
 ## Builder
 Moshood Sodiq Olasunkanmi, Lagos, Nigeria. THE LAST SIGNAL submitted Zama Season 5, December 13, 2026.
@@ -161,7 +196,11 @@ Setup steps for the builder:
 server/bills-server.mjs runs with plain Node, no packages. Without keys it is
 mock mode and moves no money. Endpoints: GET /health, POST
 /api/assistant/parse, POST /api/bills/verify, POST /api/bills/pay. Payment
-refuses without merchant confirm true. VTpass sandbox base is
+refuses without merchant confirm true. Assistant and bills POST endpoints are
+rate limited, assistant work has a concurrency cap and a daily Laser Blue
+call limit, and VTpass live calls remain disabled unless ALLOW_LIVE_VTPASS is
+explicitly true. Keep it false until merchant authorization, payment binding,
+limits, idempotency, reconciliation and a kill switch exist. VTpass sandbox base is
 https://sandbox.vtpass.com/api, verify is /merchant-verify, pay is /pay with
 request_id, serviceID, billersCode, variation_code and naira amount. Keys go
 in server environment only, see server/.env.example, never in app.js or
@@ -175,7 +214,10 @@ account, email, phone and password entered by him, then sandbox keys into
 server environment.
 
 ## Tests
-Run `node --test tests/*.test.mjs`. Tests cover exact, partial,
+Run `node --test tests/*.test.mjs`. The suite has 152 passing tests. Tests cover exact, partial,
 exact-only refund, overpay refund, demo rate conversion, assistant meter
-parsing, Laser Blue success with a mocked fetch, 60 second timeout with one unreachable retry, invalid JSON fallback, no key fallback, default assistant server, no key in the frontend, and bills payment refusal without merchant confirm. Contract compiled clean 2026-12-20 against real @fhevm/solidity 0.14.9 after
+parsing, Laser Blue success with a mocked fetch, 60 second timeout with one unreachable retry, invalid JSON fallback, no key fallback, default assistant server, no key in the frontend, bills payment refusal without merchant confirm,
+receipt-derived Request IDs, nonexistent and mismatched customer requests,
+exact customer amount caps, wallet chain and account rechecks, safe log
+rendering, assistant rate and spend guards, and disabled VTpass live calls. Contract compiled clean 2026-12-20 against real @fhevm/solidity 0.14.9 after
 adding request expiry and encrypted zero takings for a merchant first sale.

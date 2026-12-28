@@ -14,6 +14,9 @@ export const THIQA = "0xde701da6fb8cfbca1bd9ac42f49c72050f8a6f32";
 export const CTOKEN = "0xbD875FBC6048461f703691793049Da082CeF9e78";
 export const UTOKEN = "0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC";
 export const BSC_TESTNET_RPC = "https://data-seed-prebsc-1-s1.binance.org:8545";
+export const BSC_TESTNET_CHAIN_ID = 97;
+export const MAX_SEALED_MICRO = 1000000000000n; // 1,000,000 cUSDCMock
+export const ZERO_ADDRESS = "0x0000000000000000000000000000000000000000";
 export const REQUEST_STATUSES = ["Open", "Escrowed", "Paid", "Refunded", "Cancelled"];
 
 export const thiqaAbi = [
@@ -48,12 +51,57 @@ export function escHtml(value) {
     .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
 
-// Exact micro units for a cUSDCMock amount, 6 decimals, never doubled.
+// Log text may contain only the small safe markup ThiqaPay itself
+// creates: bold, line breaks and BscScan testnet transaction links.
+// Every other tag or attribute is escaped as plain text, including
+// provider and error values a wallet or RPC might return.
+export function safeLogHtml(value) {
+  const text = String(value == null ? "" : value);
+  const allowed = /<b>|<\/b>|<br\s*\/?>|<a href="https:\/\/testnet\.bscscan\.com\/tx\/0x[0-9a-fA-F]{64}">|<\/a>/g;
+  let html = "";
+  let last = 0;
+  let match;
+  while ((match = allowed.exec(text)) !== null) {
+    html += escHtml(text.slice(last, match.index));
+    html += match[0].startsWith("<br") ? "<br>" : match[0];
+    last = match.index + match[0].length;
+  }
+  html += escHtml(text.slice(last));
+  return html;
+}
+
+export function appendSafeLog(out, value) {
+  if (!out || typeof document === "undefined") return null;
+  const line = document.createElement("p");
+  line.innerHTML = safeLogHtml(value);
+  out.appendChild(line);
+  return line;
+}
+
+// Exact micro units for a cUSDCMock amount. The decimal string is
+// converted with BigInt, never through a floating point number, so
+// mint, wrap and pay use the exact amount shown and never double it.
 export function microFromValue(value) {
-  const v = Number(value);
-  if (!v || v <= 0) throw new Error("Enter amount");
-  const micro = BigInt(Math.round(v * 1000000));
-  if (micro <= 0n) throw new Error("Amount is too small. Enter at least 0.000001 cUSDCMock.");
+  let text = typeof value === "number" && Number.isFinite(value)
+    ? String(value)
+    : String(value == null ? "" : value).trim();
+  if (!text) throw new Error("Enter amount");
+  if (/^(?:\d{1,3}(?:,\d{3})+)(?:\.\d{1,6})?$/.test(text)) {
+    text = text.replace(/,/g, "");
+  }
+  if (!/^\d{1,7}(?:\.\d{1,6})?$/.test(text)) {
+    throw new Error("Enter a valid amount with maximum 6 decimal places. Maximum is 1,000,000 cUSDCMock.");
+  }
+  const parts = text.split(".");
+  const whole = parts[0].replace(/^0+(?=\d)/, "");
+  const fraction = (parts[1] || "").padEnd(6, "0");
+  const micro = BigInt(whole) * 1000000n + BigInt(fraction || "0");
+  if (micro <= 0n) {
+    throw new Error("Amount is too small. Enter at least 0.000001 cUSDCMock.");
+  }
+  if (micro > MAX_SEALED_MICRO) {
+    throw new Error("Amount is too large. Maximum is 1,000,000 cUSDCMock.");
+  }
   return micro;
 }
 
@@ -61,6 +109,134 @@ export function formatMicro(micro) {
   const whole = micro / 1000000n;
   const frac = String(micro % 1000000n).padStart(6, "0").replace(/0+$/, "");
   return whole.toString() + (frac ? "." + frac : "");
+}
+
+function normalizeChainId(value) {
+  if (typeof value === "number") return value;
+  const text = String(value == null ? "" : value).trim().toLowerCase();
+  if (/^0x[0-9a-f]+$/.test(text)) return parseInt(text, 16);
+  if (/^\d+$/.test(text)) return Number(text);
+  return NaN;
+}
+
+// Recheck the live wallet immediately before a signature or chain
+// transaction. A switch or add request resolving is not proof that
+// the wallet is still on chain 97 with the captured account.
+export async function assertWalletState(expectedAccount, ethereumProvider) {
+  const provider = ethereumProvider ||
+    (typeof window !== "undefined" ? window.ethereum : null);
+  if (!provider || typeof provider.request !== "function") {
+    throw new Error("Install a wallet first, for example MetaMask");
+  }
+  const chainId = normalizeChainId(await provider.request({ method: "eth_chainId" }));
+  if (chainId !== BSC_TESTNET_CHAIN_ID) {
+    throw new Error("Wrong network. Switch to BNB testnet chain 97, tap Connect wallet and sign in again.");
+  }
+  const accounts = await provider.request({ method: "eth_accounts" });
+  const current = accounts && accounts[0] ? String(accounts[0]) : "";
+  if (!current) {
+    throw new Error("Wallet account is not connected. Tap Connect wallet and sign in again.");
+  }
+  if (expectedAccount &&
+      current.toLowerCase() !== String(expectedAccount).toLowerCase()) {
+    throw new Error("Wallet account changed during this step. Nothing was sent for the new account. Connect and sign in again, then retry.");
+  }
+  return current;
+}
+
+// The created Request ID comes from the confirmed PaymentRequested
+// log, never from nextRequestId read before the transaction. Another
+// merchant could create first and take that earlier ID.
+export function parseCreatedRequestReceipt(receipt, expected) {
+  const wanted = expected || {};
+  const iface = new ethers.Interface(thiqaAbi);
+  const matches = [];
+  for (const log of (receipt && receipt.logs) || []) {
+    if (!log || String(log.address || "").toLowerCase() !== THIQA.toLowerCase()) continue;
+    let parsed = null;
+    try { parsed = iface.parseLog(log); } catch (e) { continue; }
+    if (!parsed || parsed.name !== "PaymentRequested") continue;
+    const args = parsed.args;
+    const merchant = String(args.merchant != null ? args.merchant : args[1] || "");
+    const currency = String(args.currency != null ? args.currency : args[2] || "");
+    const reference = String(args.purpose != null ? args.purpose : args[3] || "");
+    const mode = Number(args.mode != null ? args.mode : args[4]);
+    if (wanted.merchant && merchant.toLowerCase() !== String(wanted.merchant).toLowerCase()) continue;
+    if (wanted.currency && currency !== String(wanted.currency)) continue;
+    if (wanted.reference && reference !== String(wanted.reference)) continue;
+    if (wanted.mode != null && mode !== Number(wanted.mode)) continue;
+    matches.push(String(args.id != null ? args.id : args[0]));
+  }
+  const unique = [...new Set(matches)];
+  if (unique.length !== 1) {
+    throw new Error("The sealed request transaction confirmed, but ThiqaPay could not verify its PaymentRequested event. Do not create it again. Check the transaction on BscScan testnet and use the Request ID from that event.");
+  }
+  return unique[0];
+}
+
+function bigIntField(value) {
+  try { return BigInt(value); } catch (e) { return 0n; }
+}
+
+// Validate that a request exists and that the unsigned pay link
+// still describes the on-chain request. The link settlement label
+// must be cUSDCMock. The quoted display currency, when present in
+// the display text, must match the on-chain quoted currency.
+export function validateExistingRequest(options) {
+  const opts = options || {};
+  const requestId = String(opts.requestId || "");
+  const request = opts.request || [];
+  if (!/^\d{1,20}$/.test(requestId)) {
+    throw new Error("This link has no valid Request ID. Ask the merchant for a fresh customer pay link or QR code.");
+  }
+  if (opts.nextRequestId != null &&
+      BigInt(requestId) >= bigIntField(opts.nextRequestId)) {
+    throw new Error("Request " + requestId + " does not exist on BNB testnet. Do not pay this link. Ask the merchant for a fresh customer pay link or QR code.");
+  }
+  const merchant = String(request[0] || "");
+  const quotedCurrency = String(request[1] || "");
+  const reference = String(request[2] || "");
+  const status = Number(request[3]);
+  const mode = Number(request[6]);
+  const expiresAt = bigIntField(request[7]);
+  if (!merchant || merchant.toLowerCase() === ZERO_ADDRESS || expiresAt <= 0n) {
+    throw new Error("Request " + requestId + " does not exist on BNB testnet. Do not pay this link. Ask the merchant for a fresh customer pay link or QR code.");
+  }
+  if (opts.expectedCurrency && String(opts.expectedCurrency) !== "cUSDCMock") {
+    throw new Error("This link uses an unknown settlement currency. Do not pay it. Ask the merchant for a fresh customer pay link or QR code.");
+  }
+  if (opts.expectedReference && reference !== String(opts.expectedReference)) {
+    throw new Error("This link reference does not match the on-chain request. Link reference: " +
+      String(opts.expectedReference) + ". On-chain reference: " + (reference || "none") +
+      ". Do not pay it. Ask the merchant for a fresh customer pay link or QR code.");
+  }
+  if (opts.expectedDisplayCurrency &&
+      quotedCurrency !== String(opts.expectedDisplayCurrency)) {
+    throw new Error("This link currency does not match the on-chain request. Link display currency: " +
+      String(opts.expectedDisplayCurrency) + ". On-chain quoted currency: " + (quotedCurrency || "none") +
+      ". Do not pay it. Ask the merchant for a fresh customer pay link or QR code.");
+  }
+  return { merchant, quotedCurrency, reference, status, mode, expiresAt };
+}
+
+export function validatePayableRequest(options) {
+  const opts = options || {};
+  const checked = validateExistingRequest(opts);
+  const requestId = String(opts.requestId || "");
+  if (checked.status !== 0) {
+    const status = REQUEST_STATUSES[checked.status] || String(checked.status);
+    throw new Error("Request " + requestId + " is " + status + ", not Open, so it cannot be paid again. Do not retry this link. Merchant should create a fresh sealed request and send the new link or QR.");
+  }
+  const nowMs = Number.isFinite(opts.nowMs) ? opts.nowMs : Date.now();
+  if (checked.expiresAt * 1000n <= BigInt(Math.floor(nowMs))) {
+    throw new Error("Request " + requestId + " has expired, so it cannot be paid. Merchant should create a fresh sealed request and send the new link or QR.");
+  }
+  if (opts.payerAccount &&
+      checked.merchant.toLowerCase() === String(opts.payerAccount).toLowerCase()) {
+    throw new Error("This is the merchant wallet for this request: " + checked.merchant +
+      ". Switch your wallet to the customer account, tap Connect wallet and sign in again. Merchant cannot pay self.");
+  }
+  return checked;
 }
 
 function signInNonce() {
@@ -100,7 +276,7 @@ export function createWalletSession(options) {
     provider: undefined, signer: undefined, account: undefined,
     sdk: undefined, signedInAccount: null
   };
-  let finalizeRunning = false, finalizeDone = false;
+  let finalizeRunning = false, finalizeDone = false, finalizeDoneRequestId = "";
 
   function walletEl() { return document.getElementById(walletId); }
   function isSignedIn() {
@@ -141,7 +317,7 @@ export function createWalletSession(options) {
         return;
       }
     }
-    try { await connect(); } catch (e) { updateConnectVisibility(); log("Error: " + (e.shortMessage || e.message)); }
+    try { await connect(); } catch (e) { updateConnectVisibility(); log("Error: " + escHtml(e.shortMessage || e.message || e)); }
   }
   if (window.ethereum && window.ethereum.on) {
     window.ethereum.on("accountsChanged", (accounts) => {
@@ -175,9 +351,15 @@ export function createWalletSession(options) {
       }
       await window.ethereum.request({ method: "wallet_addEthereumChain", params: [{ chainId: "0x61", chainName: "BNB Smart Chain Testnet", rpcUrls: [BSC_TESTNET_RPC], nativeCurrency: { name: "tBNB", symbol: "tBNB", decimals: 18 }, blockExplorerUrls: ["https://testnet.bscscan.com"] }] });
     }
+    await assertWalletState(accounts[0]);
     state.provider = new ethers.BrowserProvider(window.ethereum);
     state.signer = await state.provider.getSigner();
     state.account = await state.signer.getAddress();
+    if (!state.account || state.account.toLowerCase() !== String(accounts[0]).toLowerCase()) {
+      clearSession("Wallet account changed. Tap Connect wallet to sign in with this account.");
+      throw new Error("Wallet account changed during connect. Tap Connect wallet and sign in again.");
+    }
+    await assertWalletState(state.account);
     // Sign in message pops up in the wallet right after connecting.
     // personal_sign only proves this address is yours, it moves no funds.
     if (el) el.textContent = "Wallet connected. Sign the ThiqaPay sign in message in your wallet to continue.";
@@ -195,6 +377,7 @@ export function createWalletSession(options) {
       if (e && e.code === 4001) throw new Error("Not signed in. You declined the wallet sign in message. Tap Connect wallet again to sign in.");
       throw e;
     }
+    await assertWalletState(state.account);
     const recovered = ethers.verifyMessage(message, signature);
     if (!recovered || recovered.toLowerCase() !== state.account.toLowerCase()) {
       state.signedInAccount = null;
@@ -206,22 +389,50 @@ export function createWalletSession(options) {
     state.sdk = makeSdk();
     if (el) el.textContent = "Connected " + state.account + " on BNB testnet. Signed in.";
     updateConnectVisibility();
-    log("Connected <b>" + state.account + "</b>. Signed in. Good to go.");
+    log("Connected <b>" + escHtml(state.account) + "</b>. Signed in. Good to go.");
     return state.account;
   }
-  async function ensure() {
-    // Signed in gate for mint and wrap, pay and finalize. A tap on
-    // those buttons may pop the wallet, page load never does.
-    if (state.signer && isSignedIn()) {
-      const current = await window.ethereum.request({ method: "eth_accounts" }).catch(() => []);
-      if (current && current[0] && current[0].toLowerCase() === state.account.toLowerCase()) return;
-      log("Wallet account changed. Connect and sign in again with the new account.");
+  async function assertAccount(expectedAccount) {
+    const expected = expectedAccount || state.account;
+    if (!expected || !isSignedIn() ||
+        state.signedInAccount.toLowerCase() !== String(expected).toLowerCase()) {
       clearSession("Wallet account changed. Tap Connect wallet to sign in with this account.");
+      throw new Error("Wallet account changed during this step. Nothing was sent for the new account. Connect and sign in again, then retry.");
+    }
+    try {
+      return await assertWalletState(expected);
+    } catch (e) {
+      clearSession("Wallet account or network changed. Tap Connect wallet to switch to BNB testnet and sign in again.");
+      throw e;
+    }
+  }
+  async function ensure(expectedAccount) {
+    // Signed in gate for mint and wrap, pay and finalize. A tap on
+    // those buttons may pop the wallet, page load never does. With
+    // no captured account, a payer may switch wallet and sign in as
+    // the new payer. With a captured account, a change stops the
+    // pending step instead of silently retargeting it.
+    if (state.signer && isSignedIn()) {
+      try {
+        await assertAccount(expectedAccount || state.account);
+        return state.account;
+      } catch (e) {
+        if (expectedAccount) throw e;
+        log("Wallet account or network changed. Connect and sign in again with the new account.");
+      }
     }
     await connect();
+    if (expectedAccount &&
+        state.account.toLowerCase() !== String(expectedAccount).toLowerCase()) {
+      clearSession("Wallet account changed. Tap Connect wallet to sign in with this account.");
+      throw new Error("Wallet account changed during this step. Nothing was sent for the new account. Connect and sign in again, then retry.");
+    }
+    return state.account;
   }
   function txLink(hash) {
-    return '<a href="https://testnet.bscscan.com/tx/' + escHtml(hash) + '">' + escHtml(hash.slice(0, 10)) + "...</a>";
+    const value = String(hash || "");
+    if (!/^0x[0-9a-fA-F]{64}$/.test(value)) return escHtml(value);
+    return '<a href="https://testnet.bscscan.com/tx/' + value + '">' + value.slice(0, 10) + "...</a>";
   }
   async function waitTx(tx, label) {
     log(label + " sent " + txLink(tx.hash) + " waiting...");
@@ -237,40 +448,66 @@ export function createWalletSession(options) {
     const runner = state.signer || new ethers.JsonRpcProvider(BSC_TESTNET_RPC);
     return thiqaContract(runner).getRequest(BigInt(requestId));
   }
+  async function readRequestState(requestId) {
+    const runner = state.signer || new ethers.JsonRpcProvider(BSC_TESTNET_RPC);
+    const thiqa = thiqaContract(runner);
+    const results = await Promise.allSettled([
+      thiqa.getRequest(BigInt(requestId)),
+      thiqa.nextRequestId()
+    ]);
+    if (results[0].status !== "fulfilled") throw results[0].reason;
+    return {
+      request: results[0].value,
+      nextRequestId: results[1].status === "fulfilled" ? results[1].value : null
+    };
+  }
   // Finalize proof is merchant-only in the app: the same wallet that
   // created the request must finalize it. Only settle yes or no
   // becomes public, Paid or Refunded. Amount stays sealed. Gateway
   // readiness retries with backoff, payment stays escrowed meanwhile.
-  async function finalize(requestId, setButton) {
-    if (finalizeRunning) { log("Finalize already running. Please wait."); return; }
+  async function finalize(requestId, setButton, expected) {
+    if (finalizeRunning) { log("Finalize already running. Please wait."); return null; }
+    const capturedRequestId = String(requestId || "").trim();
     finalizeRunning = true;
     if (setButton) setButton(true);
     try {
-      await ensure();
-      if (!/^\d+$/.test(String(requestId))) {
+      if (!/^\d{1,20}$/.test(capturedRequestId)) {
         throw new Error("Enter the Request ID first, then finalize that same Request ID.");
       }
+      await ensure();
+      const capturedAccount = state.account;
+      const capturedSdk = state.sdk;
       const thiqa = thiqaContract();
-      const before = await thiqa.getRequest(BigInt(requestId));
-      const creatorWallet = String(before[0] || "");
-      if (!creatorWallet || !state.account || creatorWallet.toLowerCase() !== state.account.toLowerCase()) {
+      const chainState = await readRequestState(capturedRequestId);
+      const before = chainState.request;
+      const checked = validateExistingRequest({
+        requestId: capturedRequestId,
+        request: before,
+        nextRequestId: chainState.nextRequestId,
+        expectedReference: expected && expected.reference,
+        expectedCurrency: expected && expected.currency,
+        expectedDisplayCurrency: expected && expected.displayCurrency
+      });
+      const creatorWallet = checked.merchant;
+      if (creatorWallet.toLowerCase() !== capturedAccount.toLowerCase()) {
         throw new Error("Merchant must finalize. This request was created by " +
-          creatorWallet.slice(0, 6) + "..." + creatorWallet.slice(-4) +
+          creatorWallet +
           ". Switch to that same merchant wallet in merchant mode, connect and sign in, then finalize.");
       }
-      const beforeStatus = Number(before[3]);
+      const beforeStatus = checked.status;
       if (beforeStatus === 2 || beforeStatus === 3) {
         finalizeDone = true;
-        log("<b>Done. Request " + requestId + " status: " + REQUEST_STATUSES[beforeStatus] + "</b>. Amount stayed sealed.");
+        finalizeDoneRequestId = capturedRequestId;
+        log("<b>Done. Request " + escHtml(capturedRequestId) + " status: " + REQUEST_STATUSES[beforeStatus] + "</b>. Amount stayed sealed.");
         return REQUEST_STATUSES[beforeStatus];
       }
       if (beforeStatus !== 1) {
-        throw new Error("Request " + requestId + " status is " + (REQUEST_STATUSES[beforeStatus] || beforeStatus) + ", not Escrowed. Finalize works after the customer payment is escrowed.");
+        throw new Error("Request " + capturedRequestId + " status is " + (REQUEST_STATUSES[beforeStatus] || beforeStatus) + ", not Escrowed. Finalize works after the customer payment is escrowed.");
       }
-      const proof = await thiqa.paymentProof(BigInt(requestId));
+      const proof = await thiqa.paymentProof(BigInt(capturedRequestId));
       log("Asking Zama KMS for settle proof, only yes or no is revealed...");
       const res = await retryPublicDecrypt(
-        () => state.sdk.decryption.decryptPublicValues([proof[0]]),
+        () => capturedSdk.decryption.decryptPublicValues([proof[0]]),
         {
           onWait: ({ attempt, delayMs }) => {
             const seconds = Math.round(delayMs / 1000);
@@ -280,34 +517,47 @@ export function createWalletSession(options) {
       );
       const settle = Boolean(res.clearValues[proof[0]]);
       log("Settle to merchant: <b>" + settle + "</b>");
-      const tx = await thiqa.finalizePayment(BigInt(requestId), settle, res.decryptionProof);
+      await assertAccount(capturedAccount);
+      const tx = await thiqa.finalizePayment(BigInt(capturedRequestId), settle, res.decryptionProof);
       await waitTx(tx, "Finalize");
-      const req = await thiqa.getRequest(BigInt(requestId));
+      const req = await thiqa.getRequest(BigInt(capturedRequestId));
       const finalStatus = Number(req[3]);
-      if (finalStatus === 2 || finalStatus === 3) finalizeDone = true;
-      log("<b>Done. Request " + requestId + " status: " + REQUEST_STATUSES[finalStatus] + "</b>. Amount stayed sealed.");
+      if (finalStatus === 2 || finalStatus === 3) {
+        finalizeDone = true;
+        finalizeDoneRequestId = capturedRequestId;
+      }
+      log("<b>Done. Request " + escHtml(capturedRequestId) + " status: " + escHtml(REQUEST_STATUSES[finalStatus] || finalStatus) + "</b>. Amount stayed sealed.");
       return REQUEST_STATUSES[finalStatus];
     } catch (e) {
       if (e && (e.code === "THIQA_GATEWAY_NOT_READY" || isGatewayNotReadyError(e))) {
-        log("<b>Zama gateway is still preparing the settle proof.</b> Your payment is escrowed and safe. Wait 1 minute, then tap Finalize payment again with the same Request ID " + requestId + ". Do not create or pay again.");
+        log("<b>Zama gateway is still preparing the settle proof.</b> Your payment is escrowed and safe. Wait 1 minute, then tap Finalize payment again with the same Request ID " + escHtml(capturedRequestId) + ". Do not create or pay again.");
       } else {
-        log("Error: " + (e.shortMessage || e.message));
+        log("Error: " + escHtml(e.shortMessage || e.message || e));
       }
       return null;
     } finally {
       finalizeRunning = false;
       if (setButton) {
-        if (finalizeDone) setButton(true, "Finalized");
-        else setButton(false);
+        if (finalizeDone && finalizeDoneRequestId === capturedRequestId) {
+          setButton(true, "Finalized");
+        } else {
+          setButton(false);
+        }
       }
     }
   }
-  function resetFinalize() {
-    finalizeDone = false;
+  function resetFinalize(requestId) {
+    if (finalizeRunning) return;
+    if (!requestId || finalizeDoneRequestId !== String(requestId)) {
+      finalizeDone = false;
+      finalizeDoneRequestId = "";
+    }
   }
+  function isFinalizeRunning() { return finalizeRunning; }
   return {
-    state, connect, ensure, disconnectWallet, switchWallet,
+    state, connect, ensure, assertAccount, disconnectWallet, switchWallet,
     updateConnectVisibility, isSignedIn, clearSession, waitTx,
-    thiqaContract, readRequest, finalize, resetFinalize
+    thiqaContract, readRequest, readRequestState, finalize, resetFinalize,
+    isFinalizeRunning
   };
 }
