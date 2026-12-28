@@ -16,6 +16,12 @@ export const LASER_RETRY_DELAY_MS = 1000;
 // off and cap the reply so the answer comes back fast.
 export const LASER_REASONING_EFFORT = "none";
 export const LASER_MAX_TOKENS = 200;
+// Demo abuse guards. They are generous for normal merchant use and
+// can be tightened in server environment without code changes.
+export const ASSISTANT_RATE_LIMIT = 60;
+export const ASSISTANT_RATE_WINDOW_MS = 60 * 60 * 1000;
+export const ASSISTANT_MAX_CONCURRENT = 3;
+export const ASSISTANT_DAILY_LASER_LIMIT = 1000;
 
 export const BILL_TYPES = [
   "Electricity", "Airtime", "Data", "Cable TV", "School fees",
@@ -484,12 +490,118 @@ export async function assistantParse(text, options) {
   return { source: "laser-blue-server", model, laserConfigured: true, attempts, bill, needsConfirm: true };
 }
 
+function positiveEnvInt(env, name, fallback, maximum) {
+  const value = Number(env && env[name]);
+  if (!Number.isFinite(value) || value <= 0) return fallback;
+  return Math.min(Math.floor(value), maximum);
+}
+
+export function createAssistantGuard(options) {
+  const env = envOf(options);
+  const nowImpl = (options && options.nowImpl) || Date.now;
+  const rateLimit = positiveEnvInt(
+    env, "ASSISTANT_RATE_LIMIT", ASSISTANT_RATE_LIMIT, 10000
+  );
+  const rateWindowMs = positiveEnvInt(
+    env, "ASSISTANT_RATE_WINDOW_MS", ASSISTANT_RATE_WINDOW_MS, 24 * 60 * 60 * 1000
+  );
+  const maxConcurrent = positiveEnvInt(
+    env, "ASSISTANT_MAX_CONCURRENT", ASSISTANT_MAX_CONCURRENT, 100
+  );
+  const dailyLaserLimit = positiveEnvInt(
+    env, "ASSISTANT_DAILY_LASER_LIMIT", ASSISTANT_DAILY_LASER_LIMIT, 100000
+  );
+  const hits = new Map();
+  let active = 0;
+  let laserDay = "";
+  let laserCallsToday = 0;
+
+  function acquire(clientKey, spendsLaser, bucket) {
+    const now = nowImpl();
+    const key = String(bucket || "assistant") + ":" + String(clientKey || "unknown").slice(0, 200);
+    const recent = (hits.get(key) || []).filter(function (at) {
+      return now - at < rateWindowMs;
+    });
+    if (recent.length >= rateLimit) {
+      hits.set(key, recent);
+      return {
+        ok: false,
+        status: 429,
+        retryAfterSeconds: Math.max(1, Math.ceil((recent[0] + rateWindowMs - now) / 1000)),
+        error: "Assistant rate limit reached. Please wait and try again."
+      };
+    }
+    if (active >= maxConcurrent) {
+      return {
+        ok: false,
+        status: 429,
+        retryAfterSeconds: 5,
+        error: "Assistant is busy. Please wait a few seconds and try again."
+      };
+    }
+    const day = new Date(now).toISOString().slice(0, 10);
+    if (day !== laserDay) {
+      laserDay = day;
+      laserCallsToday = 0;
+    }
+    if (spendsLaser && laserCallsToday >= dailyLaserLimit) {
+      return {
+        ok: false,
+        status: 429,
+        retryAfterSeconds: 3600,
+        error: "Assistant daily demo limit reached. Please try again tomorrow."
+      };
+    }
+    recent.push(now);
+    hits.set(key, recent);
+    if (hits.size > 10000) {
+      for (const [oldKey, times] of hits) {
+        if (!times.length || now - times[times.length - 1] >= rateWindowMs) {
+          hits.delete(oldKey);
+        }
+        if (hits.size <= 10000) break;
+      }
+    }
+    active += 1;
+    if (spendsLaser) laserCallsToday += 1;
+    let released = false;
+    return {
+      ok: true,
+      release() {
+        if (released) return;
+        released = true;
+        active = Math.max(0, active - 1);
+      }
+    };
+  }
+
+  return {
+    acquire,
+    snapshot() {
+      return { active, laserDay, laserCallsToday, rateLimit, maxConcurrent, dailyLaserLimit };
+    }
+  };
+}
+
+function clientKey(req) {
+  const forwarded = String((req.headers && req.headers["x-forwarded-for"]) || "")
+    .split(",")[0].trim();
+  return forwarded || (req.socket && req.socket.remoteAddress) || "unknown";
+}
+
 async function vtpassPost(path, body, options) {
   const env = envOf(options);
   const fetchImpl = (options && options.fetchImpl) || fetch;
   const base = env.VTPASS_BASE_URL || "https://sandbox.vtpass.com/api";
   if (!env.VTPASS_API_KEY || !env.VTPASS_SECRET_KEY) {
     return { mock: true, message: "VTpass keys not set on server. Sandbox account first, then set keys in server environment only." };
+  }
+  if (String(env.ALLOW_LIVE_VTPASS || "").toLowerCase() !== "true") {
+    return {
+      mock: true,
+      liveDisabled: true,
+      message: "VTpass live calls are disabled. Merchant authorization, payment binding, limits, idempotency and reconciliation must be built before ALLOW_LIVE_VTPASS is enabled."
+    };
   }
   const res = await fetchImpl(base + path, {
     method: "POST",
@@ -504,20 +616,22 @@ async function vtpassPost(path, body, options) {
   return { status: res.status, data };
 }
 
-function send(req, res, code, body, options) {
+function send(req, res, code, body, options, extraHeaders) {
   const env = envOf(options);
   const allowed = env.ALLOWED_ORIGIN || "https://drverny.github.io";
   res.writeHead(code, {
     "Content-Type": "application/json",
     "Access-Control-Allow-Origin": allowed,
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type"
+    "Access-Control-Allow-Headers": "Content-Type",
+    ...(extraHeaders || {})
   });
   res.end(JSON.stringify(body));
 }
 
 export function createServer(options) {
   const env = envOf(options);
+  const guard = (options && options.assistantGuard) || createAssistantGuard(options);
   return http.createServer(async function (req, res) {
     try {
       const url = new URL(req.url, "http://localhost");
@@ -525,7 +639,11 @@ export function createServer(options) {
       if (req.method === "GET" && url.pathname === "/health") {
         return send(req, res, 200, {
           ok: true,
-          vtpass: env.VTPASS_API_KEY ? "keys set" : "mock, no keys",
+          vtpass: env.VTPASS_API_KEY
+            ? (String(env.ALLOW_LIVE_VTPASS || "").toLowerCase() === "true"
+              ? "keys set, live enabled"
+              : "keys set, live disabled")
+            : "mock, no keys",
           assistant: env.FORTYTWO_API_KEY ? "Laser Blue server key set" : "local demo parser, no server key",
           model: env.FORTYTWO_MODEL || LASER_MODEL
         }, options);
@@ -544,30 +662,60 @@ export function createServer(options) {
       if (req.method === "POST" && url.pathname === "/api/assistant/parse") {
         const text = cleanText(body.text, 500);
         if (!text) return send(req, res, 400, { error: "text required." }, options);
-        return send(req, res, 200, await assistantParse(text, options), options);
+        const lease = guard.acquire(clientKey(req), Boolean(env.FORTYTWO_API_KEY));
+        if (!lease.ok) {
+          return send(req, res, lease.status, { error: lease.error }, options, {
+            "Retry-After": String(lease.retryAfterSeconds)
+          });
+        }
+        try {
+          return send(req, res, 200, await assistantParse(text, options), options);
+        } finally {
+          lease.release();
+        }
       }
       if (req.method === "POST" && url.pathname === "/api/bills/verify") {
-        const serviceID = body.serviceID || KNOWN_SERVICES[String(body.provider || "").toUpperCase()];
-        if (!serviceID || !body.ref) return send(req, res, 400, { error: "serviceID and ref required. Use serviceID from VTpass docs for this provider." }, options);
-        const payload = { billersCode: String(body.ref), serviceID };
-        if (body.meterType) payload.type = body.meterType;
-        return send(req, res, 200, await vtpassPost("/merchant-verify", payload, options), options);
+        const lease = guard.acquire(clientKey(req), false, "bills");
+        if (!lease.ok) {
+          return send(req, res, lease.status, { error: lease.error }, options, {
+            "Retry-After": String(lease.retryAfterSeconds)
+          });
+        }
+        try {
+          const serviceID = body.serviceID || KNOWN_SERVICES[String(body.provider || "").toUpperCase()];
+          if (!serviceID || !body.ref) return send(req, res, 400, { error: "serviceID and ref required. Use serviceID from VTpass docs for this provider." }, options);
+          const payload = { billersCode: String(body.ref), serviceID };
+          if (body.meterType) payload.type = body.meterType;
+          return send(req, res, 200, await vtpassPost("/merchant-verify", payload, options), options);
+        } finally {
+          lease.release();
+        }
       }
       if (req.method === "POST" && url.pathname === "/api/bills/pay") {
-        if (body.confirm !== true) return send(req, res, 400, { error: "Merchant confirm required before payment." }, options);
-        const serviceID = body.serviceID || KNOWN_SERVICES[String(body.provider || "").toUpperCase()];
-        if (!serviceID || !body.ref || !Number(body.amount)) {
-          return send(req, res, 400, { error: "serviceID, ref and naira amount required." }, options);
+        const lease = guard.acquire(clientKey(req), false, "bills");
+        if (!lease.ok) {
+          return send(req, res, lease.status, { error: lease.error }, options, {
+            "Retry-After": String(lease.retryAfterSeconds)
+          });
         }
-        const payload = {
-          request_id: body.requestId || ("thiqa-" + Date.now()),
-          serviceID,
-          billersCode: String(body.ref),
-          amount: Number(body.amount)
-        };
-        if (body.variationCode) payload.variation_code = body.variationCode;
-        if (body.phone) payload.phone = String(body.phone);
-        return send(req, res, 200, await vtpassPost("/pay", payload, options), options);
+        try {
+          if (body.confirm !== true) return send(req, res, 400, { error: "Merchant confirm required before payment." }, options);
+          const serviceID = body.serviceID || KNOWN_SERVICES[String(body.provider || "").toUpperCase()];
+          if (!serviceID || !body.ref || !Number(body.amount)) {
+            return send(req, res, 400, { error: "serviceID, ref and naira amount required." }, options);
+          }
+          const payload = {
+            request_id: body.requestId || ("thiqa-" + Date.now()),
+            serviceID,
+            billersCode: String(body.ref),
+            amount: Number(body.amount)
+          };
+          if (body.variationCode) payload.variation_code = body.variationCode;
+          if (body.phone) payload.phone = String(body.phone);
+          return send(req, res, 200, await vtpassPost("/pay", payload, options), options);
+        } finally {
+          lease.release();
+        }
       }
       return send(req, res, 404, { error: "Not found" }, options);
     } catch (e) {
