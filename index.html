@@ -3,6 +3,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <title>ThiqaPay - Pay in trust</title>
 <link rel="icon" type="image/png" href="logo.png">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; media-src blob:; connect-src 'self' https: wss:; worker-src blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="description" content="ThiqaPay one app for merchant and customer pay on BNB testnet. Amounts sealed with Zama FHE, proof public.">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('thiqapay-theme')==='dark'?'dark':'light';if(localStorage.getItem('thiqapay-pin')||localStorage.getItem('thiqapay-2fa'))document.documentElement.dataset.pinLocked='1';var _qs=new URLSearchParams(location.search);var _mode=_qs.get('mode');if(_mode==='customer'||_qs.get('request'))document.documentElement.dataset.mode='customer';else if(_mode==='merchant')document.documentElement.dataset.mode='merchant';else{var _saved=localStorage.getItem('thiqapay-mode');document.documentElement.dataset.mode=(_saved==='merchant'||_saved==='customer')?_saved:'choice';}}catch(e){document.documentElement.dataset.theme='light';document.documentElement.dataset.mode='choice';}</script>
 <style>
@@ -290,7 +292,7 @@ html[data-theme="dark"] #scanned-link-box{background:#12181f;color:#eef4fa}
 #customer-mode .wallet-actions{justify-content:center}
 #customer-mode .walletlink{width:auto}
 </style></head>
-<body data-build="merchant-smooth-schools-exchange-vault-logo-verification-pin-2fa-inter-zero-vault-scrollfix-laser-assistant-connect-signin-pay-bill-wallet-popup-default-laser-server-laser-timeout-retry-receive-decrypt-navfix-international-bills-connected-hide-connect-exact-amount-merchant-main-customer-pay-darklog-customer-qr-scan-amount-shown-horizontal-joined-one-app-paste-first-customer-fixall-link-encoding-2026-12-24-not-open-guard-logo-in-app-2026-12-25-assistant-international-2026-12-27-standard-icons-eye-hide-show-freely-onchain-proof-labels-receive-exact-amount-limit-merchant-only-finalize-customer-can-switch-payer-demo-audit-fixes-2026-12-28">
+<body data-build="merchant-smooth-schools-exchange-vault-logo-verification-pin-2fa-inter-zero-vault-scrollfix-laser-assistant-connect-signin-pay-bill-wallet-popup-default-laser-server-laser-timeout-retry-receive-decrypt-navfix-international-bills-connected-hide-connect-exact-amount-merchant-main-customer-pay-darklog-customer-qr-scan-amount-shown-horizontal-joined-one-app-paste-first-customer-fixall-link-encoding-2026-12-24-not-open-guard-logo-in-app-2026-12-25-assistant-international-2026-12-27-standard-icons-eye-hide-show-freely-onchain-proof-labels-receive-exact-amount-limit-merchant-only-finalize-customer-can-switch-payer-demo-audit-fixes-2026-12-28-security-hardening-2027-01-01">
 <main id="home">
 <header class="topbar">
   <div class="brandwrap"><span class="avatarwrap"><button class="avatar" id="merchant-avatar" onclick="go('settings')" aria-label="Merchant logo, tap to change in Settings" title="Tap to change your logo"><img src="logo.png" alt="ThiqaPay logo"></button><span class="verifybadge" id="verify-badge" title="Not verified yet" aria-label="Verification badge"><svg class="stdicon checkicon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span></span>
@@ -606,7 +608,7 @@ html[data-theme="dark"] #scanned-link-box{background:#12181f;color:#eef4fa}
   <h2>About ThiqaPay</h2>
   <p class="small">Merchant payments on BNB Smart Chain testnet. Amounts sealed with Zama FHE, Paid or Refunded proof public. Testnet, no real money.</p>
   <p class="small">Swipe left or right to move between screens. Tap Receive, Bills or History below to slide straight there.</p>
-  <p class="small"><b>Built by Verny</b></p>
+  <p class="small"><b>Built by Verny</b> · <a href="security.html">Security and pilot limits</a></p>
 </section>
 </section>
 </div></div>
@@ -658,7 +660,7 @@ html[data-theme="dark"] #scanned-link-box{background:#12181f;color:#eef4fa}
 <div class="wallet-actions" id="cust-wallet-actions" style="display:none"><button class="walletlink" type="button" onclick="paySwitchWallet()">Switch wallet</button><button class="walletlink" type="button" onclick="payDisconnectWallet()">Disconnect</button></div>
 <label for="reference">Reference code, from the merchant link, editable</label><input id="reference" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="From merchant link, or type it">
 <label for="request">On-chain Request ID, from the merchant link, editable</label><input id="request" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="From merchant link, or type the number">
-<label for="amount">Amount to pay, cUSDCMock, from the merchant link</label><input id="amount" type="number" step="0.000001" min="0.000001" max="1000000" placeholder="Amount from merchant link, or merchant tells you">
+<label for="amount">Amount to pay, cUSDCMock, from the merchant link</label><input id="amount" type="number" step="0.000001" min="0.000001" max="100000" placeholder="Amount from merchant link, or merchant tells you">
 <p class="small">Customer can switch payer wallet if this wallet does not have enough money. Switching customer wallet does not change the merchant recipient. Check the merchant policy in the status below before paying. Exact only refunds underpayment, accept partial settles it, overpayment always refunds.</p>
 <button class="btn-soft" id="check-status-btn" type="button" onclick="checkPayStatus()">Check request status</button>
 <p id="connect-status" class="custstatus" aria-live="polite"></p>
@@ -681,7 +683,7 @@ html[data-theme="dark"] #scanned-link-box{background:#12181f;color:#eef4fa}
 <button id="finalize-btn" onclick="finalizeSealed()">Finalize payment</button></section>
 
 <section class="card"><h2>Progress</h2><div id="cust-out"></div></section>
-<p class="small footer">Merchant? Switch to <button class="walletlink" type="button" onclick="setMode('merchant');go('receive')">Merchant mode</button> to create requests and decrypt takings in this same app.<br>Built by Verny · ThiqaPay <a href="https://testnet.bscscan.com/address/0xde701da6fb8cfbca1bd9ac42f49c72050f8a6f32">0xde701da6fb8cfbca1bd9ac42f49c72050f8a6f32</a></p>
+<p class="small footer">Merchant? Switch to <button class="walletlink" type="button" onclick="setMode('merchant');go('receive')">Merchant mode</button> to create requests and decrypt takings in this same app.<br>Built by Verny · <a href="security.html">Security</a> · ThiqaPay <a href="https://testnet.bscscan.com/address/0xde701da6fb8cfbca1bd9ac42f49c72050f8a6f32">0xde701da6fb8cfbca1bd9ac42f49c72050f8a6f32</a></p>
 <div class="stepnav"><button class="btn-soft" type="button" onclick="goPayPanel(1)">‹ Connect and mint</button></div>
 </section>
 </div></div>

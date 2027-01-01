@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; object-src 'none'; base-uri 'self'">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<title>ThiqaPay security - testnet pilot</title>
+<link rel="icon" type="image/png" href="logo.png">
+<style>
+body{font-family:Inter,system-ui,sans-serif;background:#f4f8fc;color:#123A5A;margin:0;line-height:1.55}
+main{max-width:720px;margin:0 auto;padding:24px 16px 48px}
+.card{background:#fff;border-radius:18px;padding:20px;margin:14px 0;box-shadow:0 2px 10px rgba(18,58,90,.08)}
+h1{color:#0B4F9C}h2{color:#0B4F9C;font-size:19px}
+a{color:#0B4F9C}.warn{background:#fff8d6;border:1px solid #FFD93D;border-radius:14px;padding:14px}
+code{word-break:break-all}
+</style></head><body><main>
+<p><a href="index.html">Back to ThiqaPay app</a></p>
+<h1>ThiqaPay security</h1>
+<p>ThiqaPay is a BNB Smart Chain testnet pilot. Test tokens only, no real money, no licence yet. Amounts are sealed with Zama FHE, Paid or Refunded proof is public. Anyone with a pay link or QR can see the amount to pay, it stays sealed on chain.</p>
+<div class="warn"><b>Never share your seed phrase or private key.</b> ThiqaPay will never ask for them. Only sign messages and transactions you understand, in your own wallet.</div>
+
+<section class="card"><h2>Signed pay links</h2>
+<p>After creating a request, the merchant wallet signs the exact pay link fields: chain, contract, Request ID, reference, amount, currency, display amount and merchant wallet. The customer app recovers the signer and compares it with the merchant wallet stored on chain before mint and before pay. Changing the amount or merchant in the link breaks the signature and payment is blocked. Unsigned legacy links still load with a warning to check the full merchant wallet, because the on-chain recipient cannot be changed by a link.</p></section>
+
+<section class="card"><h2>Dust and wrong amount guard</h2>
+<p>Exact only requests must be paid at the exact link amount in the app. Accept partial requests allow a real partial payment, but dust under 1 percent of the link amount is blocked before mint and pay. Overpayment is blocked in the app because the contract would only refund it after escrow. This stops a tiny or wrong payment consuming an open request through this app. Direct contract calls are not stopped by the app, that needs a contract change.</p></section>
+
+<section class="card"><h2>Pilot limits</h2>
+<p>App limit: maximum 100,000 cUSDCMock per sealed request, mint or payment. Requests expire 1 hour after creation in the app. Merchant policy is chosen before payment: Exact only, or Accept partial. Overpayment always refunds the payer at finalize.</p></section>
+
+<section class="card"><h2>Finalize and recovery, honest status</h2>
+<p>In the app, only the merchant wallet that created a request can finalize it. On chain today, anyone can call finalize, but the decryption proof decides Paid or Refunded and funds can only go to the merchant or back to the payer. There is no escrow timeout recovery in the deployed contract yet. If finalize is delayed, escrowed payment stays in the contract, it is not lost, and finalize can be retried. A future contract version needs merchant or payer finalize restriction, escrow timeout refund, and an independent audit before mainnet money.</p></section>
+
+<section class="card"><h2>Monitoring you can check</h2>
+<p>Customer status check reads the chain directly and shows status, merchant wallet, policy, reference, payer wallet when escrowed, expiry time, and whether the pay link signature verified. Contract: <code>0xde701da6fb8cfbca1bd9ac42f49c72050f8a6f32</code> on BNB testnet chain 97. <a href="https://testnet.bscscan.com/address/0xde701da6fb8cfbca1bd9ac42f49c72050f8a6f32">View on BscScan testnet</a>.</p></section>
+
+<section class="card"><h2>Frontend hardening</h2>
+<p>Content Security Policy, referrer policy, QR library subresource integrity, safe log rendering, exact BigInt amount conversion, wallet account and chain rechecks before signatures and transactions, and double tap locks during mint, pay, create and finalize. Bills and exchange are demo extras, no live bill payment claim.</p></section>
+
+<section class="card"><h2>Report a problem</h2>
+<p>Email <a href="mailto:moshoodsodiq373@gmail.com">moshoodsodiq373@gmail.com</a> with the Request ID, reference, transaction hash and what happened. Never send seed phrase, private key, password or one time code.</p></section>
+
+<p>Built by Verny · ThiqaPay testnet pilot</p>
+</main></body></html>

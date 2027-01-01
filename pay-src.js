@@ -11,6 +11,7 @@ import {
   REQUEST_STATUSES, validateExistingRequest, validatePayableRequest
 } from "./thiqa-seal-core.mjs";
 import { parsePayLink } from "./pay-link.mjs";
+import { verifyPayLinkSignature, validateEnteredAmount } from "./pay-link-signature.mjs";
 
 const out = document.getElementById("cust-out");
 // Progress lives on the Pay panel, so mirror the latest message to
@@ -38,7 +39,7 @@ const state = session.state;
 
 let requestId = "";
 let reference = "";
-let expectedLink = { reference: "", currency: "cUSDCMock", display: "", displayCurrency: "" };
+let expectedLink = { reference: "", currency: "cUSDCMock", display: "", displayCurrency: "", amount: "", merchant: "", signature: "" };
 let appliedRequestId = "";
 let mintRunning = false;
 let payRunning = false;
@@ -79,7 +80,10 @@ function expectedFor(rid) {
       reference: document.getElementById("reference").value.trim(),
       currency: "cUSDCMock",
       display: "",
-      displayCurrency: ""
+      displayCurrency: "",
+      amount: "",
+      merchant: "",
+      signature: ""
     };
   }
   return { ...expectedLink };
@@ -117,7 +121,23 @@ async function guardPayable(captured, payerAccount) {
     expectedDisplayCurrency: captured.expected.displayCurrency,
     payerAccount
   });
-  return { request: chainState.request, checked };
+  const linkCheck = verifyPayLinkSignature({
+    requestId: captured.requestId,
+    reference: captured.expected.reference,
+    amount: captured.expected.amount,
+    currency: captured.expected.currency,
+    display: captured.expected.display,
+    merchant: captured.expected.merchant,
+    signature: captured.expected.signature
+  }, checked.merchant, ethers.verifyMessage);
+  if (captured.micro != null) {
+    validateEnteredAmount({
+      linkMicro: captured.expected.amount ? microFromValue(captured.expected.amount) : null,
+      enteredMicro: captured.micro,
+      mode: checked.mode
+    });
+  }
+  return { request: chainState.request, checked, linkCheck };
 }
 
 async function guardNotMerchant(rid, payerAccount, expected) {
@@ -168,7 +188,10 @@ function applyPayLink(text, sourceLabel, advance) {
     reference: parsed.reference,
     currency: parsed.currency,
     display: parsed.display,
-    displayCurrency: displayCurrencyFrom(parsed.display)
+    displayCurrency: displayCurrencyFrom(parsed.display),
+    amount: parsed.amount,
+    merchant: parsed.merchant,
+    signature: parsed.signature
   };
   if (paidRequestId !== requestId) paidRequestId = "";
   document.getElementById("request").value = requestId;
@@ -183,6 +206,10 @@ function applyPayLink(text, sourceLabel, advance) {
     cleanParams.set("amount", parsed.amount);
     cleanParams.set("currency", parsed.currency);
     if (parsed.display) cleanParams.set("display", parsed.display);
+    if (parsed.merchant && parsed.signature) {
+      cleanParams.set("merchant", parsed.merchant);
+      cleanParams.set("sig", parsed.signature);
+    }
   }
   const clean = "index.html?" + cleanParams.toString();
   try { history.replaceState(null, "", clean); } catch (e) { /* file preview */ }
@@ -206,6 +233,9 @@ function applyPayLink(text, sourceLabel, advance) {
       ? " Amount to pay: <b>" + escHtml(parsed.amount) + " " + escHtml(parsed.currency) + "</b>" +
         (parsed.display ? " (" + escHtml(parsed.display) + ")" : "") + ", filled in."
       : " No amount in this link, enter the amount the merchant told you.") +
+    (parsed.signature
+      ? " This link carries a merchant signature, ThiqaPay verifies it against the on-chain merchant before mint and pay."
+      : " This link is unsigned. Check the full merchant wallet in the status below before paying.") +
     " Now connect your customer wallet, mint the exact amount and pay sealed.");
   window.checkPayStatus();
   if (advance && typeof window.goPayPanel === "function") window.goPayPanel(1);
@@ -485,7 +515,7 @@ window.finalizeSealed = async () => {
   }
 };
 
-function showStatus(status, req, rid) {
+function showStatus(status, req, rid, linkCheck) {
   const el = document.getElementById("pay-status");
   if (!el) return;
   const shownRequestId = rid || requestId;
@@ -496,6 +526,17 @@ function showStatus(status, req, rid) {
     if (merchantWallet) text += " Paying to merchant wallet " + merchantWallet + ", the wallet that created this request. That recipient cannot be changed by switching customer wallet.";
     text += " Merchant policy: " + mode + ". Quoted currency: " + req[1] + ". Settlement currency: cUSDCMock.";
     if (req[2]) text += " Reference: " + req[2] + ".";
+    const payer = String(req[4] || "");
+    if (payer && !/^0x0{40}$/i.test(payer)) text += " Payer wallet: " + payer + ".";
+    const expiresAt = Number(req[7] || 0);
+    if (expiresAt > 0) {
+      text += " Expires: " + new Date(expiresAt * 1000).toLocaleString() + ".";
+      if (status === "Open" && expiresAt * 1000 <= Date.now()) text += " This request has expired, do not pay it.";
+      if (status === "Escrowed") text += " Escrowed: merchant must finalize, payment is not lost if finalize is delayed.";
+    }
+    if (linkCheck) text += linkCheck.signed
+      ? " Signed pay link verified against on-chain merchant."
+      : " Unsigned link: check the full merchant wallet above before paying.";
   }
   el.textContent = text;
 }
@@ -527,8 +568,13 @@ window.checkPayStatus = async () => {
       expectedCurrency: expected.currency,
       expectedDisplayCurrency: expected.displayCurrency
     });
+    const linkCheck = verifyPayLinkSignature({
+      requestId: rid, reference: expected.reference, amount: expected.amount,
+      currency: expected.currency, display: expected.display,
+      merchant: expected.merchant, signature: expected.signature
+    }, checked.merchant, ethers.verifyMessage);
     const status = REQUEST_STATUSES[checked.status] || String(checked.status);
-    showStatus(status, chainState.request, rid);
+    showStatus(status, chainState.request, rid, linkCheck);
     if ((checked.status === 2 || checked.status === 3) && !finalizeRunning) {
       setFinalizeButton(true, "Finalized");
     }

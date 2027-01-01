@@ -7,7 +7,7 @@
 // Anyone with the link or QR can see that amount to pay. The amount
 // still stays sealed on chain, public proof is only Paid or Refunded.
 
-const MAX_SEALED_MICRO = 1000000000000n; // 1,000,000 cUSDCMock
+const MAX_SEALED_MICRO = 100000000000n; // 100,000 cUSDCMock pilot limit
 
 function cleanReference(value) {
   const ref = String(value || "").trim().slice(0, 64);
@@ -18,8 +18,8 @@ function cleanAmount(value) {
   const amount = String(value || "").trim();
   if (!amount) return "";
   // Exact decimal string, maximum 6 decimal places and the same
-  // 1,000,000 cUSDCMock cap as merchant Receive and customer mint.
-  if (!/^\d{1,7}(\.\d{1,6})?$/.test(amount)) {
+  // 100,000 cUSDCMock cap as merchant Receive and customer mint.
+  if (!/^\d{1,6}(\.\d{1,6})?$/.test(amount)) {
     throw new Error("The amount in this link is not valid. Ask the merchant for a fresh customer pay link or QR code.");
   }
   const parts = amount.split(".");
@@ -77,7 +77,7 @@ export function parsePayLink(text) {
     if (raw.length > 20) {
       throw new Error("This Request ID is not valid. Ask the merchant for a fresh customer pay link or QR code.");
     }
-    return { requestId: raw, reference: "", amount: "", currency: "cUSDCMock", display: "", hadAmount: false };
+    return { requestId: raw, reference: "", amount: "", currency: "cUSDCMock", display: "", hadAmount: false, merchant: "", signature: "" };
   }
   let params = null;
   try {
@@ -98,12 +98,28 @@ export function parsePayLink(text) {
     throw new Error("This link has no valid Request ID. Ask the merchant for a fresh customer pay link or QR code.");
   }
   const amount = cleanAmount(singleParam(params, ["amount"], "amount"));
+  const merchant = String(singleParam(params, ["merchant"], "merchant wallet") || "").trim();
+  const signature = String(singleParam(params, ["sig"], "merchant signature") || "").trim();
+  if (Boolean(merchant) !== Boolean(signature)) {
+    throw new Error("This signed pay link is incomplete. Do not pay it. Ask the merchant for a fresh signed customer pay link or QR code.");
+  }
+  if (merchant && !/^0x[0-9a-fA-F]{40}$/.test(merchant)) {
+    throw new Error("This link merchant wallet is not valid. Do not pay it. Ask the merchant for a fresh signed customer pay link or QR code.");
+  }
+  if (signature && !/^0x[0-9a-fA-F]{130}$/.test(signature)) {
+    throw new Error("This link merchant signature is not valid. Do not pay it. Ask the merchant for a fresh signed customer pay link or QR code.");
+  }
+  if (signature && !amount) {
+    throw new Error("This signed pay link has no amount. Do not pay it. Ask the merchant for a fresh signed customer pay link or QR code.");
+  }
   return {
     requestId,
     reference: cleanReference(singleParam(params, ["reference", "ref"], "reference")),
     amount,
     currency: cleanCurrency(singleParam(params, ["currency", "¤cy"], "currency")),
     display: cleanDisplay(singleParam(params, ["display"], "display amount")),
-    hadAmount: Boolean(amount)
+    hadAmount: Boolean(amount),
+    merchant,
+    signature
   };
 }

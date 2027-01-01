@@ -13,6 +13,7 @@ import {
 } from "./thiqa-seal-core.mjs";
 import { retryPublicDecrypt, isGatewayNotReadyError } from "./seal-finalize-retry.mjs";
 import { isZeroHandle, formatTakings, friendlyDecryptError } from "./seal-decrypt.mjs";
+import { payLinkSignMessage } from "./pay-link-signature.mjs";
 
 let provider, signer, account, sdk;
 // reference is the NEXT request reference shown in the field. The
@@ -166,6 +167,7 @@ async function ensureMerchant(expectedAccount) {
   return account;
 }
 
+let pendingLinkAuth = null;
 function customerPayUrl(id, ref, sealedText, displayText) {
   // The customer must see the amount to pay, so the link and QR
   // carry amount and currency, plus the original display amount
@@ -181,6 +183,12 @@ function customerPayUrl(id, ref, sealedText, displayText) {
     url.searchParams.set("amount", sealedText);
     url.searchParams.set("currency", "cUSDCMock");
     if (displayText) url.searchParams.set("display", displayText);
+    const auth = pendingLinkAuth;
+    if (auth && auth.requestId === String(id) && auth.reference === String(ref) &&
+        auth.amount === sealedText && auth.display === (displayText || "")) {
+      url.searchParams.set("merchant", auth.merchant);
+      url.searchParams.set("sig", auth.signature);
+    }
   }
   return url.toString();
 }
@@ -224,7 +232,8 @@ function showCustomerLink(id, ref, sealedText, displayText) {
   if (note) {
     note.textContent = "Customer scans this QR or opens the link into customer pay mode in this same ThiqaPay app and sees Amount to pay: " +
       sealedText + " cUSDCMock" + (displayText ? " (" + displayText + ")" : "") +
-      ". Anyone with the link or QR can see the amount to pay. The amount stays sealed on chain, public proof is only Paid or Refunded.";
+      ". Anyone with the link or QR can see the amount to pay. The amount stays sealed on chain, public proof is only Paid or Refunded." +
+      (pendingLinkAuth ? " This link is signed by your merchant wallet." : " This link is unsigned, customer must check your full merchant wallet.");
   }
   return link;
 }
@@ -277,6 +286,21 @@ window.merchantCreateSealed = async () => {
     resetFinalizeButton();
     const sealedText = formatMicro(micro);
     const displayText = amountText + " " + cur;
+    pendingLinkAuth = null;
+    try {
+      log("Sign the pay link message in your wallet. It proves you created this link and moves no funds. Changing the amount or merchant in the link will break it.");
+      await assertMerchantAccount(merchantAccount);
+      const signature = await merchantSigner.signMessage(payLinkSignMessage({
+        requestId, reference: createdReference, amount: sealedText,
+        currency: "cUSDCMock", display: displayText, merchant: merchantAccount
+      }));
+      if (/^0x[0-9a-fA-F]{130}$/.test(String(signature || ""))) {
+        pendingLinkAuth = { requestId: String(requestId), reference: createdReference,
+          amount: sealedText, display: displayText, merchant: merchantAccount, signature };
+      }
+    } catch (e) {
+      log("Pay link signature was not completed, so this link is unsigned. The customer app will warn them to check your full merchant wallet. You can still share the link or QR.");
+    }
     const link = showCustomerLink(requestId, createdReference, sealedText, displayText);
     // Immutable snapshot of exactly this created request. Reloads
     // restore this link as-is, never rebuilt from the next
@@ -453,6 +477,16 @@ if (!lastCreated && requestId) {
 if (lastCreated && reference === lastCreated.reference) rotateReference(reference);
 showReference();
 if (lastCreated) {
+  try {
+    const saved = new URL(lastCreated.link || "");
+    const m = saved.searchParams.get("merchant") || "";
+    const s = saved.searchParams.get("sig") || "";
+    if (/^0x[0-9a-fA-F]{40}$/.test(m) && /^0x[0-9a-fA-F]{130}$/.test(s)) {
+      pendingLinkAuth = { requestId: String(lastCreated.requestId), reference: lastCreated.reference,
+        amount: lastCreated.sealedText || "", display: lastCreated.displayText || "",
+        merchant: m, signature: s };
+    }
+  } catch (e) { /* legacy unsigned snapshot */ }
   requestId = String(lastCreated.requestId);
   const reqEl = document.getElementById("merchant-request");
   if (reqEl) reqEl.value = requestId;

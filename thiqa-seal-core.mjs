@@ -15,7 +15,7 @@ export const CTOKEN = "0xbD875FBC6048461f703691793049Da082CeF9e78";
 export const UTOKEN = "0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC";
 export const BSC_TESTNET_RPC = "https://data-seed-prebsc-1-s1.binance.org:8545";
 export const BSC_TESTNET_CHAIN_ID = 97;
-export const MAX_SEALED_MICRO = 1000000000000n; // 1,000,000 cUSDCMock
+export const MAX_SEALED_MICRO = 100000000000n; // 100,000 cUSDCMock pilot limit
 export const ZERO_ADDRESS = "0x0000000000000000000000000000000000000000";
 export const REQUEST_STATUSES = ["Open", "Escrowed", "Paid", "Refunded", "Cancelled"];
 
@@ -89,8 +89,8 @@ export function microFromValue(value) {
   if (/^(?:\d{1,3}(?:,\d{3})+)(?:\.\d{1,6})?$/.test(text)) {
     text = text.replace(/,/g, "");
   }
-  if (!/^\d{1,7}(?:\.\d{1,6})?$/.test(text)) {
-    throw new Error("Enter a valid amount with maximum 6 decimal places. Maximum is 1,000,000 cUSDCMock.");
+  if (!/^\d{1,6}(?:\.\d{1,6})?$/.test(text)) {
+    throw new Error("Enter a valid amount with maximum 6 decimal places. Maximum is 100,000 cUSDCMock.");
   }
   const parts = text.split(".");
   const whole = parts[0].replace(/^0+(?=\d)/, "");
@@ -100,7 +100,7 @@ export function microFromValue(value) {
     throw new Error("Amount is too small. Enter at least 0.000001 cUSDCMock.");
   }
   if (micro > MAX_SEALED_MICRO) {
-    throw new Error("Amount is too large. Maximum is 1,000,000 cUSDCMock.");
+    throw new Error("Amount is too large. Maximum is 100,000 cUSDCMock.");
   }
   return micro;
 }

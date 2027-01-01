@@ -49,7 +49,7 @@ requests, compare link reference and quoted display currency with the chain,
 require settlement currency cUSDCMock, reject repeated pay-link fields and
 show the full merchant wallet that created the request. Customer amount entry
 uses exact BigInt decimal parsing, maximum 6 decimal places and the same
-1,000,000 cUSDCMock cap as merchant Receive. Merchant create, finalize and
+100,000 cUSDCMock pilot cap as merchant Receive. Merchant create, finalize and
 decrypt, and customer mint, pay and finalize recheck BNB testnet chain 97 and
 the captured signed account immediately before wallet transactions. Pending
 mint and pay capture their request, amount, expected link details and payer
@@ -62,14 +62,24 @@ and a daily Laser Blue call limit. VTpass live calls stay disabled unless
 ALLOW_LIVE_VTPASS is explicitly set to true on the server. Do not enable it
 for this demo.
 
+Security hardening 2027-01-01, testnet only, no contract redeploy: merchant
+wallet signs the exact pay link fields after create, customer app verifies
+the signer against the on-chain merchant before mint and pay, tampered amount
+or merchant links are blocked, unsigned legacy links load with a warning.
+Exact only amount lock, Accept partial dust floor at 1 percent, overpayment
+blocked in app before mint and pay. Pilot cap lowered to 100,000 cUSDCMock.
+Content Security Policy and referrer policy added, security.html page linked
+in app, status check shows payer, expiry and signed or unsigned link state.
+156 tests pass.
+
 These are demo-critical fixes, not a mainnet safety claim. Remaining limits
-include unsigned pay links and QR codes, amount visible to anyone with the
+include amount visible to anyone with the
 link, no escrow timeout or refund recovery path in the deployed contract,
 partial-token-transfer and malicious-token risks, immutable token trust,
 no production merchant authentication or payment-intent binding for bills,
 no licensed conversion partner, no Solidity fuzz or invariant suite, and no
 independent professional audit or public bug bounty yet. Significant mainnet
-merchant funds need those items, signed links, production deployment controls
+merchant funds need those items, production deployment controls
 and a fresh contract review before launch.
 
 ## Builder
@@ -86,7 +96,7 @@ same app.
 Merchant mode has Home, Receive, Exchange, Bills, Assistant, History
 and Settings panels moving horizontally. Receive creates the sealed
 request with amount, currency, use, merchant policy and an
-auto-generated alphanumeric reference, converts the amount with exact decimal arithmetic, rejects sealed requests above 1,000,000 cUSDCMock before wallet or chain, encrypts the amount with Zama
+auto-generated alphanumeric reference, converts the amount with exact decimal arithmetic, rejects sealed requests above 100,000 cUSDCMock pilot limit before wallet or chain, encrypts the amount with Zama
 FHE and calls createRequest. It then shows the Request ID, reference,
 customer pay link under the QR with a Copy link button. Each created
 request gets a fresh reference, and a fresh reference is ready for the

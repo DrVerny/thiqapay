@@ -241,7 +241,7 @@ function toUsdt(amount, currency) {
   if (currency === "BNB") return amount * DEMO_RATES.BNB;
   return amount;
 }
-const MAX_SEALED_MICRO = 1000000000000n; // 1,000,000 cUSDCMock test limit
+const MAX_SEALED_MICRO = 100000000000n; // 100,000 cUSDCMock pilot limit
 function sealedMicroFromAmount(amountText, currency) {
   const text = String(amountText == null ? "" : amountText).trim().replace(/,/g, "");
   if (!/^\d+(\.\d+)?$/.test(text)) throw new Error("Enter a valid amount first.");
@@ -249,7 +249,7 @@ function sealedMicroFromAmount(amountText, currency) {
   const whole = parts[0].replace(/^0+(?=\d)/, "");
   const frac = parts[1] || "";
   if (whole.length > 15 || frac.length > 12) {
-    throw new Error("Amount is too large. Maximum sealed request is 1,000,000 cUSDCMock.");
+    throw new Error("Amount is too large. Maximum sealed request is 100,000 cUSDCMock.");
   }
   const scale = 10n ** BigInt(frac.length);
   const scaled = BigInt(whole) * scale + BigInt(frac || "0");
@@ -264,7 +264,7 @@ function sealedMicroFromAmount(amountText, currency) {
   if (remainder + remainder >= denominator) micro += 1n;
   if (micro <= 0n) throw new Error("Amount is too small. It rounds below 0.000001 cUSDCMock.");
   if (micro > MAX_SEALED_MICRO) {
-    throw new Error("Amount is too large. Maximum sealed request is 1,000,000 cUSDCMock. Reduce the amount and try again.");
+    throw new Error("Amount is too large. Maximum sealed request is 100,000 cUSDCMock. Reduce the amount and try again.");
   }
   return micro;
 }
