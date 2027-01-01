@@ -72,6 +72,14 @@ Content Security Policy and referrer policy added, security.html page linked
 in app, status check shows payer, expiry and signed or unsigned link state.
 156 tests pass.
 
+Transfer and re-audit 2027-01-01: Transfer from ThiqaPay balance in
+Exchange panel spends settled merchant confidential token balance by
+ERC-7984 confidentialTransfer. Connected merchant wallet signs and
+pays gas. Sealed takings is cumulative total, not spendable twice.
+Destination checksum and dangerous target blocks, spendable balance
+decrypt check, captured locked fields, 100,000 cap, receipt checked.
+Full self-audit in security-reaudit-2027-01-01.md. 160 tests pass.
+
 These are demo-critical fixes, not a mainnet safety claim. Remaining limits
 include amount visible to anyone with the
 link, no escrow timeout or refund recovery path in the deployed contract,

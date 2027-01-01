@@ -31,6 +31,12 @@ code{word-break:break-all}
 <section class="card"><h2>Finalize and recovery, honest status</h2>
 <p>In the app, only the merchant wallet that created a request can finalize it. On chain today, anyone can call finalize, but the decryption proof decides Paid or Refunded and funds can only go to the merchant or back to the payer. There is no escrow timeout recovery in the deployed contract yet. If finalize is delayed, escrowed payment stays in the contract, it is not lost, and finalize can be retried. A future contract version needs merchant or payer finalize restriction, escrow timeout refund, and an independent audit before mainnet money.</p></section>
 
+<section class="card"><h2>Transfer from ThiqaPay balance</h2>
+<p>Settled cUSDCMock already sits in your merchant confidential token balance after finalize. Sealed takings on Home is a cumulative total, not money twice. Transfer spends the spendable token balance to another BNB testnet wallet, your connected merchant wallet signs and pays gas, amount stays sealed. App blocks zero, self, ThiqaPay contract and token contract destinations, checks address checksum, caps transfer at 100,000 cUSDCMock, decrypts spendable balance before sending, locks fields while pending and saves history only after confirmation. Wrong valid address cannot be reversed. Check full address every time.</p></section>
+
+<section class="card"><h2>Re-audit 2027-01-01, remaining gaps</h2>
+<p>Self-audit, not independent audit. Remaining gaps: unsigned legacy pay links, direct contract dust payment, anyone can finalize on chain with proof, no escrow timeout recovery, no daily limit, inline script CSP allowance, compromised wallet risk. Contract v2, fuzz and invariant tests, independent audit and bug bounty are required before mainnet money.</p></section>
+
 <section class="card"><h2>Monitoring you can check</h2>
 <p>Customer status check reads the chain directly and shows status, merchant wallet, policy, reference, payer wallet when escrowed, expiry time, and whether the pay link signature verified. Contract: <code>0xde701da6fb8cfbca1bd9ac42f49c72050f8a6f32</code> on BNB testnet chain 97. <a href="https://testnet.bscscan.com/address/0xde701da6fb8cfbca1bd9ac42f49c72050f8a6f32">View on BscScan testnet</a>.</p></section>
 

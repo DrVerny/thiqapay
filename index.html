@@ -292,7 +292,7 @@ html[data-theme="dark"] #scanned-link-box{background:#12181f;color:#eef4fa}
 #customer-mode .wallet-actions{justify-content:center}
 #customer-mode .walletlink{width:auto}
 </style></head>
-<body data-build="merchant-smooth-schools-exchange-vault-logo-verification-pin-2fa-inter-zero-vault-scrollfix-laser-assistant-connect-signin-pay-bill-wallet-popup-default-laser-server-laser-timeout-retry-receive-decrypt-navfix-international-bills-connected-hide-connect-exact-amount-merchant-main-customer-pay-darklog-customer-qr-scan-amount-shown-horizontal-joined-one-app-paste-first-customer-fixall-link-encoding-2026-12-24-not-open-guard-logo-in-app-2026-12-25-assistant-international-2026-12-27-standard-icons-eye-hide-show-freely-onchain-proof-labels-receive-exact-amount-limit-merchant-only-finalize-customer-can-switch-payer-demo-audit-fixes-2026-12-28-security-hardening-2027-01-01">
+<body data-build="merchant-smooth-schools-exchange-vault-logo-verification-pin-2fa-inter-zero-vault-scrollfix-laser-assistant-connect-signin-pay-bill-wallet-popup-default-laser-server-laser-timeout-retry-receive-decrypt-navfix-international-bills-connected-hide-connect-exact-amount-merchant-main-customer-pay-darklog-customer-qr-scan-amount-shown-horizontal-joined-one-app-paste-first-customer-fixall-link-encoding-2026-12-24-not-open-guard-logo-in-app-2026-12-25-assistant-international-2026-12-27-standard-icons-eye-hide-show-freely-onchain-proof-labels-receive-exact-amount-limit-merchant-only-finalize-customer-can-switch-payer-demo-audit-fixes-2026-12-28-security-hardening-2027-01-01-transfer-from-balance-reaudit-2027-01-01">
 <main id="home">
 <header class="topbar">
   <div class="brandwrap"><span class="avatarwrap"><button class="avatar" id="merchant-avatar" onclick="go('settings')" aria-label="Merchant logo, tap to change in Settings" title="Tap to change your logo"><img src="logo.png" alt="ThiqaPay logo"></button><span class="verifybadge" id="verify-badge" title="Not verified yet" aria-label="Verification badge"><svg class="stdicon checkicon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span></span>
@@ -399,6 +399,18 @@ html[data-theme="dark"] #scanned-link-box{background:#12181f;color:#eef4fa}
   <label for="recv">You receive</label><select id="recv"><option>USDT</option><option>BNB</option><option>NGN</option><option>USD</option></select>
   <button class="btn-block" style="margin-top:14px" onclick="swap()">Calculate exchange</button>
   <p id="swapout" class="receipt"></p>
+</section>
+<section class="card" id="transfer-balance">
+  <h2>Transfer from ThiqaPay balance</h2>
+  <p class="small">Move settled cUSDCMock from your ThiqaPay balance to another BNB testnet wallet. Your connected merchant wallet signs and pays gas, money leaves your ThiqaPay balance, amount stays sealed. Sealed takings on Home is your cumulative total, it does not go down when you transfer, spendable balance does. Test tokens only.</p>
+  <label for="transfer-destination">Destination wallet address</label>
+  <input id="transfer-destination" placeholder="Paste full 0x wallet address, check every character" autocomplete="off" spellcheck="false">
+  <label for="transfer-amount">Amount, cUSDCMock</label>
+  <input id="transfer-amount" type="text" inputmode="decimal" placeholder="Example 5" autocomplete="off">
+  <div class="warnbox"><b>Check before you transfer:</b> full destination address, BNB testnet only, maximum 100,000 cUSDCMock. Wrong address cannot be reversed. Never transfer to the ThiqaPay or token contract.</div>
+  <label class="checkrow"><input type="checkbox" id="transfer-confirm"><span>I checked the full destination address.</span></label>
+  <button class="btn-yellow" id="transfer-btn" type="button" onclick="if(typeof merchantTransferFromBalance==='function'){merchantTransferFromBalance()}else{document.getElementById('transfer-out').textContent='Transfer is still loading. Wait a moment and tap again.'}">Transfer from ThiqaPay balance</button>
+  <p id="transfer-out" class="receipt" aria-live="polite"></p>
 </section>
 <section class="card" id="send-exchange">
   <h2>Send to exchange</h2>

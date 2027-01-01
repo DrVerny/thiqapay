@@ -7,13 +7,14 @@
 // lexical declarations next to app.js and the inline script.
 import { ethers } from "ethers";
 import {
-  THIQA, thiqaAbi, makeReference, escHtml, appendSafeLog, microFromValue, formatMicro,
+  THIQA, CTOKEN, thiqaAbi, tokenAbi, makeReference, escHtml, appendSafeLog, microFromValue, formatMicro,
   makeSdk, REQUEST_STATUSES, BSC_TESTNET_RPC, assertWalletState,
   parseCreatedRequestReceipt, validateExistingRequest
 } from "./thiqa-seal-core.mjs";
 import { retryPublicDecrypt, isGatewayNotReadyError } from "./seal-finalize-retry.mjs";
 import { isZeroHandle, formatTakings, friendlyDecryptError } from "./seal-decrypt.mjs";
 import { payLinkSignMessage } from "./pay-link-signature.mjs";
+import { validateTransfer, transferConfirmationText } from "./transfer.mjs";
 
 let provider, signer, account, sdk;
 // reference is the NEXT request reference shown in the field. The
@@ -267,7 +268,7 @@ window.merchantCreateSealed = async () => {
     log("Encrypting amount with Zama FHE. Your wallet will pop up after encryption, please wait and tap once only...");
     const enc = await merchantSdk.encrypt({ values: [{ value: micro, type: "euint64" }], contractAddress: THIQA, userAddress: merchantAccount });
     await assertMerchantAccount(merchantAccount);
-    const thiqa = new ethers.Contract(THIQA, thiqaAbi, merchantSigner);
+    const thiqa = new ethers.Contract(THIQA, CTOKEN, thiqaAbi, tokenAbi, merchantSigner);
     const tx = await thiqa.createRequest(enc.encryptedValues[0], enc.inputProof, cur, createdReference, mode, 3600);
     const receipt = await waitTx(tx, "Sealed request");
     // Only the confirmed event proves which Request ID this create
@@ -346,8 +347,8 @@ window.merchantFinalizeSealed = async () => {
     const merchantAccount = account;
     const merchantSigner = signer;
     const merchantSdk = sdk;
-    const thiqa = new ethers.Contract(THIQA, thiqaAbi, merchantSigner);
-    const readThiqa = new ethers.Contract(THIQA, thiqaAbi, new ethers.JsonRpcProvider(BSC_TESTNET_RPC));
+    const thiqa = new ethers.Contract(THIQA, CTOKEN, thiqaAbi, tokenAbi, merchantSigner);
+    const readThiqa = new ethers.Contract(THIQA, CTOKEN, thiqaAbi, tokenAbi, new ethers.JsonRpcProvider(BSC_TESTNET_RPC));
     const results = await Promise.allSettled([
       readThiqa.getRequest(BigInt(capturedRequestId)),
       readThiqa.nextRequestId()
@@ -425,7 +426,7 @@ window.merchantDecryptTakings = async () => {
     const merchantSigner = signer;
     const merchantSdk = sdk;
     await assertMerchantAccount(merchantAccount);
-    const thiqa = new ethers.Contract(THIQA, thiqaAbi, merchantSigner);
+    const thiqa = new ethers.Contract(THIQA, CTOKEN, thiqaAbi, tokenAbi, merchantSigner);
     const handle = await thiqa.myTakings();
     let micro = 0n;
     if (isZeroHandle(handle)) {
@@ -493,3 +494,78 @@ if (lastCreated) {
   showCustomerLink(lastCreated.requestId, lastCreated.reference,
     lastCreated.sealedText || "", lastCreated.displayText || "");
 }
+
+// Transfer from ThiqaPay balance. Finalize sends settled cUSDCMock
+// to the merchant confidential token balance. Sealed takings is a
+// cumulative total in ThiqaPay contract, not spendable twice.
+// Connected merchant wallet signs and pays gas, money leaves the
+// confidential token balance, amount stays sealed on chain.
+let transferRunning = false;
+window.merchantTransferFromBalance = async () => {
+  if (transferRunning) return;
+  const out = document.getElementById("transfer-out");
+  const btn = document.getElementById("transfer-btn");
+  const destEl = document.getElementById("transfer-destination");
+  const amountEl = document.getElementById("transfer-amount");
+  const confirmEl = document.getElementById("transfer-confirm");
+  // Capture fields before any wallet wait. Editing during pending
+  // transfer cannot retarget destination or amount.
+  const capturedDestination = destEl ? destEl.value : "";
+  const capturedAmount = amountEl ? amountEl.value : "";
+  const capturedConfirm = Boolean(confirmEl && confirmEl.checked);
+  transferRunning = true;
+  const fields = [destEl, amountEl, confirmEl, btn].filter(Boolean);
+  fields.forEach((el) => { el.disabled = true; });
+  if (btn) btn.textContent = "Transferring, please wait...";
+  const say = (msg) => { if (out) out.textContent = msg; };
+  try {
+    if (!capturedConfirm) throw new Error("Tick the box confirming you checked the full destination address first.");
+    // Validate shape before wallet popup.
+    validateTransfer({ destination: capturedDestination, amountText: capturedAmount, fromAccount: null });
+    say("Connect wallet and sign in if your wallet pops up. Your wallet signs and pays gas, money leaves your ThiqaPay balance.");
+    await ensureMerchant();
+    const merchantAccount = account;
+    const merchantSigner = signer;
+    const merchantSdk = sdk;
+    const checked = validateTransfer({ destination: capturedDestination, amountText: capturedAmount, fromAccount: merchantAccount });
+    if (!window.confirm(transferConfirmationText({ to: checked.to, micro: checked.micro, fromAccount: merchantAccount }))) {
+      say("Transfer cancelled. Nothing was sent.");
+      return;
+    }
+    // ERC-7984 can move less than requested on short balance instead
+    // of reverting, so decrypt spendable token balance first and
+    // stop if it cannot cover the exact amount.
+    const tokenRead = new ethers.Contract(CTOKEN, tokenAbi, new ethers.JsonRpcProvider(BSC_TESTNET_RPC));
+    const balanceHandle = await tokenRead.confidentialBalanceOf(merchantAccount);
+    let spendable = 0n;
+    if (!isZeroHandle(balanceHandle)) {
+      say("Sign the decrypt message to check spendable ThiqaPay balance. It moves no funds.");
+      await assertMerchantAccount(merchantAccount);
+      const values = await merchantSdk.decryption.decryptValues([{ encryptedValue: balanceHandle, contractAddress: CTOKEN }]);
+      await assertMerchantAccount(merchantAccount);
+      const clear = values[balanceHandle] != null ? values[balanceHandle] : values[String(balanceHandle).toLowerCase()];
+      if (clear == null) throw new Error("Zama gateway returned no balance value. Wait 1 minute and try again. Nothing was sent.");
+      spendable = BigInt(clear);
+    }
+    validateTransfer({ destination: checked.to, amountText: checked.amountText, fromAccount: merchantAccount, spendableMicro: spendable });
+    say("Encrypting transfer amount with Zama FHE. Wallet will pop up to sign the transfer and pay gas, tap once only...");
+    const enc = await merchantSdk.encrypt({ values: [{ value: checked.micro, type: "euint64" }], contractAddress: CTOKEN, userAddress: merchantAccount });
+    await assertMerchantAccount(merchantAccount);
+    const token = new ethers.Contract(CTOKEN, tokenAbi, merchantSigner);
+    const tx = await token.confidentialTransfer(checked.to, enc.encryptedValues[0], enc.inputProof);
+    say("Transfer sent " + tx.hash + " waiting for confirmation. Do not tap again.");
+    const receipt = await tx.wait();
+    if (!receipt || receipt.status !== 1) throw new Error("Transfer transaction did not confirm. Check BscScan testnet before trying again, do not resend blindly.");
+    say("Transferred " + checked.amountText + " cUSDCMock from your ThiqaPay balance to " + checked.to + ". Transaction " + tx.hash + ". Amount stayed sealed. Sealed takings total is cumulative and does not go down, spendable balance does.");
+    if (typeof window.saveHistory === "function") {
+      window.saveHistory({ type: "Transfer from ThiqaPay balance", amount: Number(checked.amountText), currency: "cUSDCMock", use: "to wallet ending " + checked.to.slice(-4), mode: "Merchant transfer", id: tx.hash, status: "Transferred on BNB testnet, amount sealed" });
+    }
+    if (confirmEl) confirmEl.checked = false;
+  } catch (e) {
+    say("Error: " + (e.shortMessage || e.message || e));
+  } finally {
+    transferRunning = false;
+    fields.forEach((el) => { el.disabled = false; });
+    if (btn) btn.textContent = "Transfer from ThiqaPay balance";
+  }
+};
